@@ -6,7 +6,9 @@ import { post, rerender } from '../../shared/ui/core.js';
 export const INV_TYPES = ['Setup Deposit', 'Setup Balance', 'Monthly', 'Milestone', 'Change Order'];
 export const INV_STATUSES = ['Draft', 'Approved', 'Sent', 'Partially Paid', 'Paid', 'Void'];
 export const LINE_SOURCES = ['Setup', 'Monthly', 'Hours', 'Milestone', 'Change Order'];
-export const PAY_METHODS = ['Bank Transfer', 'Card', 'ACH', 'Wise', 'PayPal', 'SDT', 'Other'];
+/** The QR text or link of one payment method, with the amount and the invoice number filled in on links. */
+export const payText = (m, amount, no) => (m.kind === 'link' ? m.payload.replaceAll('{amount}', encodeURIComponent(amount)).replaceAll('{invoice}', encodeURIComponent(no)) : m.payload);
+export const PAY_METHODS = ['Bank Transfer', 'Card', 'ACH', 'Wise', 'Remitly', 'PayPal', 'SDT', 'Other'];
 export const COM_TYPES = ['Marketing Allocation', 'Outright', 'Uni-Level', 'Client Referral', 'Staff'];
 export const COM_STATUSES = ['Pending', 'Eligible', 'Approved', 'Paid', 'Rejected'];
 export const EXP_CATEGORIES = ['Delivery Payroll', 'Admin Payroll', 'Sales & Marketing', 'Tools & Software', 'Cloud & AI', 'Rent & Utilities', 'Contractors', 'Client Third-Party Costs', 'Corporate Giving', 'Taxes & Fees', 'Other'];
@@ -55,7 +57,7 @@ export function signed(v) { return h('span', { style: Number(v) < 0 ? { color: '
 export const AGING = [['current', 'CURRENT'], ['d1_30', '1-30 D'], ['d31_60', '31-60 D'], ['d61_90', '61-90 D'], ['d90', '90+ D']];
 export const thisMonth = () => new Date().toISOString().slice(0, 7);
 export const lastMonth = () => { const d = new Date(); d.setUTCDate(1); d.setUTCMonth(d.getUTCMonth() - 1); return d.toISOString().slice(0, 7); };
-export const todayIso = () => new Date().toISOString().slice(0, 10);
+export const todayIso = () => new Date().toLocaleDateString('en-CA', { timeZone: 'Asia/Manila' });
 
 /** Builds a CSV download in the browser from rows (no data leaves company systems). Formula injection guarded. */
 export function saveCsv(name, header, rows) {

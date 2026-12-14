@@ -11,6 +11,7 @@ declare(strict_types=1);
 const APP_SYSTEM = 'cfo';
 require_once __DIR__ . '/../../shared/auth.php';
 require_once __DIR__ . '/_cfo.php';
+require_once __DIR__ . '/../../shared/payqr.php';
 
 $user = require_login();
 
@@ -139,6 +140,11 @@ try {
             $res = paged("i.INVid1, i.No1, i.Type1, i.Period1, i.Issue1, i.Due1, i.Total1, i.Paid1, i.Balance1, i.Status1, i.Uid1, i.ApproveUid1, v.Company1, v.CLIid1, v.No1 AS ContractNo,
                           CASE WHEN i.Status1 IN ('Approved','Sent','Partially Paid') AND i.Due1 < CURDATE() THEN DATEDIFF(CURDATE(), i.Due1) ELSE 0 END AS daysLate, u.Unamefull1 AS CreatedBy",
                 'FROM cfo_invoices_tb1 i JOIN vw_contracts1 v ON v.CTRid1 = i.CTRid1 JOIN users_tb1 u ON u.Uid1 = i.Uid1 WHERE ' . implode(' AND ', $w), $params, $p);
+            $asked = invoice_requests(array_column($res['rows'], 'INVid1'));
+            foreach ($res['rows'] as &$r) {
+                $r['notice'] = $asked[(int) $r['INVid1']]['notice'] ?? null;
+            }
+            unset($r);
             $res['totals'] = db_one('SELECT COALESCE(SUM(i.Total1), 0) AS total, COALESCE(SUM(i.Balance1), 0) AS balance FROM cfo_invoices_tb1 i JOIN vw_contracts1 v ON v.CTRid1 = i.CTRid1 WHERE '
                 . implode(' AND ', $w) . " AND i.Status1 <> 'Void'", $params);
             json_out($res);
@@ -151,7 +157,9 @@ try {
             $i['promise'] = promise_of((int) $i['INVid1'], (string) $i['Balance1']);
             $i['commissions'] = can('cfo.commissions.view') ? db_all('SELECT COMid1, Type1, Amount1, PayAs1, Status1, PTRid1 FROM cfo_commissions_tb1 WHERE INVid1 = ?', [$i['INVid1']]) : [];
             $i['sdt'] = sdt_for((int) $i['CLIid1'], (int) $i['INVid1']);
-            $i['sdtAsked'] = invoice_requests([$i['INVid1']])[(int) $i['INVid1']]['sdt'] ?? null; // the client asked in the portal to use tokens here
+            $asked = invoice_requests([$i['INVid1']])[(int) $i['INVid1']] ?? [];
+            $i['sdtAsked'] = $asked['sdt'] ?? null; // the client asked in the portal to use tokens here
+            $i['notice'] = $asked['notice'] ?? null; // the client's I'VE PAID: shown on the invoice, counted only after RECORD PAYMENT
             $i['locked'] = is_locked($i['Issue1']);
             $i['canEdit'] = can('cfo.billing.manage') && $i['Status1'] === 'Draft' && !$i['locked'];
             $i['canApprove'] = can('cfo.billing.approve') && $i['Status1'] === 'Draft' && other_or_one_person((int) $i['Uid1']) && !$i['locked'];
@@ -170,6 +178,7 @@ try {
             $i['lines'] = db_all('SELECT Description1, Qty1, Rate1, Amount1, Source1 FROM cfo_invlines_tb1 WHERE INVid1 = ? AND Amount1 <> 0 ORDER BY ILNid1', [$i['INVid1']]);
             $i['payments'] = db_all('SELECT Paid1, Amount1, Method1 FROM cfo_payments_tb1 WHERE INVid1 = ? ORDER BY Paid1', [$i['INVid1']]);
             $i['sdt'] = $i['Status1'] !== 'Paid' && sdt_for((int) $i['CLIid1']) ? sdt_on_invoice((int) $i['CLIid1'], $i, invoice_requests(array_column(db_all("SELECT x.INVid1 FROM cfo_invoices_tb1 x JOIN vw_contracts1 v ON v.CTRid1 = x.CTRid1 WHERE v.CLIid1 = ? AND x.Status1 IN ('Approved','Sent','Partially Paid')", [$i['CLIid1']]), 'INVid1'))) : null;
+            $i['payQr'] = $i['Status1'] === 'Paid' ? [] : payqr_list(); // the ways to pay set in CFO 03 > PAYMENT QR
             unset($i['CreatedBy'], $i['ApprovedBy'], $i['OwnerUid1'], $i['PTRid1'], $i['AcctUid1']);
             audit('PRINT', 'cfo_invoices_tb1:' . $i['INVid1'], null, ['No1' => $i['No1']]);
             json_out($i);

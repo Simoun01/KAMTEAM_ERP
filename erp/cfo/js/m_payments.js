@@ -6,7 +6,7 @@
 import { h, fmt, chip, card, kv, pageHead, tabset, dataTable, formModal, toast, simpleTable, stat, chart, PALETTE, modal, checklist, put } from '../../shared/ui/ui.js';
 import { app, get, post, rerender } from '../../shared/ui/core.js';
 import { qrSvg } from '../../shared/ui/qr.js';
-import { withReason, money, flag, late, ragFlag, banner, AGING, PAY_METHODS, NO_CARDS, todayIso } from './lib.js';
+import { withReason, money, flag, late, ragFlag, banner, AGING, PAY_METHODS, payText, NO_CARDS, todayIso } from './lib.js';
 
 export async function payments(el, params) {
   el.append(pageHead('CFO // 03 // PAYMENTS & COLLECTIONS', 'Payments', 'and collections', []));
@@ -98,17 +98,20 @@ async function reconcile(id) {
 
 /** RECORD PAYMENT → on an invoice (the Collection Officer; never the invoice's creator). */
 export async function recordPayment(i, after) {
+  const n = i.sdtAsked ? null : i.notice; // what the client reported with I'VE PAID → : filled in, Finance only checks the bank
+  const m = n ? PAY_METHODS.find((x) => n.Method1.toLowerCase().includes(x.toLowerCase())) || 'Other' : undefined;
   const v = await formModal({ title: `RECORD PAYMENT // ${i.No1}`, intro: h('div', {}, banner(NO_CARDS, 'warn'), h('p', { class: 'small' }, `Open balance ${money(i.Balance1)}. No overpayments; the bank balance is updated in 06 within 7 days.`),
     i.sdt ? h('p', { class: 'small' }, `Service Discount Tokens (SDT) usable on this invoice: ${money(i.sdt.usable ?? i.sdt.balance)} of ${money(i.sdt.balance)} available. To apply them, record a payment with the method SDT.`) : null,
-    i.sdtAsked ? banner(`THE CLIENT ASKED TO USE ${i.sdtAsked} TOKENS ON THIS INVOICE // ALREADY FILLED IN BELOW. RECORD MONEY RECEIVED AS A SEPARATE PAYMENT`, 'warn') : null),
-  fields: [{ name: 'Paid1', label: 'Date received', type: 'date', required: true, value: todayIso() }, { name: 'Amount1', label: 'Amount', type: 'money', required: true, value: i.sdtAsked || i.Balance1 },
-    { name: 'Method1', label: 'Method', type: 'select', required: true, value: i.sdtAsked ? 'SDT' : undefined, options: PAY_METHODS.filter((m) => m !== 'SDT' || (i.sdt && Number(i.sdt.usable ?? i.sdt.balance) > 0)) }, { name: 'Reference1', label: 'Reference (transfer ID; required unless SDT)', hint: 'Never a card number or full account number' }],
+    i.sdtAsked ? banner(`THE CLIENT ASKED TO USE ${i.sdtAsked} TOKENS ON THIS INVOICE // ALREADY FILLED IN BELOW. RECORD MONEY RECEIVED AS A SEPARATE PAYMENT`, 'warn') : null,
+    n ? banner(`FILLED IN FROM THE CLIENT'S NOTICE (${money(n.Amount1)} VIA ${n.Method1.toUpperCase()}) // RECORD IT ONLY AFTER THE MONEY SHOWS IN YOUR ACCOUNT. CHANGE THE AMOUNT IF A DIFFERENT ONE ARRIVED`, 'warn') : null),
+  fields: [{ name: 'Paid1', label: 'Date received', type: 'date', required: true, value: n ? n.Paid1 : todayIso() }, { name: 'Amount1', label: 'Amount', type: 'money', required: true, value: i.sdtAsked || n?.Amount1 || i.Balance1 },
+    { name: 'Method1', label: 'Method', type: 'select', required: true, value: i.sdtAsked ? 'SDT' : m, options: PAY_METHODS.filter((m) => m !== 'SDT' || (i.sdt && Number(i.sdt.usable ?? i.sdt.balance) > 0)) }, { name: 'Reference1', label: 'Reference (transfer ID; required unless SDT)', value: n ? n.Reference1 : '', hint: 'Never a card number or full account number' }],
   submitLabel: 'RECORD →', onSubmit: (x) => post('payments', 'record', { INVid1: i.INVid1, ...x }) });
   if (v) { toast(v.message || 'RECORDED', v.created && v.created.length ? 'warn' : 'ok'); if (after) after(v); }
 }
 
 // ---------------- PAYMENT QR (shown to clients in Portal 04 // INVOICES) ----------------
-const sampleFill = (m) => (m.kind === 'link' ? m.payload.replaceAll('{amount}', '1000.00').replaceAll('{invoice}', 'INV-SAMPLE') : m.payload);
+const sampleFill = (m) => payText(m, '1000.00', 'INV-SAMPLE');
 const qrTile = (m) => {
   let code;
   try { code = qrSvg(sampleFill(m), { label: `${m.label} payment QR preview` }); } catch (e) { code = h('div', { class: 'small err' }, 'TOO LONG TO DRAW AS A QR CODE'); }
@@ -119,7 +122,7 @@ async function payQr(x) {
   const d = await get('payments', 'payqr');
   put(x, h('p', { class: 'small muted' }, 'Clients see these codes when they press PAY → on an open invoice in the portal (04 INVOICES), with the invoice number as the reference. ',
     'A code only tells the client where to send money: nothing is marked paid until the Collection Officer checks the bank and does RECORD PAYMENT. ',
-    'When a client presses I\'VE PAID →, a COLLECTION task arrives in the Collection Officer\'s MY QUEUE and closes itself when the invoice is fully paid.'),
+    'When a client presses I\'VE PAID →, a COLLECTION task arrives in the Collection Officer\'s MY QUEUE and the payment shows on the invoice in 02 BILLING, already filled in.'),
   card('WHAT CLIENTS SEE', d.methods.length ? h('div', { class: 'payqr-grid' }, d.methods.map(qrTile)) : h('div', { class: 'small muted' }, 'NO PAYMENT QR YET // CLIENTS ARE TOLD TO PAY BY BANK TRANSFER TO THE ACCOUNT ON THE INVOICE')),
   d.canEdit ? h('div', { class: 'row' }, h('button', { class: 'primary', on: { click: () => editPayQr(d.methods) } }, d.methods.length ? 'EDIT PAYMENT QR →' : 'SET UP PAYMENT QR →')) : h('p', { class: 'small muted' }, 'ONLY THE CFO OR THE FINANCE MANAGER CAN CHANGE THE PAYMENT QR.'));
 }

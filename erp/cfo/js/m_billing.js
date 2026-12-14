@@ -5,8 +5,9 @@
 import { h, fmt, chip, card, kv, pageHead, tabset, dataTable, drawer, formModal, toast, simpleTable, modal, printDoc, aiRestricted, put, clear } from '../../shared/ui/ui.js';
 import { app, get, post } from '../../shared/ui/core.js';
 import { recordPanels } from '../../shared/ui/panels.js';
-import { act, withReason, confirmAct, money, flag, banner, late, INV_TYPES, INV_STATUSES, LINE_SOURCES, thisMonth } from './lib.js';
+import { act, withReason, confirmAct, money, flag, banner, late, INV_TYPES, INV_STATUSES, LINE_SOURCES, thisMonth, todayIso, payText } from './lib.js';
 import { recordPayment } from './m_payments.js';
+import { qrSvg } from '../../shared/ui/qr.js';
 
 export async function billing(el, params) {
   el.append(pageHead('CFO // 02 // BILLING', 'Billing', 'and invoices', []));
@@ -15,7 +16,7 @@ export async function billing(el, params) {
     { id: 'list', label: 'INVOICES', render: (x) => x.append(totals, dataTable({
       columns: [{ key: 'No1', label: 'INVOICE', mono: true, sort: 'no' }, { key: 'Company1', label: 'CLIENT', sort: 'company' }, { key: 'Type1', label: 'TYPE', sort: 'type' }, { key: 'Period1', label: 'PERIOD', sort: 'period' },
         { label: 'ISSUED', sort: 'issue', render: (i) => fmt.date(i.Issue1) }, { label: 'DUE', sort: 'due', render: (i) => fmt.date(i.Due1) }, { label: 'TOTAL', num: true, sort: 'total', render: (i) => money(i.Total1) },
-        { label: 'BALANCE', num: true, sort: 'balance', render: (i) => money(i.Balance1) }, { label: 'STATUS', sort: 'status', render: (i) => chip(i.Status1) }, { label: 'LATE', render: (i) => (Number(i.daysLate) > 0 ? late(i.daysLate) : '—') }],
+        { label: 'BALANCE', num: true, sort: 'balance', render: (i) => money(i.Balance1) }, { label: 'STATUS', sort: 'status', render: (i) => [chip(i.Status1), i.notice ? h('div', { style: { marginTop: '4px' } }, flag('A', `CLIENT PAID ${money(i.notice.Amount1)} // CHECK`)) : null] }, { label: 'LATE', render: (i) => (Number(i.daysLate) > 0 ? late(i.daysLate) : '—') }],
       filters: [{ name: 'Status1', label: 'STATUS', options: [{ value: 'open', label: 'OPEN (AR)' }, ...INV_STATUSES] }, { name: 'Type1', label: 'TYPE', options: INV_TYPES }],
       sort: '-issue', load: async (p) => { const r = await get('billing', 'list', p); totals.textContent = `FILTERED TOTAL ${money(r.totals?.total)} · OPEN BALANCE ${money(r.totals?.balance)} (VOID EXCLUDED)`; return r; },
       onRow: (i) => openInvoice(i.INVid1),
@@ -90,10 +91,12 @@ export async function openInvoice(id) {
         kv([['CLIENT', `${i.ClientCode} ${i.Legal1 || i.Company1}`], ['CONTRACT', i.ContractNo + ' (' + i.ContractStatus + ')'], ['ISSUED', fmt.date(i.Issue1)], ['DUE', fmt.date(i.Due1)], ['TERMS', i.Terms1 + ' DAYS'],
           ['TOTAL', money(i.Total1)], ['PAID', money(i.Paid1)], ['BALANCE', money(i.Balance1)], ['CREATED BY', i.CreatedBy], ['APPROVED BY', i.ApprovedBy], ['SENT', fmt.date(i.Sent1)], ['CURRENCY', i.Currency1]]),
         i.sdtAsked ? banner(`THE CLIENT ASKED TO USE ${i.sdtAsked} SERVICE DISCOUNT TOKENS (SDT) // RECORD PAYMENT → WITH THE METHOD SDT`, 'warn') : null,
+        i.notice ? banner(`CLIENT SAYS PAID ${money(i.notice.Amount1)} // ${fmt.date(i.notice.Paid1)} · ${i.notice.Method1} · REF ${i.notice.Reference1} // CHECK YOUR ACCOUNT, THEN RECORD PAYMENT →`, 'warn') : null,
         card('LINES', simpleTable([{ label: 'PKG', render: (l) => (l.SrvCode ? h('span', { class: 'chip ink' }, l.SrvCode) : '—') }, { key: 'Description1', label: 'DESCRIPTION' }, { key: 'Source1', label: 'SOURCE' },
           { label: 'QTY', num: true, render: (l) => fmt.num(l.Qty1, 2) }, { label: 'RATE', num: true, render: (l) => money(l.Rate1) }, { label: 'AMOUNT', num: true, render: (l) => money(l.Amount1) },
           { label: '', render: (l) => (i.canEdit && Number(l.Amount1) !== 0 ? h('button', { class: 'sm', on: { click: (e) => { e.stopPropagation(); confirmAct('REMOVE LINE', 'The line is zeroed (kept for the audit trail).', 'billing', 'line_remove', { id: i.INVid1, ILNid1: l.ILNid1 }, { after: reopen, danger: true }); } } }, 'REMOVE →') : '') }], i.lines)),
-        card('PAYMENTS', simpleTable([{ label: 'PAID', render: (p) => fmt.date(p.Paid1) }, { label: 'AMOUNT', num: true, render: (p) => money(p.Amount1) }, { key: 'Method1', label: 'METHOD' }, { key: 'Reference1', label: 'REFERENCE' }, { key: 'RecordedBy', label: 'RECORDED BY' }], i.payments, { empty: 'NO PAYMENTS YET' })),
+        card('PAYMENTS', simpleTable([{ label: 'PAID', render: (p) => fmt.date(p.Paid1) }, { label: 'AMOUNT', num: true, render: (p) => money(p.Amount1) }, { key: 'Method1', label: 'METHOD' }, { key: 'Reference1', label: 'REFERENCE' }, { key: 'RecordedBy', label: 'RECORDED BY' }],
+          [...i.payments, ...(i.notice ? [{ ...i.notice, RecordedBy: flag('A', 'CLIENT // NOT CHECKED YET') }] : [])], { empty: 'NO PAYMENTS YET' })),
         i.commissions && i.commissions.length ? card('COMMISSIONS / ALLOCATION FROM THIS INVOICE', simpleTable([{ label: 'COM', render: (c) => h('span', { class: 'mono' }, 'COM-' + c.COMid1) }, { key: 'Type1', label: 'TYPE' }, { label: 'AMOUNT', num: true, render: (c) => money(c.Amount1) }, { key: 'PayAs1', label: 'PAY AS' }, { label: 'STATUS', render: (c) => chip(c.Status1) }], i.commissions,
           { onRow: (c) => { location.hash = '#/commissions/' + c.COMid1; } })) : null,
         i.sdt ? card('CLIENT SERVICE DISCOUNT TOKENS (SDT)', kv([['ISSUED', money(i.sdt.issued)], ['REDEEMED', money(i.sdt.redeemed)], ['AVAILABLE', money(i.sdt.balance)], ['USABLE ON THIS INVOICE', money(i.sdt.usable ?? i.sdt.balance)]])) : null,
@@ -115,6 +118,17 @@ async function addLine(i, reopen) {
       { name: 'Source1', label: 'Source', type: 'select', required: true, options: LINE_SOURCES }, { name: 'ThirdParty1', label: 'Third-party cost (pass-through)', type: 'checkbox' }],
     submitLabel: 'ADD →', onSubmit: (x) => post('billing', 'line_add', { id: i.INVid1, ...x }) });
   if (v) { toast('LINE ADDED'); reopen(); }
+}
+
+/** HOW TO PAY on the printed invoice: the methods of CFO 03 > PAYMENT QR, with this invoice's amount and number filled in. */
+function howToPay(p) {
+  const due = p.sdt?.asked ? p.sdt.toPay : p.Balance1;
+  return [h('h2', {}, 'How to pay'), h('div', { class: 'payqr-grid' }, p.payQr.map((m) => {
+    const text = payText(m, due, p.No1);
+    let code;
+    try { code = qrSvg(text, { label: `${m.label} payment QR` }); } catch (e) { code = null; }
+    return h('div', { class: 'payqr' }, h('div', { class: 'mono' }, m.label), code, m.kind === 'link' ? h('a', { class: 'small', href: text, style: { overflowWrap: 'anywhere' } }, text) : null, m.note ? h('div', { class: 'small' }, m.note) : null);
+  }))];
 }
 
 /** Printable branded invoice (KAM TEAM header, client, lines, totals, payments, balance due). */
@@ -139,7 +153,8 @@ export async function printInvoice(id) {
     hasTok ? h('div', { class: 'legal' }, '1 token = US$1 off. To use them, open 04 INVOICES in the client portal, press PAY →, then USE MY TOKENS →. Tokens are a discount, never cash.') : null,
     p.payments.length ? [h('h2', {}, 'Payments'), h('table', {}, h('tbody', {}, p.payments.map((x) => h('tr', {}, h('td', {}, fmt.date(x.Paid1)), h('td', {}, x.Method1 === 'SDT' ? 'Service Discount Tokens (SDT)' : x.Method1), h('td', { class: 'num' }, money(x.Amount1))))))] : null,
     p.Type1 === 'Setup Deposit' ? h('div', { class: 'legal' }, `This is the ${fmt.num(p.DownPct1, 0)}% setup deposit due on signing. Work starts after it is received.`) : null,
+    p.payQr?.length ? howToPay(p) : null,
     h('div', { class: 'legal' }, 'Please quote the invoice number with your payment. KAM TEAM never asks for card numbers or passwords by email or chat.'),
-    h('div', { class: 'meta', style: { marginTop: '18px' } }, `Printed ${new Date().toISOString().slice(0, 10)}`));
+    h('div', { class: 'meta', style: { marginTop: '18px' } }, `Printed ${todayIso()}`));
   modal({ title: `PRINT PREVIEW // ${p.No1}`, wide: true, body: doc, footer: [h('button', { class: 'primary', on: { click: () => printDoc(doc) } }, 'PRINT →')] });
 }

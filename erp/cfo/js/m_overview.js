@@ -37,6 +37,7 @@ const goTask = (t) => { location.hash = '#/approvals/' + t.TSKid1; };
 export const QUEUE_HANDLERS = {
   CONTRACT_REVIEW: goTask, DISCOUNT: goTask, TOOL_COST: goTask, ACTIVATION: goTask,
   PAYROLL: (t) => { location.hash = '#/expenses/payroll/' + t.TSKid1; },
+  COLLECTION: (t) => { const [tb, id] = String(t.Ref1 || '').split(':'); location.hash = tb === 'cfo_invoices_tb1' ? '#/billing/' + id : tb === 'cgo_partner_terms_tb1' ? '#/payments/plans' : '#/payments/collections'; },
   FINAL_PAY: (t) => { location.hash = '#/expenses/finalpay/' + t.TSKid1; },
 };
 

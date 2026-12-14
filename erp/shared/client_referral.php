@@ -115,7 +115,8 @@ function sdt_for(int $cliId, int $invId = 0): ?array
 
 const SDT_ASK = 'CLIENT USES SDT'; // title of the portal request to use tokens on an invoice (COLLECTION task to Finance)
 
-/** What the client already told Finance about these invoices (open portal notices): [INVid1 => ['paid' => bool, 'sdt' => '50.00'|null]]. */
+/** What the client already told Finance about these invoices (open portal notices): [INVid1 => ['paid' => bool, 'sdt' => '50.00'|null,
+ *  'notice' => ['Paid1', 'Amount1', 'Method1', 'Reference1']|null]]: notice = the payment the client reported, for Finance to check and record. */
 function invoice_requests(array $ids): array
 {
     $out = [];
@@ -125,11 +126,14 @@ function invoice_requests(array $ids): array
     foreach (db_all("SELECT Ref1, Title1, Note1 FROM tasks_tb1 WHERE Type1 = 'COLLECTION' AND ToSys1 = 'cfo' AND FromSys1 = 'portal' AND Status1 = 'Open' AND Ref1 IN (" . implode(',', array_fill(0, count($ids), '?')) . ') ORDER BY TSKid1',
         array_map(fn ($x) => 'cfo_invoices_tb1:' . (int) $x, array_values($ids))) as $t) {
         $id = (int) explode(':', $t['Ref1'])[1];
-        $out[$id] ??= ['paid' => false, 'sdt' => null];
+        $out[$id] ??= ['paid' => false, 'sdt' => null, 'notice' => null];
         if (str_starts_with((string) $t['Title1'], SDT_ASK)) {
             $out[$id]['sdt'] = preg_match('/^SDT AMOUNT: (\d{1,16}\.\d{2})/', (string) $t['Note1'], $m) ? $m[1] : null;
         } else {
             $out[$id]['paid'] = true;
+            if (preg_match('/paid (\d{4}-\d\d-\d\d) · amount (\d{1,16}(?:\.\d{1,2})?) · method (.+?) · reference (.+)\. Check the bank/su', (string) $t['Note1'], $m)) {
+                $out[$id]['notice'] = ['Paid1' => $m[1], 'Amount1' => $m[2], 'Method1' => $m[3], 'Reference1' => $m[4]];
+            }
         }
     }
     return $out;

@@ -162,14 +162,14 @@ export async function invoices(el) {
   el.append(h('div', { class: 'grid g4' }, stat(fmt.money(d.outstanding), 'OUTSTANDING BALANCE', { key: Number(d.outstanding) > 0 }), stat(sdt(d.sdt.balance), 'SERVICE DISCOUNT TOKENS (SDT)', { sub: `RECEIVED ${sdt(d.sdt.issued)} · USED ${sdt(d.sdt.used)}` })));
   if (open.length) {
     el.append(card('HOW TO PAY', h('p', { class: 'small' }, methods.length
-      ? `Press PAY → to see our payment QR code${methods.length > 1 ? 's' : ''} (${methods.map((m) => m.label).join(', ')}). Scan it with your banking or e-wallet app, put the invoice number in the payment reference, then press I'VE PAID → so our Finance team can check it.`
+      ? `Press PAY → and choose how to pay: ${methods.map((m) => m.label).join(', ')}. Scan the code${methods.some((m) => m.kind === 'link') ? ' or open the payment link' : ''}, put the invoice number in the payment reference, then press I'VE PAID → so our Finance team can check it.`
       : 'Pay by bank transfer to the account on your invoice, with the invoice number as the reference. Then press PAY → and I\'VE PAID → so our Finance team can check it.'),
     h('div', { class: 'stack' }, open.map((i) => h('div', { class: 'row pay-row' },
       h('span', { class: 'mono' }, i.No1), h('span', {}, `${fmt.money(i.Balance1)} · due ${fmt.date(i.Due1)}`), chip(i.Status1),
       i.sdt.asked ? h('span', { class: 'small' }, `− ${sdt(i.sdt.asked)} = `, h('strong', {}, `${fmt.money(i.sdt.toPay)} left to pay`)) : Number(i.sdt.usable) > 0 ? h('span', { class: 'small' }, `− ${sdt(i.sdt.usable)} if you use your tokens = `, h('strong', {}, fmt.money(i.sdt.left))) : null,
       h('button', { class: 'sm primary', on: { click: () => payModal(i, methods) } }, 'PAY →'),
       i.sdt.asked ? h('span', { class: 'chip', title: 'Finance takes the tokens off your invoice' }, 'TOKENS REQUESTED // FINANCE IS CHECKING') : null,
-      i.noticeSent ? h('span', { class: 'chip', title: 'Finance is checking your payment' }, 'NOTICE SENT // FINANCE IS CHECKING') : null)))));
+      i.noticeSent ? h('span', { class: 'chip', title: 'Finance is checking your payment' }, `${i.noticeAmount ? fmt.money(i.noticeAmount) + ' ' : ''}NOTICE SENT // FINANCE IS CHECKING`) : null)))));
   }
   el.append(tokenGuide(d));
   el.append(simpleTable([{ key: 'No1', label: 'INVOICE', mono: true }, { key: 'Type1', label: 'TYPE' }, { label: 'ISSUED', render: (i) => fmt.date(i.Issue1) }, { label: 'DUE', render: (i) => fmt.date(i.Due1) },
@@ -217,7 +217,7 @@ function payModal(i, methods) {
       ? h('div', { class: 'payqr-grid' }, methods.map(qrBox))
       : h('p', { class: 'small' }, 'No QR code has been set up yet. Please pay by bank transfer to the account on your invoice.'),
     h('p', { class: 'small' }, h('strong', {}, `Use ${i.No1} as the payment reference. `), methods.some((m) => m.kind === 'emv') ? 'Enter the amount yourself in your banking app if it does not fill in. ' : '', 'After paying, press I\'VE PAID → so we can match it.'),
-    h('p', { class: 'small muted' }, 'Scanning opens your own banking or e-wallet app: KAM TEAM never sees your card or account details. Your invoice updates once Finance has confirmed the money arrived.'));
+    h('p', { class: 'small muted' }, 'You pay in your own banking, e-wallet or transfer app: KAM TEAM never sees your card or account details. Your invoice updates once Finance has confirmed the money arrived.'));
   const m = modal({ title: `PAY ${i.No1}`, body, wide: methods.length > 1,
     footer: [
       !i.sdt.asked && !i.noticeSent && Number(i.sdt.usable) > 0 ? h('button', { type: 'button', on: { click: () => { m.close(); useTokens(i); } } }, 'USE MY TOKENS →') : null,
@@ -229,7 +229,7 @@ async function paidNotice(i, methods) {
   const r = await formModal({ title: `I'VE PAID ${i.No1}`, submitLabel: 'SEND TO FINANCE →',
     intro: 'Tell us about the payment so Finance can find it. Use the transfer or transaction ID from your receipt, never a card or full account number.',
     fields: [
-      { name: 'Paid1', label: 'DATE PAID', type: 'date', required: true, value: new Date().toISOString().slice(0, 10) },
+      { name: 'Paid1', label: 'DATE PAID', type: 'date', required: true, value: new Date().toLocaleDateString('en-CA', { timeZone: 'Asia/Manila' }) },
       { name: 'Amount1', label: 'AMOUNT PAID', type: 'money', required: true, value: Number(i.sdt?.toPay) > 0 ? i.sdt.toPay : i.Balance1, validate: (v) => (/^\d{1,16}(\.\d{1,2})?$/.test(v) ? '' : 'A NUMBER WITH AT MOST 2 DECIMALS') },
       { name: 'Method1', label: 'PAID WITH', type: 'select', required: true, options: opts, value: opts[0] },
       { name: 'Reference1', label: 'TRANSFER / TRANSACTION ID', required: true, placeholder: 'From your receipt', validate: (v) => ((v.match(/\d/g) || []).length >= 8 && /\d[\d \-]{6,}\d/.test(v) ? 'NOT A CARD OR ACCOUNT NUMBER // THE TRANSACTION ID, OR LAST 4 DIGITS AT MOST' : '') },

@@ -193,13 +193,12 @@ try {
                 return ['PAYid1' => $pid, 'invoice' => $new, 'created' => $made];
             });
             $msg = "PAYMENT RECORDED // {$i['No1']} " . strtoupper($out['invoice']['Status1']) . ', BALANCE ' . $out['invoice']['Balance1'];
-            if ($out['invoice']['Status1'] === 'Paid' || $v['Method1'] === 'SDT') { // the client's "I'VE PAID" notice or token request is answered by this payment
-                foreach (db_all("SELECT TSKid1, Title1 FROM tasks_tb1 WHERE Type1 = 'COLLECTION' AND ToSys1 = 'cfo' AND FromSys1 = 'portal' AND Ref1 = ? AND Status1 = 'Open'", ['cfo_invoices_tb1:' . $i['INVid1']]) as $t) {
-                    if ($out['invoice']['Status1'] !== 'Paid' && !str_starts_with((string) $t['Title1'], SDT_ASK)) {
-                        continue; // tokens cover a part: the notice about the rest stays open
-                    }
-                    task_set_status((int) $t['TSKid1'], 'Done', 'Closed by RECORD PAYMENT (PAY-' . $out['PAYid1'] . ')');
+            // the client's "I'VE PAID" notice or token request is answered by this payment; after a part payment they can send the next notice
+            foreach (db_all("SELECT TSKid1, Title1 FROM tasks_tb1 WHERE Type1 = 'COLLECTION' AND ToSys1 = 'cfo' AND FromSys1 = 'portal' AND Ref1 = ? AND Status1 = 'Open'", ['cfo_invoices_tb1:' . $i['INVid1']]) as $t) {
+                if ($out['invoice']['Status1'] !== 'Paid' && str_starts_with((string) $t['Title1'], SDT_ASK) !== ($v['Method1'] === 'SDT')) {
+                    continue; // tokens answer a token request, money answers a payment notice
                 }
+                task_set_status((int) $t['TSKid1'], 'Done', 'Closed by RECORD PAYMENT (PAY-' . $out['PAYid1'] . ')');
             }
             if ($out['invoice']['Status1'] === 'Paid' && $i['Type1'] === 'Setup Deposit') { // started before payment: the follow-up is finished
                 foreach (db_all("SELECT TSKid1 FROM tasks_tb1 WHERE Type1 = 'COLLECTION' AND ToSys1 = 'cfo' AND FromSys1 = 'cfo' AND Ref1 = ? AND Status1 = 'Open'", ['cgo_contracts_tb1:' . $i['CTRid1']]) as $t) {

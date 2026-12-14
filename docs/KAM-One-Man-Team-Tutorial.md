@@ -1,6 +1,6 @@
 # One-Man Team Tutorial
 
-How to set up your account and take a client from first contact to first invoice, alone. For Michael Bolante, Siedel Cabrales, Sandy Vergara and K. Manalese. The client in the pictures, Sunrise Bakery, is made up. A pink box marks the button to click.
+How to set up your account and take a client from first contact to first invoice, alone. For everyone with an All Access account. The client in the pictures, Sunrise Bakery, is made up. A pink box marks the button to click.
 
 ## Part 1 — Set up your account (once)
 
@@ -14,14 +14,23 @@ You need your username, the temporary password you were given, and a phone with 
 
 ![Sign in](img/omt/01-signin.png)
 
-**Do this today.** All four accounts start with the same temporary password, so your account is only yours once you have changed it. After that, never share the password or the 6-digit code.
+**Do this today.** All accounts start with the same temporary password, so your account is only yours once you have changed it. After that, never share the password or the 6-digit code.
 
 | Username | Person |
 | --- | --- |
+| k.manalese | K. Manalese (CEO) |
+| f.buates | F. Buates |
+| s.vergara | Sandy Vergara |
 | m.bolante | Michael Bolante |
 | s.cabrales | Siedel Cabrales |
-| s.vergara | Sandy Vergara |
-| k.manalese | K. Manalese |
+| r.esplana | R. Esplana |
+| t.dapapac | T. Dapapac |
+| a.salazar | A. Salazar |
+| c.reyes | C. Reyes |
+| j.lagatic | J. Lagatic |
+| s.belista | S. Belista |
+| r.nimo | R. Nimo |
+| j.cordovilla | J. Cordovilla |
 
 ### Finding your way
 
@@ -137,25 +146,59 @@ Check the date the deposit must be paid by, type a short reason for starting bef
 
 ## Part 5 — Bill the client (CFO // FINANCE)
 
-### Step 9. Make the deposit invoice
+### Step 9. Set up how clients can pay (once)
+
+Open **03 PAYMENTS & COLLECTIONS**, then the **PAYMENT QR** tab, and click **SET UP PAYMENT QR →** (later it says **EDIT PAYMENT QR →**). Fill in up to 4 ways to pay, then click **SAVE →**.
+
+| Way to pay | Link to paste | Note for clients |
+| --- | --- | --- |
+| Wise | Your Wise link, then `?amount={amount}&currency=USD&description={invoice}` | The name the client will see in Wise |
+| Remitly | `https://www.remitly.com/us/en/business/send-money-to-philippines` | The full name of the person who receives the money |
+| GCash or a bank | The text inside your QR code (it starts with 000201) | The account name |
+
+The ERP puts the right amount and invoice number in place of `{amount}` and `{invoice}`. Remitly does not know who you are: send the client your receiving details yourself. Never type a full bank account number here.
+
+![Set up the ways to pay](img/omt/34-setuppay.png)
+
+### Step 10. Make the deposit invoice
 
 Open **02 BILLING**, then the **TO BILL** tab. Click **DRAFT DEPOSIT →** on your client's row.
 
 ![Draft deposit](img/omt/24-tobill.png)
 
-### Step 10. Approve and send it
+### Step 11. Approve and send it
 
 1. Click **APPROVE →** and confirm. The amount is now locked.
-2. Click **PRINT INVOICE →**, save it as PDF and email it to the client.
+2. Click **PRINT INVOICE →**, save it as PDF and email it to the client. The ways to pay from step 9 are printed on it.
 3. Click **MARK SENT →**. The client now also sees it in their portal under **04 INVOICES**.
 
 ![Approve invoice](img/omt/25-invoice.png)
 
-### Step 11. When the money arrives
+![Ways to pay on the printed invoice](img/omt/39-print.png)
 
-Open the invoice, click **RECORD PAYMENT →**, and type the amount and the transfer number. Never type a card number or a full bank account number.
+### Step 12. The client pays
 
-![Record payment](img/omt/27-payment.png)
+In the portal, the client opens **04 INVOICES** and clicks **PAY →**. They scan the code or click **OPEN PAYMENT LINK →**, and pay with Wise, Remitly or another way you set up.
+
+![Ways to pay](img/omt/35-pay.png)
+
+After paying, they click **I'VE PAID →** and type the date, the amount, how they paid and the transfer ID. They can pay a part of the invoice first.
+
+![I have paid](img/omt/36-ivepaid.png)
+
+### Step 13. Check the money and record it
+
+The payment now shows by itself on the invoice in **02 BILLING**, marked **CLIENT PAID // CHECK**. It is also in **00 OVERVIEW → MY QUEUE**.
+
+![The payment on the invoice](img/omt/37-clientpaid.png)
+
+1. Check that the money is really in your Wise, bank or e-wallet account.
+2. Open the invoice and click **RECORD PAYMENT →**. The date, amount, method and transfer ID are already filled in. Change the amount if a different one arrived.
+3. Click **RECORD →**. The balance goes down, for you and for the client.
+
+![Record payment](img/omt/38-record.png)
+
+**The balance does not change before you record it.** The client's message is not proof that the money arrived. If they paid only a part, the invoice says **PARTIALLY PAID**, and they can click **PAY →** again for the rest.
 
 **Done.** The client is live. Monthly invoices are drafted for you after this: approve each one in **02 BILLING**, print and email it, then click **MARK SENT →**.
 
@@ -205,7 +248,7 @@ The invoice in **CFO // FINANCE → 02 BILLING** then shows the request. Click *
 
 | Job | Who |
 | --- | --- |
-| Checking the quality of your own work (COO // DELIVERY → 03 QA) | Any of the other three |
+| Checking the quality of your own work (COO // DELIVERY → 03 QA) | Any other All Access account |
 | Commissions, partner payouts and payroll | The people who already do it |
 | New staff accounts and password resets | The CTO account |
 
@@ -225,4 +268,6 @@ When you approve your own proposal, contract or invoice, the history says the sa
 | PROJECT STARTED, BUT NO LOGIN WAS MADE | The contact has no email, or that email already has a login. The message says which. |
 | The client cannot add a picture | Only JPG and PNG pictures work, up to 5 at a time. For another kind of file, ask for a link. |
 | The client does not see an asset | The task must be completed, or sent to the client for review. |
+| The client says they paid, but the balance is the same | Nobody recorded it yet. Check your account, then click **RECORD PAYMENT →** on the invoice. |
+| A signed client still shows in **TO BILL** | That list is only for invoices that are not made yet. Refresh the page. |
 | You closed the client's login window too early | Ask the CTO account to reset the client's password. |

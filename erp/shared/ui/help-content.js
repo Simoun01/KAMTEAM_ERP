@@ -280,7 +280,7 @@ export const HELP = {
       { t: 'Reconcile', d: 'RECORD RECONCILIATION → after checking the bank: what matched and what remains.', find: 'RECORD RECONCILIATION' },
       { t: 'Ended contracts', d: 'ENDED CONTRACTS checks nothing is left unbilled or unpaid after a client leaves.', find: 'ENDED CONTRACTS' },
       { t: 'Payment QR', d: 'PAYMENT QR holds the QR codes or payment links clients see when they press PAY → in the portal. The CFO or Finance Manager sets them up: scan your bank QR with a phone QR reader and paste the text, or paste a payment link.', find: 'PAYMENT QR' },
-      { t: 'Client says paid', d: 'When a client presses I\'VE PAID →, a COLLECTION task reaches the Collection Officer\'s MY QUEUE. Check the bank, then RECORD PAYMENT; the task closes itself when the invoice is fully paid.' },
+      { t: 'Client says paid', d: 'When a client presses I\'VE PAID →, a COLLECTION task reaches the Collection Officer\'s MY QUEUE. The payment also shows on the invoice in 02 BILLING. Check the bank, then RECORD PAYMENT →: date, amount, method and reference are already filled in. The task closes itself.' },
       { t: 'Client uses tokens', d: 'When a client presses USE MY TOKENS →, the same queue gets a CLIENT USES SDT task. Open the invoice, RECORD PAYMENT: method SDT and the amount are filled in. Money received is a separate payment.' },
       { t: 'Partner plans', d: 'PARTNER PLANS lists Growth Partner Standard payments (US$100). Check the bank, then VERIFY → (the term is extended at once) or REJECT → with the reason.', find: 'PARTNER PLANS' },
     ],

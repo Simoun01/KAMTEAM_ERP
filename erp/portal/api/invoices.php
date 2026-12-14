@@ -44,7 +44,8 @@ try {
         if ($i['Status1'] === 'Paid' || (int) db_val('SELECT CAST(? AS DECIMAL(18,2)) > 0', [$i['Balance1']]) !== 1) {
             json_error('THIS INVOICE IS ALREADY PAID // THANK YOU', 409);
         }
-        if ($v['Paid1'] > date('Y-m-d') || $v['Paid1'] < $i['Issue1']) {
+        // one day earlier is fine: a client in the US pays while it is already the next day in Manila
+        if ($v['Paid1'] > date('Y-m-d') || $v['Paid1'] < date('Y-m-d', strtotime($i['Issue1'] . ' -1 day'))) {
             json_error('PAYMENT DATE MUST BE BETWEEN THE INVOICE DATE AND TODAY', 422);
         }
         $has = invoice_requests([$i['INVid1']])[(int) $i['INVid1']] ?? ['paid' => false, 'sdt' => null];
@@ -77,6 +78,7 @@ try {
     foreach ($inv as &$i) {
         $i['payments'] = $pays[$i['INVid1']] ?? [];
         $i['noticeSent'] = $req[(int) $i['INVid1']]['paid'] ?? false;
+        $i['noticeAmount'] = $req[(int) $i['INVid1']]['notice']['Amount1'] ?? null;
         $i['sdt'] = $i['Status1'] === 'Paid' ? null : ($none ? ['asked' => null, 'usable' => '0.00', 'toPay' => $i['Balance1'], 'left' => $i['Balance1']] : sdt_on_invoice(cli_id(), $i, $req));
     }
     unset($i);
