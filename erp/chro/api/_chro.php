@@ -329,15 +329,7 @@ function create_hire(array $v): array
 /** Stores generated CSV text as a file (outside the web root) and inserts files_tb1. */
 function store_generated_csv(string $ref, string $name, string $csv, string $kind = 'Report', string $class = 'Confidential'): int
 {
-    $sub = date('Y/m');
-    $dir = files_dir() . '/' . $sub;
-    if (!is_dir($dir) && !mkdir($dir, 0750, true) && !is_dir($dir)) {
-        throw new RuntimeException('Cannot create files dir');
-    }
-    $stored = $sub . '/' . bin2hex(random_bytes(16)) . '.bin';
-    if (file_put_contents(files_dir() . '/' . $stored, $csv) === false) {
-        throw new RuntimeException('Cannot store generated file');
-    }
+    $stored = file_save_bytes($csv);
     $row = ['Uid1' => me_id(), 'Ref1' => $ref, 'Kind1' => $kind, 'Name1' => $name, 'Path1' => $stored, 'Mime1' => 'text/csv', 'Size1' => strlen($csv), 'Visible1' => 0, 'Class1' => $class];
     $id = db_insert('files_tb1', $row);
     audit('CREATE', "files_tb1:$id", null, $row);

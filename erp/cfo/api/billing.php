@@ -81,28 +81,22 @@ function monthly_handled(string $ref, string $period): bool
 /** Drafts the month's invoices (never approves or sends). One run at a time, so two open screens cannot bill a month twice. */
 function monthly_draft(string $period, bool $auto): array
 {
-    $lock = 'kam_monthly_' . db_val('SELECT DATABASE()');
-    if ((int) db_val('SELECT GET_LOCK(?, 10)', [$lock]) !== 1) {
-        json_error('THE MONTHLY RUN IS ALREADY IN PROGRESS // TRY AGAIN IN A MINUTE', 409);
-    }
-    try {
-        return db_tx(function () use ($period, $auto) {
-            $out = [];
-            $today = date('Y-m-d');
-            foreach (monthly_plan($period) as $r) {
-                $lines = array_values(array_filter($r['lines'], fn ($l) => !$l['billed'] && dcmp($l['Amount1'], '0') > 0 && !($auto && monthly_handled($l['Ref1'], $period))));
-                if ($r['skip'] || !$lines) {
-                    continue;
-                }
-                // a draft made later in the month must not reach the client already overdue
-                $due = $auto && $r['due'] < $today ? due_after($today, $r['terms']) : $r['due'];
-                $out[] = invoice_create((int) $r['CTRid1'], 'Monthly', $period, $r['issue'], $due, array_map(fn ($l) => $l + ['Source1' => 'Monthly'], $lines), $auto ? ['auto' => true] : [])['No1'];
+    $lock = 'kam_monthly_' . (db_is_pg() ? 'erp' : db_val('SELECT DATABASE()'));
+    $out = db_tx_locked($lock, function () use ($period, $auto) {
+        $out = [];
+        $today = date('Y-m-d');
+        foreach (monthly_plan($period) as $r) {
+            $lines = array_values(array_filter($r['lines'], fn ($l) => !$l['billed'] && dcmp($l['Amount1'], '0') > 0 && !($auto && monthly_handled($l['Ref1'], $period))));
+            if ($r['skip'] || !$lines) {
+                continue;
             }
-            return $out;
-        });
-    } finally {
-        db_val('SELECT RELEASE_LOCK(?)', [$lock]);
-    }
+            // a draft made later in the month must not reach the client already overdue
+            $due = $auto && $r['due'] < $today ? due_after($today, $r['terms']) : $r['due'];
+            $out[] = invoice_create((int) $r['CTRid1'], 'Monthly', $period, $r['issue'], $due, array_map(fn ($l) => $l + ['Source1' => 'Monthly'], $lines), $auto ? ['auto' => true] : [])['No1'];
+        }
+        return $out;
+    });
+    return $out ?? json_error('THE MONTHLY RUN IS ALREADY IN PROGRESS // TRY AGAIN IN A MINUTE', 409);
 }
 
 try {

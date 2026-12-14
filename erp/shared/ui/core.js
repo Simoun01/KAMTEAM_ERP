@@ -27,6 +27,7 @@ async function realFetch(url, opts) {
   const ct = res.headers.get('content-type') || '';
   if (!ct.includes('application/json')) {
     if (res.ok && !ct.includes('json') && opts?.download) return res;
+    if (res.status === 413) throw new ApiError('FILE IS TOO LARGE // USE A FILE UNDER 4 MB OR ADD A LINK', 413);
     throw Object.assign(new Error('NON_JSON'), { offline: true });
   }
   const j = await res.json();

@@ -27,7 +27,7 @@ try {
                                 AND NOT EXISTS (SELECT 1 FROM chro_attendance_tb1 a WHERE a.EMPid1 = e.EMPid1 AND a.Work1 = ?)
                                 AND NOT EXISTS (SELECT 1 FROM chro_leave_tb1 l WHERE l.EMPid1 = e.EMPid1 AND l.Status1 = 'Approved' AND ? BETWEEN l.Start1 AND l.End1)
                                 AND CONCAT(?, ' ', COALESCE(e.ShiftStart1, '00:00:00')) <= ?
-                              ORDER BY e.ShiftStart1, u.Unamefull1 LIMIT 100", array_merge([$day, $day, $day, $day, $day, date('Y-m-d H:i:s')], $sp));
+                              ORDER BY e.ShiftStart1, u.Unamefull1 LIMIT 100", [$day, $day, ...$sp, $day, $day, $day, date('Y-m-d H:i:s')]);
             $out = [
                 'date' => $day,
                 'attendance' => array_column($att, 'n', 's'),

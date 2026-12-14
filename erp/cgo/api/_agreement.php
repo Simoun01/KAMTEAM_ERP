@@ -225,7 +225,7 @@ function client_sign(array $p, int $ctrId, string $name, string $title, ?array $
         }
         $doc = agreement_blocks($ctrId);
         $issued = ['by' => $file['ByName'], 'on' => substr((string) $file['FILdate1'], 0, 10)];
-        $sent = (string) @file_get_contents(files_dir() . '/' . $file['Path1']);
+        $sent = (string) file_load_bytes((string) $file['Path1']);
         $hash = hash('sha256', $sent);
         if ($sent === '' || $hash !== hash('sha256', agreement_pdf($doc, $issued))) {
             json_error('A DETAIL IN THIS CONTRACT CHANGED AFTER WE SENT IT // PLEASE ASK US TO SEND IT AGAIN', 409);

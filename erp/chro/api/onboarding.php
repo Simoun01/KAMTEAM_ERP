@@ -44,7 +44,7 @@ try {
                               FROM chro_employees_tb1 e JOIN users_tb1 u ON u.Uid1 = e.AccountUid1
                               LEFT JOIN tasks_tb1 t ON t.Ref1 = CONCAT('chro_employees_tb1:', e.EMPid1) AND t.Type1 IN ('ONBOARD','OFFBOARD','ACCESS_GRANT','ACCESS_REVOKE')
                              WHERE e.Status1 IN ('Pre-boarding','Onboarding','Offboarding') OR (e.Status1 = 'Active' AND e.Start1 >= DATE_SUB(CURDATE(), INTERVAL 90 DAY))
-                             GROUP BY e.EMPid1 ORDER BY FIELD(e.Status1,'Offboarding','Pre-boarding','Onboarding','Active'), e.Start1");
+                             GROUP BY e.EMPid1, u.Uid1 ORDER BY FIELD(e.Status1,'Offboarding','Pre-boarding','Onboarding','Active'), e.Start1");
             foreach ($rows as &$r) {
                 foreach (['accessGrant', 'accessRevoke'] as $k) {
                     if ($r[$k]) {

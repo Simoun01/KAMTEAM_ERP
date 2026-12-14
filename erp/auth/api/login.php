@@ -13,6 +13,9 @@ const DUMMY_HASH = '$2y$10$usesomesillystringfore7hnbRJHxXVLeakoG8K30oukPsA.ztMG
  */
 function dev_skip_mfa(): bool
 {
+    if (erp_online()) {
+        return erp_config('test_skip_mfa', false) === true; // TEST_SKIP_MFA=1 in Vercel: for testing only, remove it before real use
+    }
     return erp_config('dev_skip_mfa', false) === true && in_array($_SERVER['REMOTE_ADDR'] ?? '', ['127.0.0.1', '::1'], true);
 }
 

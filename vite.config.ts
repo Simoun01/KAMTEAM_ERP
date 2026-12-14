@@ -31,24 +31,6 @@ export default defineConfig(() => {
           }
         },
       },
-      // Vercel only: the API is /api/*.js (Supabase), so leave out the PHP source, internal files and
-      // sample numbers, and add the sign-in page. The XAMPP build is not changed.
-      {
-        name: 'vercel-output',
-        apply: 'build',
-        closeBundle(error?: Error): void {
-          if (error || !process.env.VERCEL) {
-            return;
-          }
-          const out = path.resolve(__dirname, 'erp/ceo');
-          for (const p of ['api', 'data', 'assets/aistudio']) {
-            fs.rmSync(path.join(out, p), {recursive: true, force: true});
-          }
-          fs.mkdirSync(path.join(out, 'auth'), {recursive: true});
-          fs.copyFileSync(path.resolve(__dirname, 'vercel/login.html'), path.join(out, 'auth/index.html'));
-          fs.copyFileSync(path.resolve(__dirname, 'vercel/login.js'), path.join(out, 'auth/login.js'));
-        },
-      },
     ],
     resolve: {
       alias: {

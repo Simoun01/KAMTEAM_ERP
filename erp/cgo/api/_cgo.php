@@ -285,9 +285,10 @@ function claims_guard(array $fields): void
 function recalc_proposal(int $proId): array
 {
     db_exec("UPDATE cgo_proposals_tb1 p
-                JOIN (SELECT PROid1, COALESCE(SUM(Amount1), 0) AS sub, COALESCE(SUM(IF(Billing1 = 'Setup', Amount1, 0)), 0) AS setup FROM cgo_prolines_tb1 WHERE PROid1 = ? GROUP BY PROid1) l ON l.PROid1 = p.PROid1
-                SET p.Subtotal1 = l.sub, p.Total1 = l.sub - ROUND(l.setup * p.DiscountPct1 / 100, 2)
-              WHERE p.PROid1 = ?", [$proId, $proId]);
+                SET p.Subtotal1 = (SELECT COALESCE(SUM(l.Amount1), 0) FROM cgo_prolines_tb1 l WHERE l.PROid1 = p.PROid1),
+                    p.Total1 = (SELECT COALESCE(SUM(l.Amount1), 0) FROM cgo_prolines_tb1 l WHERE l.PROid1 = p.PROid1)
+                             - ROUND((SELECT COALESCE(SUM(IF(l.Billing1 = 'Setup', l.Amount1, 0)), 0) FROM cgo_prolines_tb1 l WHERE l.PROid1 = p.PROid1) * p.DiscountPct1 / 100, 2)
+              WHERE p.PROid1 = ? AND EXISTS (SELECT 1 FROM cgo_prolines_tb1 x WHERE x.PROid1 = p.PROid1)", [$proId]);
     return db_one('SELECT Subtotal1, Total1, DiscountPct1 FROM cgo_proposals_tb1 WHERE PROid1 = ?', [$proId]);
 }
 

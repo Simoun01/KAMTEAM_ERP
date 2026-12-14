@@ -27,6 +27,39 @@ function files_dir(): string
     return rtrim($dir, '/\\');
 }
 
+/** Stores file content under a random name (online: in the database, otherwise in files_dir). Returns files_tb1.Path1. */
+function file_save_bytes(string $bytes): string
+{
+    $sub = date('Y/m');
+    $stored = $sub . '/' . bin2hex(random_bytes(16)) . '.bin';
+    if (db_is_pg()) {
+        db()->raw('INSERT INTO "filedata_tb1" ("Path1", "Data1") VALUES (?, ?)')->execute([$stored, base64_encode($bytes)]);
+        return $stored;
+    }
+    $dir = files_dir() . '/' . $sub;
+    if (!is_dir($dir) && !mkdir($dir, 0750, true) && !is_dir($dir)) {
+        throw new RuntimeException('Cannot create files dir');
+    }
+    if (file_put_contents(files_dir() . '/' . $stored, $bytes) !== strlen($bytes)) {
+        throw new RuntimeException('Cannot store file');
+    }
+    return $stored;
+}
+
+/** Content of a stored file, or null when it is not there. */
+function file_load_bytes(string $path): ?string
+{
+    if (db_is_pg()) {
+        $d = db_val('SELECT Data1 FROM filedata_tb1 WHERE Path1 = ?', [$path]);
+        return $d === null ? null : (string) base64_decode($d, true);
+    }
+    $real = realpath(files_dir() . '/' . $path);
+    if ($path === '' || !$real || !is_file($real) || !str_starts_with($real, (string) realpath(files_dir()))) {
+        return null;
+    }
+    return (string) file_get_contents($real);
+}
+
 /** Validates common file metadata (Kind, Class, Visible, Expires, Name). */
 function file_meta(array $in, string $defaultName = ''): array
 {
@@ -69,15 +102,10 @@ function file_upload(string $ref, array $meta, ?int $uid = null): int
     if (!in_array($mime, FILE_TYPES[$ext], true)) {
         json_error('FILE CONTENT DOES NOT MATCH ITS EXTENSION', 415);
     }
-    $sub = date('Y/m');
-    $dir = files_dir() . '/' . $sub;
-    if (!is_dir($dir) && !mkdir($dir, 0750, true) && !is_dir($dir)) {
-        throw new RuntimeException('Cannot create files dir');
-    }
-    $stored = $sub . '/' . bin2hex(random_bytes(16)) . '.bin';
-    if (!move_uploaded_file($f['tmp_name'], files_dir() . '/' . $stored)) {
+    if (!is_uploaded_file($f['tmp_name'])) {
         throw new RuntimeException('Cannot store upload');
     }
+    $stored = file_save_bytes((string) file_get_contents($f['tmp_name']));
     $row = [
         'Uid1'     => $uid ?? me_id(),
         'Ref1'     => $ref,
@@ -99,15 +127,7 @@ function file_upload(string $ref, array $meta, ?int $uid = null): int
 /** Stores a PDF the ERP made itself (the client contract). Returns FILid1. */
 function file_store(string $ref, string $kind, string $name, string $bytes, bool $visible): int
 {
-    $sub = date('Y/m');
-    $dir = files_dir() . '/' . $sub;
-    if (!is_dir($dir) && !mkdir($dir, 0750, true) && !is_dir($dir)) {
-        throw new RuntimeException('Cannot create files dir');
-    }
-    $stored = $sub . '/' . bin2hex(random_bytes(16)) . '.bin';
-    if (file_put_contents(files_dir() . '/' . $stored, $bytes) !== strlen($bytes)) {
-        throw new RuntimeException('Cannot store file');
-    }
+    $stored = file_save_bytes($bytes);
     $row = ['Uid1' => me_id(), 'Ref1' => $ref, 'Kind1' => $kind, 'Name1' => mb_substr($name, 0, 200), 'Path1' => $stored, 'Url1' => null, 'Mime1' => 'application/pdf', 'Size1' => strlen($bytes),
         'Expires1' => null, 'Visible1' => (int) $visible, 'Class1' => 'Confidential', 'FILdate1' => date('Y-m-d H:i:s')];
     $id = db_insert('files_tb1', $row);
@@ -136,17 +156,13 @@ function file_send(array $file): never
     if (!empty($file['Url1'])) {
         json_out(['url' => $file['Url1']]);
     }
-    $path = files_dir() . '/' . $file['Path1'];
-    $real = realpath($path);
-    if (!$real || !str_starts_with($real, realpath(files_dir()))) {
-        json_error('FILE NOT FOUND', 404);
-    }
+    $bytes = file_load_bytes((string) $file['Path1']) ?? json_error('FILE NOT FOUND', 404);
     send_security_headers(false);
     header('Content-Type: ' . ($file['Mime1'] ?: 'application/octet-stream'));
-    header('Content-Length: ' . filesize($real));
+    header('Content-Length: ' . strlen($bytes));
     $safe = preg_replace('/[^A-Za-z0-9._\-]+/', '_', $file['Name1']);
     header('Content-Disposition: attachment; filename="' . $safe . '"');
     header('Cache-Control: private, no-store');
-    readfile($real);
+    echo $bytes;
     exit;
 }

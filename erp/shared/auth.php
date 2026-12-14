@@ -57,6 +57,16 @@ function erp_session_start(): void
         'httponly' => true,
         'samesite' => 'Lax',
     ]);
+    if (db_is_pg()) {
+        require_once __DIR__ . '/pg_session.php';
+        // a request that stopped halfway undoes its changes first, then the session is saved
+        register_shutdown_function(static function (): void {
+            if (db()->inTransaction()) {
+                db()->rollBack();
+            }
+        });
+        session_set_save_handler(new PgSession(), true);
+    }
     session_start();
     $now = time();
     if (!empty($_SESSION['uid'])) {

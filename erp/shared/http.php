@@ -11,7 +11,7 @@ function send_security_headers(bool $json = true): void
     header('X-Frame-Options: DENY');
     header('X-Content-Type-Options: nosniff');
     header('Referrer-Policy: strict-origin-when-cross-origin');
-    if (!empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off') {
+    if ((!empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off') || erp_online()) {
         header('Strict-Transport-Security: max-age=31536000; includeSubDomains');
     }
     if ($json) {
@@ -134,5 +134,6 @@ function paged(string $select, string $base, array $params, array $p): array
 
 function client_ip(): string
 {
-    return substr((string) ($_SERVER['REMOTE_ADDR'] ?? ''), 0, 45);
+    // online every request reaches PHP through Vercel, which puts the visitor's own address in this header
+    return substr((string) (erp_online() ? ($_SERVER['HTTP_X_REAL_IP'] ?? '') : ($_SERVER['REMOTE_ADDR'] ?? '')), 0, 45);
 }

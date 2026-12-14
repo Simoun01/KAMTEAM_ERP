@@ -54,3 +54,25 @@ The root `index.html` and `src/` are the **source**; Apache never serves them as
 ## Deploying
 
 Upload the `erp/` folder (including the built `erp/ceo/`) as described in `erp/cto/README.md`. Do not upload `src/`, `node_modules/`, `public/`, the root `index.html`, or any README file.
+
+## Online: Vercel + Supabase (no MySQL)
+
+The same pages and the same PHP files run online. Only the database is different: Supabase (PostgreSQL). XAMPP keeps working as before.
+
+| Part | What it does |
+|---|---|
+| `vercel.json`, `vercel/build.mjs` | Builds the CEO dashboard and puts only pages, scripts, styles and videos in `online/` (PHP, SQL, guides and sample numbers are never public) |
+| `api/index.php`, `api/php.ini` | Passes each `/erp/<system>/api/<name>.php` request to the original file (PHP 8.5, `vercel-php`) |
+| `erp/shared/pg.php` | Rewrites the ERP's SQL for PostgreSQL while it runs |
+| `erp/shared/pg_session.php` | Keeps sign-ins in `sessions_tb1` (encrypted) |
+| `erp/sql/postgres/` | Supabase scripts, in this order: `01_schema.sql`, `02_data_part1` to `part6` (private, not on GitHub), `03_online_support.sql` |
+
+**Vercel → Settings → Environment Variables**
+
+| Name | Value |
+|---|---|
+| `DATABASE_URL` | Supabase → Connect → Transaction pooler address, with the database password in it |
+| `APP_KEY` | The `app_key` of `C:\xampp\erp_private\config.php`. It must be the same key, or encrypted HR and vault fields cannot be read |
+| `TEST_SKIP_MFA` | `1` = no authenticator code, for testing only. **Delete it before real client data goes in** |
+
+Online limits: a file upload can be about 4 MB (add a link for larger files). Uploaded files are stored in `filedata_tb1`; files uploaded on XAMPP stay on that PC. New SQL in the ERP must also work through `erp/shared/pg.php`: test it on both databases.

@@ -48,7 +48,7 @@ try {
             $bySev = db_all("SELECT COALESCE(Severity1,'Medium') AS Severity1,
                                     SUM(Opened1 BETWEEN ? AND ?) AS opened, SUM(Resolved1 BETWEEN ? AND ?) AS closed,
                                     SUM(Status1 NOT IN ('Resolved','Closed')) AS stillOpen
-                               FROM cto_security_tb1 WHERE Kind1 = 'Incident' GROUP BY COALESCE(Severity1,'Medium') ORDER BY FIELD(Severity1,'Critical','High','Medium','Low')", [$f, $t, $f, $t]);
+                               FROM cto_security_tb1 WHERE Kind1 = 'Incident' GROUP BY COALESCE(Severity1,'Medium') ORDER BY FIELD(COALESCE(Severity1, 'Medium'),'Critical','High','Medium','Low')", [$f, $t, $f, $t]);
             json_out([
                 'from' => $from, 'to' => $to,
                 'incidentsBySeverity' => $bySev,

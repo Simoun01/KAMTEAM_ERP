@@ -14,3 +14,7 @@ erp/sql/postgres/02_*
 erp/sql/migrations/2026-12-13_one_person_team.sql
 erp/*/sql/seed.sql
 *.lnk
+
+# made by the Vercel build
+online/
+.vercel/

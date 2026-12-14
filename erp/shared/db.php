@@ -2,10 +2,33 @@
 // KAM ERP shared library - configuration + database connection.
 declare(strict_types=1);
 
+/** Online (Vercel) the settings come from Environment Variables: DATABASE_URL (Supabase), APP_KEY and, for testing, TEST_SKIP_MFA=1. */
+function erp_online(): bool
+{
+    return (string) getenv('VERCEL') !== '' || (string) getenv('DATABASE_URL') !== '';
+}
+
+function erp_online_config(): array
+{
+    return [
+        'db_driver'     => 'pgsql',
+        'db_url'        => (string) getenv('DATABASE_URL'),
+        'app_key'       => trim((string) getenv('APP_KEY')),
+        'cookie_path'   => '/erp/',
+        'cookie_secure' => true,
+        'timezone'      => 'Asia/Manila',
+        'test_skip_mfa' => getenv('TEST_SKIP_MFA') === '1',
+    ];
+}
+
 /** Loads config.php from outside the web root (ERP_CONFIG env, or 3/4 folders above /erp/shared). */
 function erp_config(?string $key = null, $default = null)
 {
     static $cfg = null;
+    if ($cfg === null && erp_online()) {
+        $cfg = erp_online_config();
+        date_default_timezone_set($cfg['timezone']);
+    }
     if ($cfg === null) {
         $candidates = array_filter([
             getenv('ERP_CONFIG') ?: null,
@@ -32,12 +55,22 @@ function erp_config(?string $key = null, $default = null)
     return $cfg[$key] ?? $default;
 }
 
+/** True when the database is PostgreSQL (Supabase). */
+function db_is_pg(): bool
+{
+    return erp_config('db_driver', 'mysql') === 'pgsql';
+}
+
 /** PDO connection to ERP_num2020: exceptions, assoc fetch, real prepared statements, utf8mb4. */
 function db(): PDO
 {
     static $pdo = null;
     if ($pdo instanceof PDO) {
         return $pdo;
+    }
+    if (db_is_pg()) {
+        require_once __DIR__ . '/pg.php';
+        return $pdo = pg_connect_url((string) erp_config('db_url', ''));
     }
     $users = erp_config('db_users', []);
     $sys = defined('APP_SYSTEM') ? APP_SYSTEM : 'default';
@@ -117,8 +150,40 @@ function db_insert(string $table, array $row): int
         }
     }
     $sql = sprintf('INSERT INTO `%s` (`%s`) VALUES (%s)', $table, implode('`,`', $cols), implode(',', array_fill(0, count($cols), '?')));
+    if (db_is_pg()) {
+        $st = db()->prepare($sql . ' RETURNING *'); // the number is always the first column
+        $st->execute(array_values($row));
+        return (int) $st->fetchColumn();
+    }
     db()->prepare($sql)->execute(array_values($row));
     return (int) db()->lastInsertId();
+}
+
+/** Runs $fn in a transaction, one run at a time for this $name. Returns null when another run holds the lock for 10 seconds. */
+function db_tx_locked(string $name, callable $fn)
+{
+    if (db_is_pg()) {
+        return db_tx(function () use ($name, $fn) { // the lock ends with the transaction
+            db()->raw("SELECT set_config('lock_timeout', '10s', true)")->execute();
+            try {
+                db()->raw('SELECT pg_advisory_xact_lock(hashtext(?))')->execute([$name]);
+            } catch (PDOException $e) {
+                if ($e->getCode() === '55P03') {
+                    return null;
+                }
+                throw $e;
+            }
+            return $fn();
+        });
+    }
+    if ((int) db_val('SELECT GET_LOCK(?, 10)', [$name]) !== 1) {
+        return null;
+    }
+    try {
+        return db_tx($fn);
+    } finally {
+        db_val('SELECT RELEASE_LOCK(?)', [$name]);
+    }
 }
 
 /** UPDATE by primary key from an associative array of whitelisted columns. */
