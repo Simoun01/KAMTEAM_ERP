@@ -8,7 +8,7 @@ You need your username, the temporary password you were given, and a phone with 
 
 | # | Do this |
 | --- | --- |
-| 1 | Open `http://localhost/KAMTEAM_ERP/erp/auth/` and sign in with your username and temporary password. |
+| 1 | Open `https://kamteamerp-taupe.vercel.app/erp/auth/` and sign in with your username and temporary password. |
 | 2 | If **Set up MFA** appears: in the authenticator app tap **+**, choose *Scan a QR code*, and scan the code on screen. Type the 6-digit number it shows and click **TURN ON MFA →**. You need this app at every sign-in. |
 | 3 | Choose your own password, at least 14 characters. Three or four random words work well. Type it twice and click **SAVE PASSWORD →**. |
 
@@ -97,7 +97,7 @@ The ERP does not email the client. Call or message them: "Your contract is ready
 
 ### Step 6. What the client does
 
-The client signs in, chooses their own password, and clicks **READ AND SIGN →**.
+The client signs in and chooses their own password. Their first page is **00 OVERVIEW**: what needs their attention, most urgent first. They click **READ AND SIGN →** there.
 
 ![Client portal](img/omt/14-portal.png)
 
@@ -147,7 +147,7 @@ Open **02 BILLING**, then the **TO BILL** tab. Click **DRAFT DEPOSIT →** on yo
 
 1. Click **APPROVE →** and confirm. The amount is now locked.
 2. Click **PRINT INVOICE →**, save it as PDF and email it to the client.
-3. Click **MARK SENT →**.
+3. Click **MARK SENT →**. The client now also sees it in their portal under **04 INVOICES**.
 
 ![Approve invoice](img/omt/25-invoice.png)
 
@@ -158,6 +158,48 @@ Open the invoice, click **RECORD PAYMENT →**, and type the amount and the tran
 ![Record payment](img/omt/27-payment.png)
 
 **Done.** The client is live. Monthly invoices are drafted for you after this: approve each one in **02 BILLING**, print and email it, then click **MARK SENT →**.
+
+## Part 6 — While you work with the client
+
+### What the client sees first
+
+**00 OVERVIEW** lists what waits for the client. Each color has one meaning: **red** is urgent (late, due today or about to expire), **orange** is important, **green** is when they can, and **blue** is news.
+
+![Client overview](img/omt/28-overview.png)
+
+### Give the client the finished work
+
+In **COO // DELIVERY → 02 PROJECTS & TASKS**, open the project and the task, then click **ADD ASSET FOR CLIENT →**. Paste a link or choose a file. The client sees it in **05 ASSETS** and on the milestone, once the work is completed or sent for their review.
+
+![Client assets](img/omt/32-assets.png)
+
+### The client reviews the work
+
+In **02 REVIEWS** the client opens the item and clicks **ACCEPT →** or **REQUEST CHANGES →**. They say what to change and can add up to 5 pictures. The work then comes back to you: the pictures are on the task in **02 PROJECTS & TASKS**.
+
+![Request changes](img/omt/29-changes.png)
+
+**SEND A REQUEST →** in the same tab is for something new. New work needs a written change order first: open the request and click **SEND TO SALES →**.
+
+### The client needs help
+
+In **06 HEALTH CENTER** the client clicks **SUPPORT / COMPLAINT →**, writes what is wrong and can add pictures.
+
+![Support or complaint](img/omt/30-health.png)
+
+You find it in **COO // DELIVERY → 08 SUPPORT, COMPLAINTS & CHANGES**. Click a picture to make it bigger, then answer with **REPLY TO CLIENT →**. When it is solved, click **RESOLVE →**.
+
+![Pictures from the client](img/omt/31-pictures.png)
+
+### The client pays with Service Discount Tokens (SDT)
+
+A client who sends you a new client gets tokens. **1 token = US$1 off.** Tokens from referrals work only on the setup fee of *another* service, never on the first one or on monthly fees, and are never paid in cash.
+
+In **04 INVOICES** the client clicks **USE MY TOKENS →**.
+
+![Use my tokens](img/omt/33-tokens.png)
+
+The invoice in **CFO // FINANCE → 02 BILLING** then shows the request. Click **RECORD PAYMENT →**: the method *SDT* and the amount are already filled in. Record the money for the rest as a separate payment.
 
 ## What still needs a second person
 
@@ -181,4 +223,6 @@ When you approve your own proposal, contract or invoice, the history says the sa
 | A DETAIL IN THIS CONTRACT CHANGED AFTER WE SENT IT | The contract the client has is no longer the one in the ERP. Click **NEW VERSION →** on the proposal and send it again. |
 | **MARK SIGNED →** is grey | The client has not signed yet. For healthcare and other regulated clients, also upload the signed DPA. |
 | PROJECT STARTED, BUT NO LOGIN WAS MADE | The contact has no email, or that email already has a login. The message says which. |
+| The client cannot add a picture | Only JPG and PNG pictures work, up to 5 at a time. For another kind of file, ask for a link. |
+| The client does not see an asset | The task must be completed, or sent to the client for review. |
 | You closed the client's login window too early | Ask the CTO account to reset the client's password. |

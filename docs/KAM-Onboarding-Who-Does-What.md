@@ -99,7 +99,7 @@ Use this when the client should see their account and the work right away, and t
 
 - If Finance and the COO are different people, the CFO first presses **START NOW, BILL LATER →** on the activation in CFO **01 Approvals**. The COO then presses **START CLIENT →**.
 - **Nothing is skipped.** Scope review, contract review and the signed contract still come first. A second person still approves every invoice (except in one-person mode).
-- *Payment confirmed* on the checklist cannot be ticked until the deposit is really paid. Commissions and client referral credits are also created only then.
+- *Payment confirmed* on the checklist cannot be ticked until the deposit is really paid. Commissions and client tokens (SDT) are also created only then.
 - If the pay-by date passes, a red warning shows on the project and in the client's portal. Work does **not** stop by itself: the project manager decides whether to put the project on hold.
 - **Regulated clients** (for example healthcare): tick *Regulated* on the client record. They see their project at once, but work waits for the signed DPA and the approved PIA.
 
@@ -171,25 +171,26 @@ For a person who does everything alone. Their account holds the permission **One
 | 27 | **ASSIGN REVIEWER**. | **Project Manager**, **COO** | COO — Delivery → **03 QA** | A reviewer who did not produce the work is picked. |
 | 28 | **RECORD REVIEW**, log defects, then **APPROVE**. | **QA Reviewer**, **QA Engineer** (never the person who produced the work) | COO — Delivery → **03 QA** | A second person checks every deliverable before the client sees it. |
 | 29 | **SEND TO CLIENT**. | **Account Manager**, **Project Manager** | COO — Delivery → **04 Client Acceptance & Handover** | The client gets a formal chance to approve the work. |
-| 30 | **ACCEPT**, or **REQUEST CHANGES** with a comment. | **The client** | Client portal → **02 Reviews** | The client's sign-off is recorded with the date and version. |
+| 30 | **ACCEPT**, or **REQUEST CHANGES** with a comment and, if it helps, up to 5 pictures. The team sees the pictures on the task. | **The client** | Client portal → **02 Reviews** | The client's sign-off is recorded with the date and version. |
 | 31 | **START HANDOVER**, then **COMPLETE HANDOVER** (documents, training, monitoring plan). | **Project Manager**, **Division Manager**, **COO** | COO — Delivery → **04 Client Acceptance & Handover** | The client can run what we built. |
 | 32 | Prepare the report (**DRAFT REPORT**), check it (**REPORT QA**), then approve and send it. | Prepare: **Project Manager**, Delivery **Reporting Specialist**. Check: **QA Reviewer**. Approve and send: **Account Manager** | COO — Delivery → **07 Client Reports** | The client sees results with evidence, on schedule. |
-| 33 | Read reports; ask for help with **NEW REQUEST**. | **The client** | Client portal → **03 Reports** / **06 Support** | One place for the client to follow and raise anything. |
+| 33 | Read reports; open the finished work; ask for help with **SUPPORT / COMPLAINT →**; ask for something new with **SEND A REQUEST →**. Pictures can be added. | **The client** | Client portal → **03 Reports** / **05 Assets** / **06 Health Center** / **02 Reviews** | One place for the client to follow and raise anything. |
 
 ### Client referral code — a discount, not earnings
 
-Every client has a referral code: their own client code, for example **CL-0102**. When they send KAM a new client, they get **5% of that new client's first setup deposit** as credit for another package. Example: a US$2,000 setup → US$1,000 deposit → **US$50 credit**.
+Every client has a referral code: their own client code, for example **CL-0102**. When they send KAM a new client, they get **5% of that new client's first setup deposit** as **Service Discount Tokens (SDT)** for another service. **1 token = US$1 off.** Example: a US$2,000 setup → US$1,000 deposit → **50 tokens**.
 
 | Step | Who can do it | Side → Tab |
 | --- | --- | --- |
-| Share the code. | **The client** | Client portal → **07 Services** → **MY REFERRAL CODE** |
+| Share the code. | **The client** | Client portal → **07 Services** → **MY SERVICE DISCOUNT TOKENS // MY REFERRAL CODE** |
 | Ask every new client who sent them, and type the number in **NEW LEAD →** (`102` for CL-0102). | **Sales** | CGO — Growth → **02 Pipeline** |
-| The new client pays the setup deposit. The ERP creates the 5% credit by itself. | Automatic, on **RECORD PAYMENT** by the **Collection Officer** | CFO — Finance → **03 Payments & Collections** |
-| **APPROVE →** the credit, then **ISSUE AS SDT →**. | Approve: **CFO**. Issue: CFO or **Commission Officer** | CFO — Finance → **04 Commissions & SDT** |
-| When the referring client buys another package, record a payment on its setup invoice with the method **SDT**. | **Collection Officer** | CFO — Finance → **03 Payments & Collections** |
+| The new client pays the setup deposit. The ERP creates the 5% in tokens by itself. | Automatic, on **RECORD PAYMENT** by the **Collection Officer** | CFO — Finance → **03 Payments & Collections** |
+| **APPROVE →** the tokens, then **ISSUE AS SDT →**. | Approve: **CFO**. Issue: CFO or **Commission Officer** | CFO — Finance → **04 Commissions & SDT** |
+| The client buys another service and presses **USE MY TOKENS →** on its setup invoice. | **The client** | Client portal → **04 Invoices** |
+| Open the invoice and press **RECORD PAYMENT →**. The method **SDT** and the amount are already filled in. | **Collection Officer** | CFO — Finance → **03 Payments & Collections** |
 
-- One credit per new client: their first package only.
-- The credit is never paid in cash and never used on monthly fees or on the client's first package.
+- Tokens are given once per new client: for that client's first package only.
+- Tokens are never paid in cash and never used on monthly fees or on the client's own first package.
 - A deal has one referrer: a Growth Partner **or** a client code, not both.
 
 ## Part 3 — Onboarding a Growth Partner
@@ -278,23 +279,26 @@ Who can **open** each tab used in onboarding (to look), and who can **act** in i
 | Tab | Direct purpose | Can open | Can act |
 | --- | --- | --- | --- |
 | **01 Onboarding & Activation** | Scope approval, owners, kickoff, client access, starting the project. | COO, Project Manager, Operations Manager, Client Onboarding Specialist | See steps 5 and 19–24 |
-| **02 Projects & Tasks** | The day-to-day work. | COO, Project Manager, Division Manager, Delivery staff, QA, Account Manager, CEO, CTO | Create tasks: COO, PM, Division Manager. Do tasks: the assigned person |
+| **02 Projects & Tasks** | The day-to-day work. **ADD ASSET →** gives the client the finished work. | COO, Project Manager, Division Manager, Delivery staff, QA, Account Manager, CEO, CTO | Create tasks: COO, PM, Division Manager. Do tasks: the assigned person |
 | **03 QA** | Independent checks before the client sees anything. | QA Reviewer, QA Engineer, Project Manager, COO, CTO (QA exceptions) | Review: QA Reviewer, QA Engineer. Assign: PM, COO |
 | **04 Client Acceptance & Handover** | Send work for client approval; hand the project over. | Account Manager, Project Manager, Division Manager, COO | Send: Account Manager, PM. Handover: PM, Division Manager, COO |
 | **05 Timesheets** | Hours worked each week. | Every staff member | Log: everyone. Approve: PM, Division Manager, COO |
 | **06 Capacity & Workforce** | Who is free; putting people on projects. | COO, Project Manager, Division Manager, CHRO, CEO, Workforce Coordinator, Operations Manager | COO, the project's PM, Operations Manager, Workforce Coordinator |
 | **07 Client Reports** | Prepare, check and send client reports. | Project Manager, Reporting Specialist, QA Reviewer, Account Manager | See step 32 |
+| **08 Support, Complaints & Changes** | Answer what clients send from their portal, with their pictures. New work goes to Sales first. | COO, Project Manager, Account Manager, support staff | Reply: the assigned person or a support manager |
 
 ### Client portal
 
 | Tab | Direct purpose | Can open and act |
 | --- | --- | --- |
-| **01 Projects** | Follow progress; see the account manager. | The client (own company only) |
-| **02 Reviews** | Accept the work or ask for changes. | The client |
+| **00 Overview** | What needs the client's attention, most urgent first, and the latest news. | The client (own company only) |
+| **01 Projects** | Follow progress; see the milestones and the finished work on each. | The client |
+| **02 Reviews** | Accept the work or ask for changes; **SEND A REQUEST →** for something new. Pictures can be added. | The client |
 | **03 Reports** | Read the reports KAM sends. | The client |
-| **04 Invoices** | Invoices, payments and the balance; **PAY →** shows the payment QR, **I'VE PAID →** tells Finance. | The client |
-| **06 Support** | Ask for help, complain or request a change. | The client |
-| **07 Services** | The packages on the client's contract, what they include, the **monthly fee** and the next monthly invoice date, the **KAM Package Training** videos, and other packages (**ASK ABOUT THIS →** tells the Account Manager). **MY REFERRAL CODE** shows the client's code and credit. | The client |
+| **04 Invoices** | Invoices, payments and the balance; **PAY →** shows the payment QR, **USE MY TOKENS →** takes tokens (SDT) off; **I'VE PAID →** tells Finance. | The client |
+| **05 Assets** | Links and files of all finished work; the client's accounts and platforms. Passwords are never shown. | The client |
+| **06 Health Center** | **SUPPORT / COMPLAINT →**: ask for help or complain, with up to 5 pictures; follow the answers. | The client |
+| **07 Services** | The services on the client's contract, what they include, the **monthly fee** and the next monthly invoice date, the **KAM Package Training** videos, and other services (**ASK ABOUT THIS →** tells the Account Manager). It also shows the client's referral code and tokens (SDT). | The client |
 | **08 Proposal & Contract** | Read the proposal and contract, sign inside the contract, ask for changes, download the signed PDF. | The client |
 
 No staff account can open the client portal, and no client account can open a staff side.
@@ -317,5 +321,5 @@ No staff or client account can open the partner portal, and no partner account c
 - **Nobody approves their own request.** The requisition creator cannot approve it; the invoice creator cannot approve it; the producer cannot QA their own work.
 - **No passwords, keys or card numbers** in notes, messages or text boxes. Logins are created only by the CTO's team.
 - **Nothing is deleted.** Records are closed, cancelled or voided so the history stays.
-- **Follow the order.** The ERP refuses steps done out of order: no login before the signed IT acknowledgment, no employee before an accepted offer, no portal access before the contract is signed, no project before the CFO authorizes it, no partner login before IT approves the partner's ID.
+- **Follow the order.** The ERP refuses steps done out of order: no login before the signed IT acknowledgment, no employee before an accepted offer, no client login before the first call, no project before the CFO authorizes it, no partner login before IT approves the partner's ID.
 - **Missing a button?** Your account type or position does not include that step. Ask the CTO's team to check your position in **01 Users & Access**; they change access only with the right approval.

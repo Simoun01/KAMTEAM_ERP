@@ -1,6 +1,6 @@
 # How to Add Milestones
 
-A milestone is a project task with the **Milestone** box ticked. The client sees it in the portal under **01 PROJECTS → the project → MILESTONES**, with its target date and status. The client in the pictures, Sunrise Bakery, is made up. A pink box marks what to click.
+A milestone is a project task with the **Milestone** box ticked. The client sees it in the portal under **01 PROJECTS → the project → MILESTONES**, with its target date, status and the finished work. The client in the pictures, Sunrise Bakery, is made up. A pink box marks what to click.
 
 **The short version:** COO // DELIVERY → 02 PROJECTS & TASKS → the project → a task → **EDIT →** → tick **Milestone** → **SAVE →**.
 
@@ -58,6 +58,22 @@ Open the project and click **NEW TASK →**.
 
 Click **SAVE →**.
 
+## Add the finished work to a milestone
+
+### Step 1. Click ADD ASSET →
+
+Open the project's **MILESTONES** tab and click **ADD ASSET →** on the milestone's row.
+
+![Add asset](img/milestones/09-addasset.png)
+
+### Step 2. Add a link or a file
+
+Type the name the client sees, then paste a link or choose a file (PDF, PNG, JPG, DOCX, XLSX or CSV). Click **ADD →**. Never add passwords or internal notes.
+
+![Asset form](img/milestones/10-assetform.png)
+
+The client sees it on the milestone and in **05 ASSETS**, once the milestone is completed or sent for their review.
+
 ## Check it
 
 The project's **MILESTONES** tab lists them all.
@@ -73,6 +89,7 @@ This is what the client sees:
 | Question | Answer |
 | --- | --- |
 | How does a milestone become Completed? | Like any task: **START →**, do the work, submit it, and it must pass QA by **another person**. The client then sees the status and date change. |
+| The client does not see the asset | The milestone is not completed yet, and was not sent to the client for review. |
 | I ticked the wrong task | Open it, **EDIT →**, untick **Milestone**, **SAVE →**. |
 | There is no **EDIT →** button | The task is already Completed or Cancelled, or you do not lead this project. |
 | There is no **NEW TASK →** button | Payment or an approved early start is still missing, the project is closed, or you do not lead it. |
