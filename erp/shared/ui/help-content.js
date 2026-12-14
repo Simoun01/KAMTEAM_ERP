@@ -588,7 +588,7 @@ export const HELP = {
     who: 'You, the client.',
     steps: [
       { t: 'Your projects', d: 'Each project shows its phase, target date and what is completed and open.' },
-      { t: 'Need something?', d: 'Use 06 SUPPORT to ask a question or request a change.' },
+      { t: 'Need something?', d: 'Use 06 HEALTH CENTER to ask a question or report a problem, and SEND A REQUEST → in 02 REVIEWS to ask for a change.' },
     ],
     rules: ['You only see your own company\'s projects.'],
   },
@@ -597,7 +597,8 @@ export const HELP = {
     who: 'You, the client (authorized decision makers).',
     steps: [
       { t: 'Open the deliverable', d: 'REVIEW NOW → then OPEN THE DELIVERABLE →.', find: 'REVIEW NOW' },
-      { t: 'Decide', d: 'ACCEPT → if it is right, or REQUEST CHANGES → and say what to change.', find: 'ACCEPT' },
+      { t: 'Decide', d: 'ACCEPT → if it is right, or REQUEST CHANGES → and say what to change. You can add pictures, for example a screenshot.', find: 'ACCEPT' },
+      { t: 'Ask for something else', d: 'SEND A REQUEST → for a change or an addition. Your requests and their status are listed under REQUESTS YOU SENT. New work needs a written change order first.', find: 'SEND A REQUEST' },
     ],
     rules: ['Your decision is recorded with the date and version.'],
   },
@@ -628,10 +629,10 @@ export const HELP = {
     purpose: 'Ask KAM for help, report a problem or request a change.',
     who: 'You, the client.',
     steps: [
-      { t: 'New request', d: 'NEW REQUEST → with a subject, type, priority and details, then SEND REQUEST →.', find: 'NEW REQUEST' },
+      { t: 'New request', d: 'SUPPORT / COMPLAINT → with a type, priority, subject and details. Add up to 5 pictures (PNG or JPG), then SEND REQUEST →.', find: 'SUPPORT / COMPLAINT' },
       { t: 'Follow up', d: 'Open a request to REPLY →. When it is resolved, RATE → our help.', find: 'REPLY' },
     ],
-    rules: ['Never send passwords in a request.'],
+    rules: ['Never send passwords in a request, also not in a picture.'],
   },
   'portal.services': {
     purpose: 'See the KAM services you have, what each one includes, and other services you could add.',

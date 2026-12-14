@@ -1,17 +1,20 @@
 // Client Portal screens: 00 OVERVIEW (what needs the client's attention, most urgent first) · 01 PROJECTS · 02 REVIEWS (ACCEPT → / REQUEST CHANGES →) · 03 REPORTS (sent only, printable) ·
-// 04 INVOICES (+ Service Discount Tokens, SDT) · 05 ASSETS (finished work + accounts, never credentials) · 06 SUPPORT (tickets, replies, CSAT) ·
+// 04 INVOICES (+ Service Discount Tokens, SDT) · 05 ASSETS (finished work + accounts, never credentials) · 06 HEALTH CENTER (support / complaint / change requests with pictures, replies, CSAT) ·
 // 07 SERVICES (active services + what each includes; tokens; other KAM services: ASK ABOUT THIS →) ·
 // 08 PROPOSAL & CONTRACT (read, e-sign inside the contract, signed PDF; ASK FOR CHANGES →).
 // Plain client language; no internal notes, producer hours or guarantees of results.
 import { h, fmt, chip, card, simpleTable, pageHead, formModal, kv, toast, stat, printDoc, confirmModal, put, modal } from '../../shared/ui/ui.js';
 import { qrSvg } from '../../shared/ui/qr.js';
 import { proposalDoc, contractDoc } from '../../shared/ui/client-docs.js';
+import { picturePicker, sendPictures, splitPictures, pictureGrid, MAX_PICTURES } from '../../shared/ui/pictures.js';
 import { signaturePad } from './sign.js';
 import { app, get, post, download, rerender } from '../../shared/ui/core.js';
 
 const NO_GUARANTEE = 'KAM TEAM does not guarantee search rankings, AI citations, leads, sales or revenue.';
 const pkg = (code, name) => h('span', {}, h('span', { class: 'chip ink' }, code), ' ', name || '');
 const fileList = (files) => (files.length ? h('ul', {}, files.map((f) => h('li', {}, h('button', { class: 'link sm', on: { click: () => download('file', f.FILid1) } }, (f.isLink ? 'OPEN ' : 'DOWNLOAD ') + f.Name1)))) : h('div', { class: 'small muted' }, 'No files shared yet.'));
+const pictures = (files) => pictureGrid(files, (f) => `api/file.php?id=${f.FILid1}`);
+const pictureField = () => ({ name: 'pictures', label: `Pictures for reference (optional, up to ${MAX_PICTURES})`, type: 'custom', full: true, control: picturePicker(), hint: 'PNG or JPG. Never send a picture of a password, a card or an ID' });
 /** Links and files of one finished task (05 ASSETS, and the milestone itself in 01 PROJECTS). */
 const assetLinks = (list) => (list?.length ? h('div', { class: 'row' }, list.map((a) => (a.url ? h('a', { class: 'btn sm', href: a.url, target: '_blank', rel: 'noopener noreferrer' }, 'OPEN THE WORK →')
   : h('button', { class: 'sm', type: 'button', on: { click: (e) => { e.stopPropagation(); download('file', a.FILid1); } } }, (a.isLink ? 'OPEN ' : 'DOWNLOAD ') + a.name)))) : '—');
@@ -25,7 +28,9 @@ async function header(el, code, title, accent) {
 }
 
 // ---------------- 00 overview ----------------
-const LEVEL = { 1: ['r', '■ URGENT'], 2: ['a', '▲ IMPORTANT'], 3: ['grey', '● WHEN YOU CAN'] };
+// One colour = one meaning, always next to words: red urgent, orange important, green no rush, blue information.
+const LEVEL = { 1: ['red', '■ URGENT'], 2: ['orange', '▲ IMPORTANT'], 3: ['green', '● WHEN YOU CAN'] };
+const BILL = { 1: 'DUE TODAY OR LATE', 2: 'DUE WITHIN 7 DAYS', 3: 'NOTHING URGENT TO PAY' };
 /** When it must be done, in words: "3 DAYS LATE", "DUE TODAY", "5 DAYS LEFT". */
 function timeLeft(n) {
   if (n.days === null || n.days === undefined) return n.at ? `WAITING SINCE ${fmt.date(n.at)}` : 'WAITING FOR YOU';
@@ -37,15 +42,18 @@ export async function overview(el) {
   const d = await get('overview', 'list');
   if (c.newClient && !c.proposals) el.append(h('div', { class: 'banner' }, 'WELCOME // WE ARE PREPARING YOUR PROPOSAL AND CONTRACT. THEY SHOW UP HERE WHEN THEY ARE READY TO SIGN'));
   el.append(card('NEEDS ATTENTION // MOST URGENT FIRST', d.todo.length
-    ? h('ol', { class: 'att' }, d.todo.map((n) => h('li', { class: 'att-' + n.level },
-      h('span', { class: 'chip ' + LEVEL[n.level][0] }, LEVEL[n.level][1]),
+    ? h('ol', { class: 'att' }, d.todo.map((n) => h('li', { class: 'ov-' + LEVEL[n.level][0] },
+      h('span', { class: 'chip' }, LEVEL[n.level][1]),
       h('div', { class: 'att-text' }, h('strong', {}, n.text), h('div', { class: 'mono small muted' }, timeLeft(n))),
       h('a', { class: 'btn sm' + (n.level < 3 ? ' primary' : ''), href: n.page }, n.action))))
     : h('div', { class: 'empty' }, 'NOTHING NEEDS YOUR ATTENTION // ALL CAUGHT UP')));
-  el.append(h('div', { class: 'grid g4' }, stat(d.todo.length, d.todo.length === 1 ? 'THING NEEDS YOUR ATTENTION' : 'THINGS NEED YOUR ATTENTION', { key: d.todo.length > 0 }),
-    stat(d.projects, 'YOUR PROJECTS'), stat(fmt.money(d.outstanding), 'OUTSTANDING BALANCE'), stat(c.AcctName || '—', 'YOUR ACCOUNT MANAGER')));
+  const tile = (colour, ...s) => { const t = stat(...s); t.classList.add('tile', 'tile-' + colour); return t; };
+  const count = [1, 2, 3].map((l) => [d.todo.filter((n) => n.level === l).length, LEVEL[l][1].slice(2)]).filter(([n]) => n).map(([n, l]) => `${n} ${l}`).join(' · ');
+  const bill = Math.min(3, ...d.todo.filter((n) => n.page === '#/invoices').map((n) => n.level)); // the most urgent unpaid invoice sets the colour
+  el.append(h('div', { class: 'grid g4' }, tile('ink', d.todo.length, d.todo.length === 1 ? 'THING NEEDS YOUR ATTENTION' : 'THINGS NEED YOUR ATTENTION', { sub: count || 'ALL CAUGHT UP' }),
+    tile('blue', d.projects, 'YOUR PROJECTS'), tile(LEVEL[bill][0], fmt.money(d.outstanding), 'OUTSTANDING BALANCE', { sub: Number(d.outstanding) > 0 ? BILL[bill] : 'ALL PAID' }), tile('sand', c.AcctName || '—', 'YOUR ACCOUNT MANAGER')));
   el.append(card('LATEST NEWS', d.news.length
-    ? h('ul', { class: 'att' }, d.news.map((n) => h('li', {}, h('div', { class: 'att-text' }, n.text, h('div', { class: 'mono small muted' }, fmt.date(n.at))), h('a', { class: 'btn sm', href: n.page }, 'OPEN →'))))
+    ? h('ul', { class: 'att' }, d.news.map((n) => h('li', { class: 'ov-blue' }, h('div', { class: 'att-text' }, n.text, h('div', { class: 'mono small muted' }, fmt.date(n.at))), h('a', { class: 'btn sm', href: n.page }, 'OPEN →'))))
     : h('p', { class: 'small muted' }, 'No news yet. Project updates, reports, payments and replies show up here by themselves.')));
 }
 
@@ -53,7 +61,7 @@ export async function overview(el) {
 export async function projects(el, params = []) {
   if (params[0]) { await projectPage(el, Number(params[0])); return; }
   const c = await header(el, '01 // PROJECTS', 'Your', 'projects');
-  el.append(h('div', { class: 'grid g4' }, stat(c.pendingReviews, 'ITEMS WAITING FOR YOUR REVIEW', { key: c.pendingReviews > 0 }), stat(c.openTickets, 'OPEN SUPPORT REQUESTS'), stat(c.AcctName || '—', 'YOUR ACCOUNT MANAGER')));
+  el.append(h('div', { class: 'grid g4' }, stat(c.pendingReviews, 'ITEMS WAITING FOR YOUR REVIEW', { key: c.pendingReviews > 0 }), stat(c.openTickets, 'OPEN REQUESTS'), stat(c.AcctName || '—', 'YOUR ACCOUNT MANAGER')));
   if (c.pendingReviews) el.append(h('div', { class: 'banner warn' }, `${c.pendingReviews} ITEM(S) NEED YOUR DECISION `, h('a', { href: '#/reviews' }, 'REVIEW NOW →')));
   if (c.proposals) el.append(h('div', { class: 'banner warn' }, c.proposals > 1 ? `${c.proposals} PROPOSALS ARE WAITING FOR YOUR ANSWER // ` : 'YOUR PROPOSAL AND CONTRACT ARE READY // ', h('a', { style: { marginLeft: '8px' }, href: c.proposals > 1 ? '#/proposals' : '#/proposals/' + c.proposalId }, 'READ AND SIGN →')));
   else if (c.newClient) el.append(h('div', { class: 'banner' }, 'WELCOME // WE ARE PREPARING YOUR PROPOSAL AND CONTRACT. YOU WILL READ AND SIGN THEM HERE, UNDER 08 PROPOSAL & CONTRACT'));
@@ -83,28 +91,37 @@ export async function reviews(el, params = []) {
   if (params[0]) { await reviewPage(el, Number(params[0])); return; }
   await header(el, '02 // REVIEWS', 'Waiting for your', 'review');
   const r = await get('reviews', 'list');
+  const asked = (await get('support', 'list')).filter((t) => t.Type1 === 'Change Request');
+  el.append(h('div', { class: 'row' }, h('button', { class: 'primary', on: { click: () => newTicket(CHANGE) } }, 'SEND A REQUEST →')));
   el.append(h('p', { class: 'small muted' }, 'Each item passed KAM TEAM quality assurance before it was sent to you. Accept it, or request changes with a comment.'));
   el.append(card('WAITING FOR YOUR DECISION', simpleTable([{ key: 'Project', label: 'PROJECT', mono: true }, { key: 'Title1', label: 'ITEM' }, { key: 'Version1', label: 'VERSION' },
     { label: '', render: () => h('span', { class: 'chip a' }, '▲ YOUR REVIEW') }], r.waiting, { onRow: (d) => { location.hash = '#/reviews/' + d.DLVid1; }, empty: 'NOTHING WAITING // ALL CAUGHT UP' })));
   el.append(card('YOUR PAST DECISIONS', simpleTable([{ key: 'Project', label: 'PROJECT', mono: true }, { key: 'Title1', label: 'ITEM' }, { label: 'DECISION', render: (d) => chip(d.ClientDecision1) }, { key: 'ClientComment1', label: 'YOUR COMMENT' }],
     r.decided, { onRow: (d) => { location.hash = '#/reviews/' + d.DLVid1; }, empty: 'NO DECISIONS YET' })));
+  el.append(card('REQUESTS YOU SENT', simpleTable([{ key: 'No1', label: 'REQUEST', mono: true }, { key: 'Subject1', label: 'SUBJECT' }, { key: 'Project', label: 'PROJECT', mono: true }, { label: 'STATUS', render: (t) => chip(t.Status1) }, { label: 'SENT', render: (t) => fmt.date(t.TKTdate1) }],
+    asked, { onRow: (t) => { location.hash = '#/support/' + t.TKTid1; }, empty: 'NO REQUESTS YET // SEND A REQUEST → IF YOU WANT SOMETHING CHANGED OR ADDED' })));
 }
 async function reviewPage(el, id) {
   const d = await get('reviews', 'get', { id });
   el.append(pageHead(`02 // ${d.Project}`, d.Title1, '', [h('a', { href: '#/reviews', class: 'btn' }, '← REVIEWS')]));
   el.append(card('ITEM', kv([['PROJECT', `${d.Project} (${d.Package1})`], ['AREA', d.Workstream1], ['VERSION', d.Version1], ['LINK', d.Url1 ? h('a', { href: d.Url1, target: '_blank', rel: 'noopener' }, 'OPEN THE DELIVERABLE →') : '—'],
     ['STATUS', d.awaiting ? h('span', { class: 'chip a' }, '▲ WAITING FOR YOUR DECISION') : chip(d.ClientDecision1 || d.Status1)], ['YOUR COMMENT', d.ClientComment1]])));
-  el.append(card('EVIDENCE', fileList(d.files)), card('MESSAGES', thread(d.notes)));
+  const mine = splitPictures(d.files.filter((f) => Number(f.fromClient))).pictures;
+  put(el, card('EVIDENCE', fileList(d.files.filter((f) => !Number(f.fromClient)))), mine.length ? card('PICTURES YOU SENT', pictures(mine)) : null, card('MESSAGES', thread(d.notes)));
   if (d.awaiting) {
     el.append(h('div', { class: 'row' },
       h('button', { class: 'primary', on: { click: async () => {
-        const c = await confirmModal({ title: 'ACCEPT THIS ITEM', body: 'You confirm this item meets what was agreed. You can still raise a support request later.', reason: 'Comment (optional)', reasonRequired: false, confirmLabel: 'ACCEPT →' });
+        const c = await confirmModal({ title: 'ACCEPT THIS ITEM', body: 'You confirm this item meets what was agreed. You can still send a request later.', reason: 'Comment (optional)', reasonRequired: false, confirmLabel: 'ACCEPT →' });
         if (c !== null) { try { const r = await post('reviews', 'decide', { id: d.DLVid1, decision: 'Accepted', Comment1: c || undefined }); toast(r.message); rerender(); } catch (e) { toast(e.message, 'err'); } }
       } } }, 'ACCEPT →'),
       h('button', { on: { click: async () => {
-        const c = await confirmModal({ title: 'REQUEST CHANGES', body: 'Tell the team exactly what to change.', reason: 'What should change (required)', confirmLabel: 'REQUEST CHANGES →' });
-        if (c) { try { const r = await post('reviews', 'decide', { id: d.DLVid1, decision: 'Changes Requested', Comment1: c }); toast(r.message); rerender(); } catch (e) { toast(e.message, 'err'); } }
+        const r = await formModal({ title: 'REQUEST CHANGES', intro: 'Tell the team exactly what to change. A picture helps: for example a screenshot of the part you mean.', submitLabel: 'REQUEST CHANGES →',
+          fields: [{ name: 'Comment1', label: 'What should change', type: 'textarea', required: true }, pictureField()],
+          onSubmit: async ({ pictures: pics, ...v }) => { await sendPictures('reviews', d.DLVid1, pics); return post('reviews', 'decide', { id: d.DLVid1, decision: 'Changes Requested', ...v }); } });
+        if (r) { toast(r.message); rerender(); }
       } } }, 'REQUEST CHANGES →')));
+  } else {
+    el.append(h('div', { class: 'row' }, h('button', { on: { click: () => newTicket({ ...CHANGE, PRJid1: d.PRJid1, Subject1: `About: ${d.Title1}`.slice(0, 200) }) } }, 'SEND A REQUEST →'), h('span', { class: 'small muted' }, 'Want something changed or added? Ask here.')));
   }
 }
 
@@ -159,7 +176,7 @@ export async function invoices(el) {
     { label: 'TOTAL', num: true, render: (i) => fmt.money(i.Total1) }, { label: 'PAID', num: true, render: (i) => fmt.money(i.Paid1) }, { label: 'BALANCE', num: true, render: (i) => fmt.money(i.Balance1) }, { label: 'STATUS', render: (i) => chip(i.Status1) },
     { label: 'PAYMENTS', render: (i) => (i.payments.length ? i.payments.map((p) => (p.Method1 === 'SDT' ? `${fmt.date(p.Paid1)} Tokens ${sdt(p.Amount1)}` : `${fmt.date(p.Paid1)} ${p.Method1} ${fmt.money(p.Amount1)}`)).join(' · ') : '—') }],
   d.invoices, { empty: 'NO INVOICES YET' }));
-  el.append(h('p', { class: 'small muted' }, 'Questions about an invoice? Open a support request. Never send card numbers or passwords through the portal or by email.'));
+  el.append(h('p', { class: 'small muted' }, 'Questions about an invoice? Send one in 06 HEALTH CENTER. Never send card numbers or passwords through the portal or by email.'));
 }
 
 /** How a Service Discount Token changes what the client pays. The example uses their own open invoice when tokens fit it. */
@@ -202,7 +219,7 @@ function payModal(i, methods) {
     h('p', { class: 'small' }, h('strong', {}, `Use ${i.No1} as the payment reference. `), methods.some((m) => m.kind === 'emv') ? 'Enter the amount yourself in your banking app if it does not fill in. ' : '', 'After paying, press I\'VE PAID → so we can match it.'),
     h('p', { class: 'small muted' }, 'Scanning opens your own banking or e-wallet app: KAM TEAM never sees your card or account details. Your invoice updates once Finance has confirmed the money arrived.'));
   const m = modal({ title: `PAY ${i.No1}`, body, wide: methods.length > 1,
-    footer: [h('button', { type: 'button', on: { click: () => m.close() } }, 'CLOSE'),
+    footer: [
       !i.sdt.asked && !i.noticeSent && Number(i.sdt.usable) > 0 ? h('button', { type: 'button', on: { click: () => { m.close(); useTokens(i); } } }, 'USE MY TOKENS →') : null,
       i.noticeSent ? h('span', { class: 'chip' }, 'NOTICE ALREADY SENT // FINANCE IS CHECKING') : h('button', { class: 'primary', on: { click: () => { m.close(); paidNotice(i, methods); } } }, 'I\'VE PAID →')] });
 }
@@ -233,34 +250,42 @@ export async function assets(el) {
   el.append(card('GOHIGHLEVEL ACCOUNTS', simpleTable([{ key: 'Name1', label: 'ACCOUNT' }, { key: 'Plan1', label: 'PLAN' }, { key: 'Snapshot1', label: 'SNAPSHOT' }, { label: 'LIVE', render: (g) => fmt.date(g.Live1) }, { label: 'STATUS', render: (g) => chip(g.Status1) }], d.ghl, { empty: 'NO GHL ACCOUNTS' })));
 }
 
-// ---------------- 06 support ----------------
+// ---------------- 06 health center (module id: support) ----------------
 export async function support(el, params = []) {
   if (params[0]) { await ticketPage(el, Number(params[0])); return; }
-  await header(el, '06 // SUPPORT', 'Support', 'requests');
-  el.append(h('div', { class: 'row' }, h('button', { class: 'primary', on: { click: newTicket } }, 'NEW REQUEST →')));
+  await header(el, '06 // HEALTH CENTER', 'Health', 'center');
+  el.append(h('div', { class: 'row' }, h('button', { class: 'primary', on: { click: () => newTicket() } }, 'SUPPORT / COMPLAINT →'), h('span', { class: 'small muted' }, 'Need help, or something is wrong? Tell us here. You can add pictures.')));
   const rows = await get('support', 'list');
   el.append(simpleTable([{ key: 'No1', label: 'REQUEST', mono: true }, { key: 'Subject1', label: 'SUBJECT' }, { key: 'Type1', label: 'TYPE' }, { key: 'Priority1', label: 'PRIORITY' },
     { label: 'STATUS', render: (t) => chip(t.Status1) }, { label: 'OPENED', render: (t) => fmt.date(t.TKTdate1) }, { label: 'RATING', render: (t) => (t.Csat1 ? `${t.Csat1} / 5` : ['Resolved', 'Closed'].includes(t.Status1) ? h('span', { class: 'chip a' }, '▲ PLEASE RATE') : '—') }],
   rows, { onRow: (t) => { location.hash = '#/support/' + t.TKTid1; }, empty: 'NO REQUESTS YET' }));
 }
-async function newTicket() {
+const CHANGE = { title: 'SEND A REQUEST', Type1: 'Change Request' }; // from 02 REVIEWS
+async function newTicket(pre = {}) {
   const prj = await get('projects', 'list');
-  const r = await formModal({ title: 'NEW REQUEST', intro: 'A change to the agreed scope (Change Request) is answered with a written change order before any work begins. Never include passwords or card numbers.', fields: [
-    { name: 'Type1', label: 'Type', type: 'select', required: true, options: ['Support', 'Complaint', 'Change Request'] },
+  const r = await formModal({ title: pre.title || 'SUPPORT / COMPLAINT', intro: 'A change to the agreed scope (Change Request) is answered with a written change order before any work begins. Never include passwords or card numbers.', fields: [
+    { name: 'Type1', label: 'Type', type: 'select', required: true, options: ['Support', 'Complaint', 'Change Request'], value: pre.Type1 || 'Support' },
     { name: 'Priority1', label: 'Priority', type: 'select', required: true, options: ['Low', 'Normal', 'High', 'Urgent'], value: 'Normal' },
-    { name: 'PRJid1', label: 'Project (optional)', type: 'select', options: prj.map((p) => ({ value: p.PRJid1, label: `${p.Code1} ${p.Package1}` })) },
-    { name: 'Subject1', label: 'Subject', type: 'text', required: true }, { name: 'Body1', label: 'Details', type: 'textarea', required: true }], submitLabel: 'SEND REQUEST →', onSubmit: (v) => post('support', 'create', v) });
-  if (r) { toast(r.message); location.hash = '#/support/' + r.TKTid1; }
+    { name: 'PRJid1', label: 'Project (optional)', type: 'select', options: prj.map((p) => ({ value: p.PRJid1, label: `${p.Code1} ${p.Package1}` })), value: pre.PRJid1 },
+    { name: 'Subject1', label: 'Subject', type: 'text', required: true, value: pre.Subject1 }, { name: 'Body1', label: 'Details', type: 'textarea', required: true }, pictureField()], submitLabel: 'SEND REQUEST →',
+  onSubmit: async ({ pictures: pics, ...v }) => withPictures(await post('support', 'create', v), pics) });
+  if (r?.TKTid1) { toast(r.message, r.warn ? 'warn' : undefined); location.hash = '#/support/' + r.TKTid1; }
+}
+/** The message is already saved: if a picture fails, say so instead of sending the message twice. */
+async function withPictures(r, pics, id = r.TKTid1) {
+  try { if (id) await sendPictures('support', id, pics); return r; } catch (e) { return { ...r, warn: true, message: `YOUR MESSAGE WAS SENT, BUT NOT EVERY PICTURE // ${e.message} // PRESS REPLY → TO ADD THEM` }; }
 }
 async function ticketPage(el, id) {
   const t = await get('support', 'get', { id });
-  el.append(pageHead(`06 // ${t.No1}`, t.Subject1, '', [h('a', { href: '#/support', class: 'btn' }, '← SUPPORT')]));
+  el.append(pageHead(`06 // ${t.No1}`, t.Subject1, '', [h('a', { href: '#/support', class: 'btn' }, '← HEALTH CENTER')]));
   el.append(card('REQUEST', kv([['TYPE', t.Type1], ['PRIORITY', t.Priority1], ['PROJECT', t.Project], ['STATUS', chip(t.Status1)], ['OPENED', fmt.dt(t.TKTdate1)], ['FIRST REPLY', fmt.dt(t.FirstResp1)], ['RESOLVED', fmt.dt(t.Resolved1)], ['YOUR RATING', t.Csat1 ? `${t.Csat1} / 5` : '—']])));
-  put(el, card('MESSAGES', thread(t.thread)), t.files.length ? card('FILES', fileList(t.files)) : null);
+  const { pictures: pics, rest } = splitPictures(t.files);
+  put(el, card('MESSAGES', thread(t.thread)), pics.length ? card('PICTURES', pictures(pics)) : null, rest.length ? card('FILES', fileList(rest)) : null);
   el.append(h('div', { class: 'row' },
     t.Status1 !== 'Closed' ? h('button', { class: 'primary', on: { click: async () => {
-      const r = await formModal({ title: `REPLY // ${t.No1}`, fields: [{ name: 'Body1', label: 'Message', type: 'textarea', required: true }], submitLabel: 'SEND →', onSubmit: (v) => post('support', 'reply', { id: t.TKTid1, ...v }) });
-      if (r) { toast(r.message); rerender(); }
+      const r = await formModal({ title: `REPLY // ${t.No1}`, fields: [{ name: 'Body1', label: 'Message', type: 'textarea', required: true }, pictureField()], submitLabel: 'SEND →',
+        onSubmit: async ({ pictures: p, ...v }) => withPictures(await post('support', 'reply', { id: t.TKTid1, ...v }), p, t.TKTid1) });
+      if (r) { toast(r.message, r.warn ? 'warn' : undefined); rerender(); }
     } } }, 'REPLY →') : null,
     t.canRate ? h('button', { on: { click: async () => {
       const r = await formModal({ title: 'RATE THIS SUPPORT', fields: [{ name: 'Csat1', label: 'Rating (1 = poor, 5 = excellent)', type: 'select', required: true, options: ['5', '4', '3', '2', '1'] }, { name: 'Body1', label: 'Feedback (optional)', type: 'textarea' }],

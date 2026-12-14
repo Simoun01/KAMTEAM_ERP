@@ -94,7 +94,7 @@ try {
             require_perm('coo.projects.view');
             $p = project_get(req_id());
             $p['tasks'] = array_map('task_row', db_all('SELECT d.*, u.Unamefull1 AS ProducerName,
-                                                               (SELECT COUNT(*) FROM files_tb1 f WHERE f.Ref1 = CONCAT(\'coo_deliverables_tb1:\', d.DLVid1) AND f.Visible1 = 1 AND f.Class1 <> \'Restricted\') AS assetFiles FROM coo_deliverables_tb1 d JOIN users_tb1 u ON u.Uid1 = d.ProducerUid1
+                                                               (SELECT COUNT(*) FROM files_tb1 f WHERE f.Ref1 = CONCAT(\'coo_deliverables_tb1:\', d.DLVid1) AND f.Visible1 = 1 AND f.Class1 <> \'Restricted\' AND NOT EXISTS (SELECT 1 FROM users_tb1 x WHERE x.Uid1 = f.Uid1 AND x.Utype1 = \'CLIENT\')) AS assetFiles FROM coo_deliverables_tb1 d JOIN users_tb1 u ON u.Uid1 = d.ProducerUid1
                                                         WHERE d.PRJid1 = ? ORDER BY FIELD(d.Phase1, \'Setup\', \'Monthly\'), d.Due1, d.DLVid1', [$p['PRJid1']]));
             $p['hours'] = db_one("SELECT COALESCE(SUM(CASE WHEN Status1 = 'Approved' THEN Hours1 END), 0) AS approved, COALESCE(SUM(CASE WHEN Status1 IN ('Draft','Submitted') THEN Hours1 END), 0) AS pending
                                     FROM coo_timesheets_tb1 WHERE PRJid1 = ?", [$p['PRJid1']]);

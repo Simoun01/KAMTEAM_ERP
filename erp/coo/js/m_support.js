@@ -3,6 +3,7 @@
 import { h, fmt, chip, card, dataTable, pageHead, formModal, kv, toast, countdown, modal } from '../../shared/ui/ui.js';
 import { app, get, post, users, rerender } from '../../shared/ui/core.js';
 import { recordPanels } from '../../shared/ui/panels.js';
+import { clientPictures } from '../../shared/ui/pictures.js';
 import { TKT_TYPES, TKT_STATUSES, PRIORITIES, act, withReason, banner, flag, aiBanner } from './lib.js';
 
 const ctx = { users };
@@ -57,6 +58,7 @@ async function ticketPage(el, id) {
       ['SLA', `${t.sla.firstHours} H FIRST RESPONSE · ${t.sla.resolveHours} H RESOLUTION`], ['CHANGE ORDER', t.sales ? `TSK-${t.sales.TSKid1} ${t.sales.Status1}` : '—']])),
     card('THREAD', ...t.thread.map((n) => h('div', { class: 'note ' + n.Type1 }, h('div', { class: 'row' }, chip(n.Type1), h('span', { class: 'chip grey' }, n.Visible1 ? 'CLIENT CAN SEE' : 'INTERNAL'),
       h('span', { class: 'mono small muted' }, `${n.Author} (${n.AuthorType}) · ${fmt.dt(n.NOTdate1)}`)), h('div', { style: { whiteSpace: 'pre-wrap', marginTop: '6px' } }, n.Body1))))));
+  const pics = await clientPictures('coo_tickets_tb1:' + t.TKTid1); if (pics) el.append(pics);
   el.append(card('FILES · HISTORY', recordPanels('coo_tickets_tb1:' + t.TKTid1, { portalToggle: true, kinds: ['Evidence', 'Other'], noteTypes: ['Internal', 'Comment'] })));
 }
 

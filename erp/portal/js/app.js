@@ -16,7 +16,7 @@ createApp({
     { id: 'reports', code: '03', label: 'REPORTS', perm: 'portal.access', render: reports },
     { id: 'invoices', code: '04', label: 'INVOICES', perm: 'portal.access', render: invoices },
     { id: 'assets', code: '05', label: 'ASSETS', perm: 'portal.access', render: assets },
-    { id: 'support', code: '06', label: 'SUPPORT', perm: 'portal.access', render: support },
+    { id: 'support', code: '06', label: 'HEALTH CENTER', perm: 'portal.access', render: support },
     { id: 'services', code: '07', label: 'SERVICES', perm: 'portal.access', render: services },
     { id: 'proposals', code: '08', label: 'PROPOSAL & CONTRACT', perm: 'portal.access', render: proposals },
   ],

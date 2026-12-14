@@ -1,6 +1,7 @@
 <?php
 // Client Portal - 02 // REVIEWS (KT-ONB-009 Client Acceptance). Tasks the Account Manager sent for acceptance, with the
 // visible evidence. ACCEPT → completes the task (verified); REQUEST CHANGES → (comment required) returns it to the team.
+// picture: one reference picture (PNG/JPG) per call, sent just before REQUEST CHANGES while the item waits for the client.
 declare(strict_types=1);
 const APP_SYSTEM = 'portal';
 require_once __DIR__ . '/../../shared/auth.php';
@@ -15,7 +16,7 @@ function awaiting(int $dlvId): bool
 }
 
 try {
-    $a = action(['list', 'get'], ['decide']);
+    $a = action(['list', 'get'], ['decide', 'picture']);
     $in = input();
     portal_client();
     switch ($a) {
@@ -39,6 +40,13 @@ try {
             $d['files'] = visible_files('coo_deliverables_tb1:' . $d['DLVid1']);
             $d['notes'] = visible_notes('coo_deliverables_tb1:' . $d['DLVid1']);
             json_out($d);
+
+        case 'picture':
+            $d = client_task(req_id());
+            if (!awaiting((int) $d['DLVid1'])) {
+                json_error('THIS ITEM IS NOT WAITING FOR YOUR DECISION', 409);
+            }
+            json_out(['FILid1' => client_picture('coo_deliverables_tb1:' . $d['DLVid1'])]);
 
         case 'decide':
             $d = client_task(req_id());

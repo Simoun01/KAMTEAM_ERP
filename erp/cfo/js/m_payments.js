@@ -93,7 +93,7 @@ async function reconcile(id) {
     card('COMMISSIONS', simpleTable([{ label: 'COM', render: (m) => 'COM-' + m.COMid1 }, { key: 'Type1', label: 'TYPE' }, { label: 'AMOUNT', num: true, render: (m) => money(m.Amount1) }, { label: 'STATUS', render: (m) => chip(m.Status1) }], r.commissions, { empty: 'NONE' })),
     r.lastRecorded ? h('div', { class: 'small muted' }, 'LAST RECORDED ' + fmt.dt(r.lastRecorded)) : null);
   const m = modal({ title: `RECONCILE // ${c.No1} ${c.Company1}`, wide: true, body,
-    footer: [h('button', { on: { click: () => m.close() } }, 'CLOSE'), app.can('cfo.collections.manage') ? h('button', { class: 'primary', on: { click: async () => { m.close(); await withReason(`RECORD RECONCILIATION // ${c.No1}`, 'payments', 'reconcile_record', { id: c.CTRid1 }, { label: 'Notes (what was checked, what remains)', required: false, confirmLabel: 'RECORD →' }); } } }, 'RECORD RECONCILIATION →') : null] });
+    footer: app.can('cfo.collections.manage') ? [ h('button', { class: 'primary', on: { click: async () => { m.close(); await withReason(`RECORD RECONCILIATION // ${c.No1}`, 'payments', 'reconcile_record', { id: c.CTRid1 }, { label: 'Notes (what was checked, what remains)', required: false, confirmLabel: 'RECORD →' }); } } }, 'RECORD RECONCILIATION →')] : null });
 }
 
 /** RECORD PAYMENT → on an invoice (the Collection Officer; never the invoice's creator). */

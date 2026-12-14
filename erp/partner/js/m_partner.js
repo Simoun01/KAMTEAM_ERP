@@ -159,7 +159,7 @@ function payModal(d) {
     body: h('div', { class: 'stack' }, kv([['AMOUNT', fmt.money(d.fee)], ['REFERENCE TO USE', 'PLAN ' + (app.me.Unamefull1 || '')]]),
       methods.length ? h('div', { class: 'payqr-grid' }, methods.map(box)) : h('p', { class: 'small' }, 'Ask your KAM Partnership Coordinator for the payment details.'),
       h('p', { class: 'small muted' }, 'Scanning opens your own banking or e-wallet app: KAM TEAM never sees your card or account details. After paying, press I\'VE PAID →.')),
-    footer: [h('button', { type: 'button', on: { click: () => m.close() } }, 'CLOSE'), h('button', { class: 'primary', on: { click: () => { m.close(); paidForm(d); } } }, 'I\'VE PAID →')] });
+    footer: [h('button', { class: 'primary', on: { click: () => { m.close(); paidForm(d); } } }, 'I\'VE PAID →')] });
 }
 
 async function paidForm(d) {

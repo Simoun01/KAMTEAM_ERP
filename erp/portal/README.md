@@ -27,6 +27,11 @@ The client portal is part of the COO Delivery Ops build. Deployment, GRANTs (`er
 
 **05 Assets and milestones** (no schema change): FINISHED WORK lists the link and the client-visible files of each task that is Completed, or sent to the client for review. The same assets are on the milestone and on completed work in 01 PROJECTS. Staff add them with ADD ASSET FOR CLIENT → (COO 02, task page or MILESTONES tab). Code: `work_assets()` in `api/_portal.php`.
 
+**06 Health Center and requests in 02 Reviews** (no schema change):
+- 06 was called SUPPORT; the module id and the address `#/support` stay the same. SUPPORT / COMPLAINT → opens the form. The records are the same tickets staff handle in COO 08.
+- SEND A REQUEST → in 02 REVIEWS makes a Change Request ticket. It follows the existing rule: a written change order before new work.
+- Up to 5 reference pictures (PNG or JPG) per message, also with REPLY → and REQUEST CHANGES →. The browser makes them smaller and removes the hidden photo data (`shared/ui/pictures.js`); the server checks the real file type (`client_picture()` in `api/_portal.php`). Staff see them under PICTURES FROM THE CLIENT on the ticket (COO 08) and the task (COO 02). They are never listed as assets or as evidence.
+
 **News and automatic refresh** (no schema change):
 - `api/updates.php` tells the open page what is new: proposals and contracts to sign, reviews, project start and delivery, reports, invoices and payments, support replies. `js/updates.js` asks every 15 seconds while the page is visible.
 - The page redraws itself when its data changed, but never while the client types, signs or has a window open. New items show a message with **OPEN →**, a count on the **NEWS** bell and in the browser tab; items waiting for the client are counted in the menu. Desktop messages are optional (the client allows them in NEWS).

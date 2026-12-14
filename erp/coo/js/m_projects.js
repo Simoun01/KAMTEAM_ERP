@@ -4,6 +4,7 @@
 import { h, fmt, chip, card, stat, simpleTable, dataTable, pageHead, tabset, formModal, kv, toast, confirmModal, countdown } from '../../shared/ui/ui.js';
 import { app, get, post, users, upload, rerender } from '../../shared/ui/core.js';
 import { recordPanels } from '../../shared/ui/panels.js';
+import { clientPictures } from '../../shared/ui/pictures.js';
 import { billLaterBanner } from './m_onboarding.js';
 import { DLV_STATUSES, PRJ_STATUSES, PRIORITIES, PACKAGES, act, withReason, tid, banner, flag, ragFlag, health, pkgTag, taskStatus, aiBanner, late, NOT_ACCEPTANCE } from './lib.js';
 
@@ -179,6 +180,7 @@ async function taskPage(el, id) {
       h('div', { class: 'small muted', style: { marginTop: '8px' } }, NOT_ACCEPTANCE),
       t.gateTask ? h('div', {}, 'CTO TECHNICAL GATE: ', chip(t.gateTask.Status1), ` TSK-${t.gateTask.TSKid1}`) : null,
       t.exception ? h('div', {}, 'QA EXCEPTION: ', chip(t.exception.Status1), ` TSK-${t.exception.TSKid1}`) : null)));
+  const pics = await clientPictures('coo_deliverables_tb1:' + t.DLVid1); if (pics) el.append(pics);
   if (t.qa.length) el.append(card('QA ROUNDS', simpleTable([{ label: 'ROUND', render: (q) => 'R' + q.Round1 }, { key: 'ReviewerName', label: 'REVIEWER' }, { key: 'Version1', label: 'VERSION' },
     { label: 'RESULT', render: (q) => chip(q.Result1 || 'In QA') }, { label: 'TESTS (F/I/S/R)', render: (q) => [q.TestFunc1, q.TestInteg1, q.TestSec1, q.TestRel1].map((x) => x || '—').join(' / ') },
     { label: 'COMPLETED', render: (q) => fmt.dt(q.Completed1) }], t.qa, { onRow: () => { location.hash = '#/qa/' + t.DLVid1; } })));

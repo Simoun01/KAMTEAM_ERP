@@ -123,7 +123,7 @@ function portal_updates(array $c): array
     usort($todo, fn ($a, $b) => [$a['level'], $a['by'] ?? '9999', $a['at'] ?? '', $a['key']] <=> [$b['level'], $b['by'] ?? '9999', $b['at'] ?? '', $b['key']]);
     return ['news' => array_slice($news, 0, 40), 'todo' => $todo, 'stamps' => [
         'overview' => $stamp(date('Y-m-d'), $c, $todo, $news, $projects, $invoices, $tickets),
-        'projects' => $stamp($work, $projects, $tasks, $pros, $invoices, $tickets), 'reviews' => $stamp($tasks), 'reports' => $stamp($reports), 'invoices' => $stamp($invoices, $told, $tokens),
+        'projects' => $stamp($work, $projects, $tasks, $pros, $invoices, $tickets), 'reviews' => $stamp($tasks, $tickets), 'reports' => $stamp($reports), 'invoices' => $stamp($invoices, $told, $tokens),
         'assets' => $stamp($assets, $work), 'support' => $stamp($tickets, $replies), 'services' => $stamp($tokens, $pros, $projects, $invoices), 'proposals' => $stamp($pros),
     ]];
 }

@@ -1,6 +1,6 @@
 <?php
-// Client Portal - 06 // SUPPORT: the client's tickets (Support, Complaint, Change Request), the visible reply thread,
-// new requests, replies, and the CSAT rating (1-5) once a ticket is resolved. Internal notes never appear here.
+// Client Portal - 06 // HEALTH CENTER (module id: support): the client's tickets (Support, Complaint, Change Request), the visible reply thread,
+// new requests and replies with reference pictures (picture: one PNG/JPG per call), and the CSAT rating (1-5) once a ticket is resolved. Internal notes never appear here.
 // A change request is answered with a written change order (new proposal + contract) before any work begins.
 declare(strict_types=1);
 const APP_SYSTEM = 'portal';
@@ -14,7 +14,7 @@ function client_ticket(int $id): array
 }
 
 try {
-    $a = action(['list', 'get'], ['create', 'reply', 'csat']);
+    $a = action(['list', 'get'], ['create', 'reply', 'picture', 'csat']);
     $in = input();
     portal_client();
     switch ($a) {
@@ -61,6 +61,13 @@ try {
                 }
             });
             json_out(['message' => 'REPLY SENT']);
+
+        case 'picture':
+            $t = client_ticket(req_id());
+            if ($t['Status1'] === 'Closed') {
+                json_error('THIS TICKET IS CLOSED // OPEN A NEW REQUEST', 409);
+            }
+            json_out(['FILid1' => client_picture('coo_tickets_tb1:' . $t['TKTid1'])]);
 
         case 'csat':
             $t = client_ticket(req_id());

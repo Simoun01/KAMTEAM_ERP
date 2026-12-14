@@ -94,7 +94,7 @@ try {
             $ref = (string) q('ref', '');
             require_ref($ref);
             json_out(db_all(
-                'SELECT f.FILid1, f.Ref1, f.Kind1, f.Name1, f.Url1, f.Mime1, f.Size1, f.Expires1, f.Visible1, f.Class1, f.FILdate1, u.Unamefull1 AS Author
+                'SELECT f.FILid1, f.Ref1, f.Kind1, f.Name1, f.Url1, f.Mime1, f.Size1, f.Expires1, f.Visible1, f.Class1, f.FILdate1, u.Unamefull1 AS Author, (u.Utype1 = \'CLIENT\') AS fromClient
                    FROM files_tb1 f JOIN users_tb1 u ON u.Uid1 = f.Uid1 WHERE f.Ref1 = ? ORDER BY f.FILid1 DESC',
                 [$ref]
             ));

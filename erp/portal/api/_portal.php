@@ -6,6 +6,7 @@
 //    never credentials (no Login1 / Secret1), never producer hours or internal scope notes.
 declare(strict_types=1);
 
+const CLIENT_PICTURES_MAX = 30; // per request or review item
 const TKT_TYPES_PORTAL = ['Support', 'Complaint', 'Change Request'];
 
 /** The signed-in client contact: [CLIid1, Company1, ...] or 403. */
@@ -66,7 +67,24 @@ function client_owns_ref(string $ref): bool
 /** Client-visible files of a record (never Restricted). */
 function visible_files(string $ref): array
 {
-    return db_all("SELECT FILid1, Kind1, Name1, Mime1, Size1, FILdate1, (Url1 IS NOT NULL) AS isLink FROM files_tb1 WHERE Ref1 = ? AND Visible1 = 1 AND Class1 <> 'Restricted' ORDER BY FILid1", [$ref]);
+    return db_all("SELECT f.FILid1, f.Kind1, f.Name1, f.Mime1, f.Size1, f.FILdate1, (f.Url1 IS NOT NULL) AS isLink, (u.Utype1 = 'CLIENT') AS fromClient
+                     FROM files_tb1 f JOIN users_tb1 u ON u.Uid1 = f.Uid1 WHERE f.Ref1 = ? AND f.Visible1 = 1 AND f.Class1 <> 'Restricted' ORDER BY f.FILid1", [$ref]);
+}
+
+/** Stores one reference picture the client sends (PNG or JPG only). The caller has checked that the record is the client's and still open. */
+function client_picture(string $ref): int
+{
+    $f = $_FILES['file'] ?? null;
+    $ext = strtolower(pathinfo((string) ($f['name'] ?? ''), PATHINFO_EXTENSION));
+    $type = $f && ($f['error'] ?? UPLOAD_ERR_NO_FILE) === UPLOAD_ERR_OK && is_uploaded_file($f['tmp_name']) ? (@getimagesize($f['tmp_name'])[2] ?? 0) : null;
+    if ($type !== null && (!in_array($ext, ['png', 'jpg', 'jpeg'], true) || !in_array($type, [IMAGETYPE_PNG, IMAGETYPE_JPEG], true))) {
+        json_error('SEND A PNG OR JPG PICTURE', 415);
+    }
+    if ((int) db_val("SELECT COUNT(*) FROM files_tb1 f JOIN users_tb1 u ON u.Uid1 = f.Uid1 WHERE f.Ref1 = ? AND u.Utype1 = 'CLIENT'", [$ref]) >= CLIENT_PICTURES_MAX) {
+        json_error('TOO MANY PICTURES ON THIS ITEM // OPEN A NEW REQUEST', 409);
+    }
+    // Kind Other, never Evidence: the client's picture must not count as KAM TEAM's proof of work.
+    return file_upload($ref, ['Kind1' => 'Other', 'Class1' => 'Confidential', 'Name1' => (string) ($f['name'] ?? ''), 'Visible1' => 1, 'Expires1' => null]);
 }
 
 /** Client-visible notes of a record (never Internal), with the author's display name only. */
@@ -84,7 +102,7 @@ function portal_note(string $ref, string $type, string $body): void
 
 /**
  * Assets of finished work: the deliverable link and the client-visible files of each task, by DLVid1. Only work that is verified
- * (Completed) or that was sent to the client for review: never a draft, never Restricted files.
+ * (Completed) or that was sent to the client for review: never a draft, never Restricted files, never the client's own reference pictures.
  */
 function work_assets(?int $prj = null): array
 {
@@ -97,7 +115,8 @@ function work_assets(?int $prj = null): array
         return [];
     }
     $files = [];
-    foreach (db_all("SELECT FILid1, Ref1, Name1, FILdate1, Url1 FROM files_tb1 WHERE Visible1 = 1 AND Class1 <> 'Restricted' AND Ref1 IN (" . implode(',', array_fill(0, count($rows), '?')) . ') ORDER BY FILid1',
+    foreach (db_all("SELECT f.FILid1, f.Ref1, f.Name1, f.FILdate1, f.Url1 FROM files_tb1 f JOIN users_tb1 u ON u.Uid1 = f.Uid1
+                       WHERE f.Visible1 = 1 AND f.Class1 <> 'Restricted' AND u.Utype1 <> 'CLIENT' AND f.Ref1 IN (" . implode(',', array_fill(0, count($rows), '?')) . ') ORDER BY f.FILid1',
         array_map(fn ($r) => "coo_deliverables_tb1:{$r['DLVid1']}", $rows)) as $f) {
         $files[(int) explode(':', $f['Ref1'])[1]][] = $f;
     }

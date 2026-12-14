@@ -119,12 +119,14 @@ function trapFocus(box, onEsc) {
     else if (!e.shiftKey && document.activeElement === f[f.length - 1]) { e.preventDefault(); f[0].focus(); }
   });
 }
+/** The one close button of every modal and drawer: an X, with its name for screen readers and on hover. */
+const closeX = (close) => h('button', { class: 'ghost x-btn', type: 'button', 'aria-label': 'Close', title: 'Close', on: { click: close } }, '✕');
 export function modal({ title, body, footer, wide = false, onClose }) {
   const prev = document.activeElement;
   const scrim = h('div', { class: 'scrim top' });
   const box = h('div', { class: 'modal' + (wide ? ' wide' : ''), role: 'dialog', 'aria-modal': 'true', 'aria-label': title });
   const close = () => { scrim.remove(); box.remove(); prev && prev.focus && prev.focus(); onClose && onClose(); };
-  const head = h('header', {}, h('h2', {}, title), h('button', { class: 'ghost sm', 'aria-label': 'Close', on: { click: close } }, 'CLOSE ✕'));
+  const head = h('header', {}, h('h2', {}, title), closeX(close));
   const bodyEl = h('div', { class: 'body' }, body);
   box.append(head, bodyEl); if (footer) box.append(h('footer', {}, footer));
   scrim.addEventListener('click', close);
@@ -169,6 +171,7 @@ export function field(f, ctx) {
     }
     case 'checkbox': input = h('input', { id, name: f.name, type: 'checkbox' }); input.checked = !!Number(val) || val === true; break;
     case 'file': input = h('input', { id, name: f.name, type: 'file', accept: '.pdf,.png,.jpg,.jpeg,.docx,.xlsx,.csv' }); break;
+    case 'custom': input = f.control.input; input.id = id; break; // a ready control: { input, el, get(), error() }
     case 'static': input = h('div', { id, class: 'small' }, f.value ?? ''); break;
     default: input = h('input', { id, name: f.name, type: f.type === 'money' ? 'text' : (f.type || 'text'), placeholder: f.placeholder, min: f.min, max: f.max, step: f.step, inputmode: f.type === 'money' ? 'decimal' : null, autocomplete: f.autocomplete || 'off' });
       input.value = val ?? '';
@@ -177,10 +180,10 @@ export function field(f, ctx) {
   const err = h('div', { class: 'err', 'aria-live': 'polite' });
   const wrap = f.type === 'checkbox'
     ? h('div', { class: 'field' + (f.full ? ' full' : '') }, h('label', { class: 'check', for: id }, input, h('span', {}, f.label)), f.hint ? h('div', { class: 'hint' }, f.hint) : null, err)
-    : h('div', { class: 'field' + (f.full || f.type === 'textarea' ? ' full' : '') }, h('label', { for: id }, f.label + (f.required ? ' *' : '')), input, f.hint ? h('div', { class: 'hint' }, f.hint) : null, err);
+    : h('div', { class: 'field' + (f.full || f.type === 'textarea' ? ' full' : '') }, h('label', { for: id }, f.label + (f.required ? ' *' : '')), f.type === 'custom' ? f.control.el : input, f.hint ? h('div', { class: 'hint' }, f.hint) : null, err);
   return {
     wrap, input, err,
-    get() { if (f.type === 'checkbox') return input.checked ? 1 : 0; if (f.type === 'file') return input.files[0] || null; if (f.type === 'static') return undefined; return input.value.trim(); },
+    get() { if (f.type === 'custom') return f.control.get(); if (f.type === 'checkbox') return input.checked ? 1 : 0; if (f.type === 'file') return input.files[0] || null; if (f.type === 'static') return undefined; return input.value.trim(); },
   };
 }
 
@@ -202,6 +205,7 @@ export function formModal({ title, fields, submitLabel = 'SAVE →', onSubmit, i
         c.err.textContent = ''; const v = c.get(); if (v === undefined) continue;
         if (f.required && (v === '' || v === null || (f.type === 'checkbox' && !v))) { c.err.textContent = 'REQUIRED'; bad = true; }
         if (f.minLength && typeof v === 'string' && v.length < f.minLength) { c.err.textContent = `AT LEAST ${f.minLength} CHARACTERS`; bad = true; }
+        if (f.type === 'custom' && f.control.error()) { c.err.textContent = f.control.error(); bad = true; }
         if (f.validate) { const msg = f.validate(v, values); if (msg) { c.err.textContent = msg; bad = true; } }
         values[f.name] = v;
       }
@@ -221,7 +225,7 @@ export function drawer({ title, subtitle, actions = [], tabs, content, onClose }
   const box = h('aside', { class: 'drawer', role: 'dialog', 'aria-modal': 'true', 'aria-label': title });
   const close = () => { scrim.remove(); box.remove(); prev && prev.focus && prev.focus(); onClose && onClose(); };
   const body = h('div', { class: 'body' });
-  box.append(h('header', {}, h('div', { style: { flex: 1 } }, h('h2', {}, title), subtitle ? h('div', { class: 'mono muted' }, subtitle) : null), h('button', { class: 'ghost sm', on: { click: close } }, 'CLOSE ✕')), body);
+  box.append(h('header', {}, h('div', { style: { flex: 1 } }, h('h2', {}, title), subtitle ? h('div', { class: 'mono muted' }, subtitle) : null), closeX(close)), body);
   scrim.addEventListener('click', close);
   document.body.append(scrim, box); trapFocus(box, close);
   const api = { box, body, close, setActions(a) { actionsRow.replaceChildren(...a.filter(Boolean)); } };
