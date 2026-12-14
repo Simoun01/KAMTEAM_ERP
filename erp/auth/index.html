@@ -1,0 +1,31 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data:; connect-src 'self'; frame-ancestors 'none'; base-uri 'self'; form-action 'self'">
+  <title>KAM ERP // Sign in</title>
+  <link rel="stylesheet" href="../shared/ui/erp.css">
+  <style>
+    .login { max-width: 460px; margin: 8vh auto; padding: 0 16px; }
+    .login .brand { background: var(--ink); color: var(--paper); border-radius: 8px 8px 0 0; padding: 18px 20px; display: flex; align-items: center; gap: 14px; }
+    .login .brand img { height: 30px; }
+    .login .card { border-radius: 0 0 8px 8px; padding: 22px; }
+    .meter { height: 6px; background: var(--sand); border: 1px solid var(--stone); border-radius: 4px; overflow: hidden; margin-top: 6px; }
+    .meter span { display: block; height: 100%; width: 0; background: var(--ink); }
+    .secret { font-family: var(--mono); font-size: 18px; letter-spacing: .14em; background: var(--sand); padding: 10px; border-radius: 6px; text-align: center; overflow-wrap: anywhere; }
+    .qr { background: #fff; width: 220px; max-width: 100%; margin: 6px auto 10px; padding: 0; border-radius: 6px; border: 1px solid var(--sand); }
+    .qr svg { display: block; width: 100%; height: auto; }
+    .sys-list a { display: flex; justify-content: space-between; padding: 12px; border: var(--line); border-radius: 6px; margin-bottom: 8px; text-decoration: none; font-family: var(--mono); font-size: 13px; letter-spacing: .12em; }
+    .sys-list a:hover { background: var(--sand); }
+  </style>
+</head>
+<body>
+  <main class="login" id="main">
+    <div class="brand"><img src="../shared/logo.svg" alt="KAM TEAM"><span class="mono">● KAM ERP // SIGN IN</span></div>
+    <div class="card" id="step" aria-live="polite"></div>
+    <p class="mono small muted" style="margin-top:14px">ONE PERSON, ONE ACCOUNT // MFA (AUTHENTICATOR APP) REQUIRED FOR STAFF // NEVER SHARE YOUR PASSWORD</p>
+  </main>
+  <script type="module" src="js/login.js"></script>
+</body>
+</html>

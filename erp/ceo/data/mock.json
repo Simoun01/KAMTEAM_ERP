@@ -1,0 +1,209 @@
+{
+  "periods": [
+    "2026-12",
+    "2026-11",
+    "2026-10",
+    "2026-09",
+    "2026-08",
+    "2026-07",
+    "2026-06",
+    "2026-05"
+  ],
+  "cgo": [
+    { "CGOid1": 1, "Uid1": 2, "Period1": "2026-05", "NetNewRev1": 365000, "PipelineRatio1": 3.25, "WinRatePct1": 26.4, "AvgDealCycleDays1": 29, "CAC1": 13800, "LtvCacRatio1": 3.60, "CacPaybackMonths1": 11, "NRRPct1": 104.5, "GrossChurnPct1": 1.6, "ExpansionRev1": 78000, "TopSegment1": "Mid-Market B2B SaaS", "InboundPct1": 62.0, "OutboundPct1": 38.0, "CGOdate1": "2026-06-02 09:15:00" },
+    { "CGOid1": 2, "Uid1": 2, "Period1": "2026-06", "NetNewRev1": 378000, "PipelineRatio1": 3.15, "WinRatePct1": 25.8, "AvgDealCycleDays1": 30, "CAC1": 14100, "LtvCacRatio1": 3.45, "CacPaybackMonths1": 11, "NRRPct1": 103.8, "GrossChurnPct1": 1.8, "ExpansionRev1": 82000, "TopSegment1": "Mid-Market B2B SaaS", "InboundPct1": 60.0, "OutboundPct1": 40.0, "CGOdate1": "2026-07-02 10:00:00" },
+    { "CGOid1": 3, "Uid1": 2, "Period1": "2026-07", "NetNewRev1": 352000, "PipelineRatio1": 2.88, "WinRatePct1": 23.5, "AvgDealCycleDays1": 33, "CAC1": 15100, "LtvCacRatio1": 3.10, "CacPaybackMonths1": 12, "NRRPct1": 102.0, "GrossChurnPct1": 2.1, "ExpansionRev1": 75000, "TopSegment1": "Mid-Market B2B SaaS", "InboundPct1": 58.0, "OutboundPct1": 42.0, "CGOdate1": "2026-08-03 09:30:00" },
+    { "CGOid1": 4, "Uid1": 2, "Period1": "2026-08", "NetNewRev1": 340000, "PipelineRatio1": 2.72, "WinRatePct1": 21.8, "AvgDealCycleDays1": 36, "CAC1": 15900, "LtvCacRatio1": 2.85, "CacPaybackMonths1": 13, "NRRPct1": 100.5, "GrossChurnPct1": 2.4, "ExpansionRev1": 71000, "TopSegment1": "Fintech & Payments", "InboundPct1": 55.0, "OutboundPct1": 45.0, "CGOdate1": "2026-09-02 11:10:00" },
+    { "CGOid1": 5, "Uid1": 2, "Period1": "2026-09", "NetNewRev1": 385000, "PipelineRatio1": 3.05, "WinRatePct1": 24.2, "AvgDealCycleDays1": 32, "CAC1": 14900, "LtvCacRatio1": 3.15, "CacPaybackMonths1": 12, "NRRPct1": 102.4, "GrossChurnPct1": 1.9, "ExpansionRev1": 86000, "TopSegment1": "Fintech & Payments", "InboundPct1": 57.0, "OutboundPct1": 43.0, "CGOdate1": "2026-10-02 09:45:00" },
+    { "CGOid1": 6, "Uid1": 2, "Period1": "2026-10", "NetNewRev1": 408000, "PipelineRatio1": 3.30, "WinRatePct1": 26.1, "AvgDealCycleDays1": 29, "CAC1": 14200, "LtvCacRatio1": 3.55, "CacPaybackMonths1": 11, "NRRPct1": 104.2, "GrossChurnPct1": 1.5, "ExpansionRev1": 94000, "TopSegment1": "Mid-Market B2B SaaS", "InboundPct1": 64.0, "OutboundPct1": 36.0, "CGOdate1": "2026-11-02 10:20:00" },
+    { "CGOid1": 7, "Uid1": 2, "Period1": "2026-11", "NetNewRev1": 398000, "PipelineRatio1": 2.92, "WinRatePct1": 24.4, "AvgDealCycleDays1": 34, "CAC1": 15600, "LtvCacRatio1": 3.22, "CacPaybackMonths1": 12, "NRRPct1": 105.1, "GrossChurnPct1": 1.7, "ExpansionRev1": 98500, "TopSegment1": "Mid-Market B2B SaaS", "InboundPct1": 68.0, "OutboundPct1": 32.0, "CGOdate1": "2026-12-01 09:05:00" },
+    { "CGOid1": 8, "Uid1": 2, "Period1": "2026-12", "NetNewRev1": 436000, "PipelineRatio1": 3.42, "WinRatePct1": 27.6, "AvgDealCycleDays1": 28, "CAC1": 17850, "LtvCacRatio1": 2.88, "CacPaybackMonths1": 14, "NRRPct1": 106.4, "GrossChurnPct1": 1.4, "ExpansionRev1": 112000, "TopSegment1": "Mid-Market B2B SaaS", "InboundPct1": 73.0, "OutboundPct1": 27.0, "CGOdate1": "2026-12-07 16:40:00" }
+  ],
+  "coo": [
+    { "COOid1": 1, "Uid1": 3, "Period1": "2026-05", "OTDPct1": 96.4, "OrderCycleDays1": 16.5, "BacklogAgingDays1": 10, "UtilizationPct1": 78.5, "OutputPerEmp1": 22400, "CapacityVsDemand1": 1.12, "DefectRatePct1": 1.4, "TicketVolume1": 118, "FCRPct1": 76.0, "CSATScore1": 93.5, "InventoryTurn1": 14.2, "LeadTimeVarDays1": 1.2, "VendorRiskAlerts1": 0, "COOdate1": "2026-06-02 10:15:00" },
+    { "COOid1": 2, "Uid1": 3, "Period1": "2026-06", "OTDPct1": 96.0, "OrderCycleDays1": 17.0, "BacklogAgingDays1": 11, "UtilizationPct1": 81.2, "OutputPerEmp1": 22900, "CapacityVsDemand1": 1.09, "DefectRatePct1": 1.5, "TicketVolume1": 122, "FCRPct1": 75.2, "CSATScore1": 92.8, "InventoryTurn1": 14.5, "LeadTimeVarDays1": 1.4, "VendorRiskAlerts1": 0, "COOdate1": "2026-07-02 11:00:00" },
+    { "COOid1": 3, "Uid1": 3, "Period1": "2026-07", "OTDPct1": 95.2, "OrderCycleDays1": 17.8, "BacklogAgingDays1": 12, "UtilizationPct1": 83.4, "OutputPerEmp1": 23500, "CapacityVsDemand1": 1.05, "DefectRatePct1": 1.7, "TicketVolume1": 126, "FCRPct1": 74.5, "CSATScore1": 92.1, "InventoryTurn1": 14.8, "LeadTimeVarDays1": 1.5, "VendorRiskAlerts1": 1, "COOdate1": "2026-08-03 10:30:00" },
+    { "COOid1": 4, "Uid1": 3, "Period1": "2026-08", "OTDPct1": 94.1, "OrderCycleDays1": 18.6, "BacklogAgingDays1": 14, "UtilizationPct1": 85.8, "OutputPerEmp1": 24100, "CapacityVsDemand1": 1.01, "DefectRatePct1": 1.9, "TicketVolume1": 134, "FCRPct1": 73.1, "CSATScore1": 91.0, "InventoryTurn1": 14.6, "LeadTimeVarDays1": 1.8, "VendorRiskAlerts1": 1, "COOdate1": "2026-09-02 11:45:00" },
+    { "COOid1": 5, "Uid1": 3, "Period1": "2026-09", "OTDPct1": 92.8, "OrderCycleDays1": 19.4, "BacklogAgingDays1": 16, "UtilizationPct1": 87.9, "OutputPerEmp1": 24600, "CapacityVsDemand1": 0.96, "DefectRatePct1": 2.3, "TicketVolume1": 140, "FCRPct1": 71.8, "CSATScore1": 89.4, "InventoryTurn1": 14.3, "LeadTimeVarDays1": 1.9, "VendorRiskAlerts1": 0, "COOdate1": "2026-10-02 10:20:00" },
+    { "COOid1": 6, "Uid1": 3, "Period1": "2026-10", "OTDPct1": 91.5, "OrderCycleDays1": 20.1, "BacklogAgingDays1": 18, "UtilizationPct1": 89.4, "OutputPerEmp1": 25200, "CapacityVsDemand1": 0.93, "DefectRatePct1": 2.6, "TicketVolume1": 144, "FCRPct1": 70.4, "CSATScore1": 88.2, "InventoryTurn1": 14.9, "LeadTimeVarDays1": 2.2, "VendorRiskAlerts1": 1, "COOdate1": "2026-11-02 10:50:00" },
+    { "COOid1": 7, "Uid1": 3, "Period1": "2026-11", "OTDPct1": 88.6, "OrderCycleDays1": 21.3, "BacklogAgingDays1": 21, "UtilizationPct1": 91.6, "OutputPerEmp1": 25900, "CapacityVsDemand1": 0.88, "DefectRatePct1": 3.1, "TicketVolume1": 152, "FCRPct1": 68.5, "CSATScore1": 86.9, "InventoryTurn1": 15.1, "LeadTimeVarDays1": 2.5, "VendorRiskAlerts1": 2, "COOdate1": "2026-12-01 09:40:00" },
+    { "COOid1": 8, "Uid1": 3, "Period1": "2026-12", "OTDPct1": 84.2, "OrderCycleDays1": 22.4, "BacklogAgingDays1": 24, "UtilizationPct1": 93.2, "OutputPerEmp1": 26400, "CapacityVsDemand1": 0.85, "DefectRatePct1": 3.4, "TicketVolume1": 188, "FCRPct1": 67.2, "CSATScore1": 85.4, "InventoryTurn1": 15.4, "LeadTimeVarDays1": 2.8, "VendorRiskAlerts1": 1, "COOdate1": "2026-12-07 17:10:00" }
+  ],
+  "cfo": [
+    { "CFOid1": 1, "Uid1": 4, "Period1": "2026-05", "CashOnHand1": 2420000, "MonthlyNetBurn1": -85000, "RunwayMonths1": 28.5, "FreeCashFlow1": 92000, "GrossMarginPct1": 56.4, "OpMarginPct1": 16.2, "EBITDA1": 148000, "BudgetVarPct1": 2.1, "ARAgingTotal1": 310000, "DSODays1": 38, "APScheduleTotal1": 142000, "ForecastBest1": 1420000, "ForecastBase1": 1180000, "ForecastWorst1": 890000, "CFOdate1": "2026-06-03 08:45:00" },
+    { "CFOid1": 2, "Uid1": 4, "Period1": "2026-06", "CashOnHand1": 2510000, "MonthlyNetBurn1": -90000, "RunwayMonths1": 29.0, "FreeCashFlow1": 98000, "GrossMarginPct1": 57.1, "OpMarginPct1": 17.1, "EBITDA1": 159000, "BudgetVarPct1": 1.8, "ARAgingTotal1": 325000, "DSODays1": 39, "APScheduleTotal1": 148000, "ForecastBest1": 1450000, "ForecastBase1": 1210000, "ForecastWorst1": 910000, "CFOdate1": "2026-07-03 09:10:00" },
+    { "CFOid1": 3, "Uid1": 4, "Period1": "2026-07", "CashOnHand1": 2585000, "MonthlyNetBurn1": -75000, "RunwayMonths1": 30.2, "FreeCashFlow1": 81000, "GrossMarginPct1": 55.8, "OpMarginPct1": 15.6, "EBITDA1": 146000, "BudgetVarPct1": -3.4, "ARAgingTotal1": 342000, "DSODays1": 41, "APScheduleTotal1": 151000, "ForecastBest1": 1470000, "ForecastBase1": 1225000, "ForecastWorst1": 920000, "CFOdate1": "2026-08-04 09:00:00" },
+    { "CFOid1": 4, "Uid1": 4, "Period1": "2026-08", "CashOnHand1": 2540000, "MonthlyNetBurn1": 45000, "RunwayMonths1": 28.1, "FreeCashFlow1": -38000, "GrossMarginPct1": 53.2, "OpMarginPct1": 12.4, "EBITDA1": 118000, "BudgetVarPct1": -6.8, "ARAgingTotal1": 368000, "DSODays1": 44, "APScheduleTotal1": 162000, "ForecastBest1": 1460000, "ForecastBase1": 1200000, "ForecastWorst1": 880000, "CFOdate1": "2026-09-03 09:30:00" },
+    { "CFOid1": 5, "Uid1": 4, "Period1": "2026-09", "CashOnHand1": 2660000, "MonthlyNetBurn1": -120000, "RunwayMonths1": 31.0, "FreeCashFlow1": 114000, "GrossMarginPct1": 55.0, "OpMarginPct1": 15.3, "EBITDA1": 151000, "BudgetVarPct1": -2.9, "ARAgingTotal1": 385000, "DSODays1": 43, "APScheduleTotal1": 155000, "ForecastBest1": 1510000, "ForecastBase1": 1255000, "ForecastWorst1": 935000, "CFOdate1": "2026-10-03 08:55:00" },
+    { "CFOid1": 6, "Uid1": 4, "Period1": "2026-10", "CashOnHand1": 2790000, "MonthlyNetBurn1": -130000, "RunwayMonths1": 32.5, "FreeCashFlow1": 136000, "GrossMarginPct1": 56.8, "OpMarginPct1": 16.9, "EBITDA1": 168000, "BudgetVarPct1": 2.4, "ARAgingTotal1": 412000, "DSODays1": 46, "APScheduleTotal1": 164000, "ForecastBest1": 1560000, "ForecastBase1": 1295000, "ForecastWorst1": 970000, "CFOdate1": "2026-11-03 09:20:00" },
+    { "CFOid1": 7, "Uid1": 4, "Period1": "2026-11", "CashOnHand1": 2860000, "MonthlyNetBurn1": -70000, "RunwayMonths1": 33.4, "FreeCashFlow1": 78000, "GrossMarginPct1": 57.4, "OpMarginPct1": 17.5, "EBITDA1": 174000, "BudgetVarPct1": 3.1, "ARAgingTotal1": 465000, "DSODays1": 52, "APScheduleTotal1": 171000, "ForecastBest1": 1610000, "ForecastBase1": 1340000, "ForecastWorst1": 995000, "CFOdate1": "2026-12-02 08:50:00" },
+    { "CFOid1": 8, "Uid1": 4, "Period1": "2026-12", "CashOnHand1": 2980000, "MonthlyNetBurn1": -120000, "RunwayMonths1": 34.8, "FreeCashFlow1": 128000, "GrossMarginPct1": 58.2, "OpMarginPct1": 18.4, "EBITDA1": 186500, "BudgetVarPct1": 3.6, "ARAgingTotal1": 518000, "DSODays1": 63, "APScheduleTotal1": 168000, "ForecastBest1": 1680000, "ForecastBase1": 1390000, "ForecastWorst1": 1040000, "CFOdate1": "2026-12-07 18:05:00" }
+  ],
+  "chro": [
+    { "CHROid1": 1, "Uid1": 5, "Period1": "2026-05", "ActualHeadcount1": 46, "PlannedHeadcount1": 48, "TimeToFillDays1": 27, "OfferAcceptPct1": 88.0, "RegretTurnoverPct1": 3.2, "Attrition90DayPct1": 4.0, "DeptTurnoverPct1": 7.5, "RevPerEmployee1": 22800, "PayrollToRevPct1": 48.2, "OvertimeAlertCnt1": 1, "ENPSScore1": 42, "SuccessionCovPct1": 78.0, "CHROdate1": "2026-06-02 14:00:00" },
+    { "CHROid1": 2, "Uid1": 5, "Period1": "2026-06", "ActualHeadcount1": 47, "PlannedHeadcount1": 48, "TimeToFillDays1": 28, "OfferAcceptPct1": 87.5, "RegretTurnoverPct1": 3.4, "Attrition90DayPct1": 4.5, "DeptTurnoverPct1": 7.8, "RevPerEmployee1": 23100, "PayrollToRevPct1": 47.9, "OvertimeAlertCnt1": 1, "ENPSScore1": 41, "SuccessionCovPct1": 78.0, "CHROdate1": "2026-07-02 14:20:00" },
+    { "CHROid1": 3, "Uid1": 5, "Period1": "2026-07", "ActualHeadcount1": 48, "PlannedHeadcount1": 50, "TimeToFillDays1": 30, "OfferAcceptPct1": 86.0, "RegretTurnoverPct1": 4.1, "Attrition90DayPct1": 5.0, "DeptTurnoverPct1": 8.4, "RevPerEmployee1": 23400, "PayrollToRevPct1": 48.6, "OvertimeAlertCnt1": 2, "ENPSScore1": 39, "SuccessionCovPct1": 76.0, "CHROdate1": "2026-08-03 13:45:00" },
+    { "CHROid1": 4, "Uid1": 5, "Period1": "2026-08", "ActualHeadcount1": 48, "PlannedHeadcount1": 50, "TimeToFillDays1": 34, "OfferAcceptPct1": 84.0, "RegretTurnoverPct1": 4.8, "Attrition90DayPct1": 6.2, "DeptTurnoverPct1": 9.2, "RevPerEmployee1": 22900, "PayrollToRevPct1": 49.8, "OvertimeAlertCnt1": 2, "ENPSScore1": 36, "SuccessionCovPct1": 76.0, "CHROdate1": "2026-09-02 15:10:00" },
+    { "CHROid1": 5, "Uid1": 5, "Period1": "2026-09", "ActualHeadcount1": 49, "PlannedHeadcount1": 51, "TimeToFillDays1": 33, "OfferAcceptPct1": 86.5, "RegretTurnoverPct1": 4.5, "Attrition90DayPct1": 5.5, "DeptTurnoverPct1": 8.8, "RevPerEmployee1": 23900, "PayrollToRevPct1": 48.1, "OvertimeAlertCnt1": 3, "ENPSScore1": 38, "SuccessionCovPct1": 77.5, "CHROdate1": "2026-10-02 14:30:00" },
+    { "CHROid1": 6, "Uid1": 5, "Period1": "2026-10", "ActualHeadcount1": 50, "PlannedHeadcount1": 52, "TimeToFillDays1": 36, "OfferAcceptPct1": 88.2, "RegretTurnoverPct1": 3.9, "Attrition90DayPct1": 4.8, "DeptTurnoverPct1": 8.2, "RevPerEmployee1": 24500, "PayrollToRevPct1": 47.4, "OvertimeAlertCnt1": 4, "ENPSScore1": 40, "SuccessionCovPct1": 79.0, "CHROdate1": "2026-11-02 14:15:00" },
+    { "CHROid1": 7, "Uid1": 5, "Period1": "2026-11", "ActualHeadcount1": 50, "PlannedHeadcount1": 53, "TimeToFillDays1": 41, "OfferAcceptPct1": 85.4, "RegretTurnoverPct1": 4.6, "Attrition90DayPct1": 5.2, "DeptTurnoverPct1": 9.1, "RevPerEmployee1": 24800, "PayrollToRevPct1": 46.9, "OvertimeAlertCnt1": 5, "ENPSScore1": 34, "SuccessionCovPct1": 76.0, "CHROdate1": "2026-12-01 13:50:00" },
+    { "CHROid1": 8, "Uid1": 5, "Period1": "2026-12", "ActualHeadcount1": 51, "PlannedHeadcount1": 55, "TimeToFillDays1": 47, "OfferAcceptPct1": 86.7, "RegretTurnoverPct1": 5.4, "Attrition90DayPct1": 6.0, "DeptTurnoverPct1": 9.8, "RevPerEmployee1": 25600, "PayrollToRevPct1": 46.2, "OvertimeAlertCnt1": 7, "ENPSScore1": 28, "SuccessionCovPct1": 75.5, "CHROdate1": "2026-12-07 15:30:00" }
+  ],
+  "cto": [
+    { "CTOid1": 1, "Uid1": 6, "Period1": "2026-05", "AvailabilityPct1": 99.980, "CriticalIncidents1": 0, "MTTRMinutes1": 28, "SprintVelocity1": 64, "OnTimeFeaturePct1": 88.5, "TechDebtRatioPct1": 21.0, "OpenCritVulns1": 0, "AuditPassPct1": 96.2, "ComplianceStats1": "Compliant", "CloudSpend1": 18400, "CloudBudgetVarPct1": 1.8, "CostPerUser1": 0.4120, "AIComputeSpend1": 4200, "CTOdate1": "2026-06-02 16:00:00" },
+    { "CTOid1": 2, "Uid1": 6, "Period1": "2026-06", "AvailabilityPct1": 99.965, "CriticalIncidents1": 0, "MTTRMinutes1": 34, "SprintVelocity1": 66, "OnTimeFeaturePct1": 87.2, "TechDebtRatioPct1": 22.0, "OpenCritVulns1": 0, "AuditPassPct1": 96.5, "ComplianceStats1": "Compliant", "CloudSpend1": 18900, "CloudBudgetVarPct1": 2.4, "CostPerUser1": 0.4085, "AIComputeSpend1": 4500, "CTOdate1": "2026-07-02 16:15:00" },
+    { "CTOid1": 3, "Uid1": 6, "Period1": "2026-07", "AvailabilityPct1": 99.950, "CriticalIncidents1": 1, "MTTRMinutes1": 52, "SprintVelocity1": 68, "OnTimeFeaturePct1": 86.0, "TechDebtRatioPct1": 23.5, "OpenCritVulns1": 1, "AuditPassPct1": 95.8, "ComplianceStats1": "Compliant", "CloudSpend1": 19600, "CloudBudgetVarPct1": 3.8, "CostPerUser1": 0.4050, "AIComputeSpend1": 4900, "CTOdate1": "2026-08-03 15:40:00" },
+    { "CTOid1": 4, "Uid1": 6, "Period1": "2026-08", "AvailabilityPct1": 99.920, "CriticalIncidents1": 1, "MTTRMinutes1": 68, "SprintVelocity1": 65, "OnTimeFeaturePct1": 83.4, "TechDebtRatioPct1": 26.0, "OpenCritVulns1": 0, "AuditPassPct1": 96.0, "ComplianceStats1": "Compliant", "CloudSpend1": 20100, "CloudBudgetVarPct1": 4.6, "CostPerUser1": 0.4110, "AIComputeSpend1": 5100, "CTOdate1": "2026-09-02 16:25:00" },
+    { "CTOid1": 5, "Uid1": 6, "Period1": "2026-09", "AvailabilityPct1": 99.960, "CriticalIncidents1": 0, "MTTRMinutes1": 38, "SprintVelocity1": 71, "OnTimeFeaturePct1": 86.8, "TechDebtRatioPct1": 24.0, "OpenCritVulns1": 0, "AuditPassPct1": 97.1, "ComplianceStats1": "Compliant", "CloudSpend1": 20400, "CloudBudgetVarPct1": 3.1, "CostPerUser1": 0.3980, "AIComputeSpend1": 5400, "CTOdate1": "2026-10-02 15:50:00" },
+    { "CTOid1": 6, "Uid1": 6, "Period1": "2026-10", "AvailabilityPct1": 99.975, "CriticalIncidents1": 0, "MTTRMinutes1": 31, "SprintVelocity1": 74, "OnTimeFeaturePct1": 89.1, "TechDebtRatioPct1": 22.5, "OpenCritVulns1": 1, "AuditPassPct1": 97.4, "ComplianceStats1": "Compliant", "CloudSpend1": 21200, "CloudBudgetVarPct1": 4.2, "CostPerUser1": 0.3915, "AIComputeSpend1": 5800, "CTOdate1": "2026-11-02 16:10:00" },
+    { "CTOid1": 7, "Uid1": 6, "Period1": "2026-11", "AvailabilityPct1": 99.940, "CriticalIncidents1": 1, "MTTRMinutes1": 48, "SprintVelocity1": 76, "OnTimeFeaturePct1": 87.5, "TechDebtRatioPct1": 23.0, "OpenCritVulns1": 1, "AuditPassPct1": 96.8, "ComplianceStats1": "Compliant", "CloudSpend1": 21800, "CloudBudgetVarPct1": 4.9, "CostPerUser1": 0.3880, "AIComputeSpend1": 6200, "CTOdate1": "2026-12-01 16:30:00" },
+    { "CTOid1": 8, "Uid1": 6, "Period1": "2026-12", "AvailabilityPct1": 99.955, "CriticalIncidents1": 0, "MTTRMinutes1": 32, "SprintVelocity1": 79, "OnTimeFeaturePct1": 88.4, "TechDebtRatioPct1": 21.8, "OpenCritVulns1": 0, "AuditPassPct1": 97.6, "ComplianceStats1": "Compliant", "CloudSpend1": 22400, "CloudBudgetVarPct1": 5.8, "CostPerUser1": 0.3845, "AIComputeSpend1": 8100, "CTOdate1": "2026-12-07 17:45:00" }
+  ],
+  "targets": {
+    "2026-05": { "NetNewRev1": 360000, "CAC1": 14500, "OrderCycleDays1": 18, "EBITDA1": 145000, "RevPerEmployee1": 22500 },
+    "2026-06": { "NetNewRev1": 370000, "CAC1": 14500, "OrderCycleDays1": 18, "EBITDA1": 150000, "RevPerEmployee1": 23000 },
+    "2026-07": { "NetNewRev1": 380000, "CAC1": 14500, "OrderCycleDays1": 18, "EBITDA1": 150000, "RevPerEmployee1": 23000 },
+    "2026-08": { "NetNewRev1": 390000, "CAC1": 14500, "OrderCycleDays1": 18, "EBITDA1": 155000, "RevPerEmployee1": 23500 },
+    "2026-09": { "NetNewRev1": 395000, "CAC1": 14500, "OrderCycleDays1": 18, "EBITDA1": 155000, "RevPerEmployee1": 23500 },
+    "2026-10": { "NetNewRev1": 405000, "CAC1": 14500, "OrderCycleDays1": 18, "EBITDA1": 160000, "RevPerEmployee1": 24000 },
+    "2026-11": { "NetNewRev1": 415000, "CAC1": 14500, "OrderCycleDays1": 18, "EBITDA1": 165000, "RevPerEmployee1": 24000 },
+    "2026-12": { "NetNewRev1": 420000, "CAC1": 14500, "OrderCycleDays1": 18, "EBITDA1": 165000, "RevPerEmployee1": 24000 }
+  },
+  "commentary": [
+    {
+      "Period1": "2026-10",
+      "Pillar1": "cgo",
+      "Role1": "CGO",
+      "Author1": "Elena Rostova",
+      "Why1": "Mid-market B2B SaaS retainers closed ahead of schedule, lifting net new revenue past $408K with 3.30x pipeline coverage.",
+      "Action1": "Shifting 15% of Q4 paid budget toward outbound ABM sequences to keep channel mix balanced below the 70% threshold.",
+      "CMTdate1": "2026-11-02 10:30:00"
+    },
+    {
+      "Period1": "2026-11",
+      "Pillar1": "cgo",
+      "Role1": "CGO",
+      "Author1": "Elena Rostova",
+      "Why1": "Holiday procurement freezes stretched average deal cycles to 34 days, causing two enterprise renewals to slip into December.",
+      "Action1": "Introduced multi-year pricing locks for December closes and doubled outbound SDR touches on mid-market accounts.",
+      "CMTdate1": "2026-12-01 09:20:00"
+    },
+    {
+      "Period1": "2026-12",
+      "Pillar1": "cgo",
+      "Role1": "CGO",
+      "Author1": "Elena Rostova",
+      "Why1": "Delayed November deals closed cleanly pushing Net New Revenue to $436K, but Q4 paid search CPC inflation pushed CAC to $17.85K and inbound share to 73%.",
+      "Action1": "Pausing the bottom quartile of paid search ad groups this week and reallocating $28K to partner referrals and outbound pods.",
+      "CMTdate1": "2026-12-07 16:50:00"
+    },
+    {
+      "Period1": "2026-10",
+      "Pillar1": "coo",
+      "Role1": "COO",
+      "Author1": "Marcus Vance",
+      "Why1": "Creative pod utilization reached 89.4% after three expansion retainers kicked off simultaneously, nudging cycle time to 20.1 days.",
+      "Action1": "Approved two vetted fractional senior designers to absorb sprint overflow while full-time hiring wraps up.",
+      "CMTdate1": "2026-11-02 11:00:00"
+    },
+    {
+      "Period1": "2026-11",
+      "Pillar1": "coo",
+      "Role1": "COO",
+      "Author1": "Marcus Vance",
+      "Why1": "Utilization crossed 91.6% as new client onboarding collided with Black Friday campaign launches, dropping on-time delivery to 88.6%.",
+      "Action1": "Instituted a 2-week intake buffer on non-urgent creative requests and escalated senior pod hiring priority with CHRO.",
+      "CMTdate1": "2026-12-01 09:55:00"
+    },
+    {
+      "Period1": "2026-12",
+      "Pillar1": "coo",
+      "Role1": "COO",
+      "Author1": "Marcus Vance",
+      "Why1": "Sustained utilization at 93.2% created review bottlenecks, pulling OTD down to 84.2% and pushing project cycle time to 22.4 days.",
+      "Action1": "Onboarding three specialist contractors on Monday and capping new sprint commitments at 85% capacity until headcount reaches 55.",
+      "CMTdate1": "2026-12-07 17:20:00"
+    },
+    {
+      "Period1": "2026-10",
+      "Pillar1": "cfo",
+      "Role1": "CFO",
+      "Author1": "Priya Nair",
+      "Why1": "Strong operating leverage and disciplined software spend drove EBITDA to $168K while cash reserves climbed to $2.79M.",
+      "Action1": "Reviewing enterprise billing terms with two newly signed accounts whose Net-45 invoices aged past due date.",
+      "CMTdate1": "2026-11-03 09:30:00"
+    },
+    {
+      "Period1": "2026-11",
+      "Pillar1": "cfo",
+      "Role1": "CFO",
+      "Author1": "Priya Nair",
+      "Why1": "Gross margin expanded to 57.4%, though DSO widened to 52 days due to delayed PO approvals from two Fortune 500 clients.",
+      "Action1": "Initiated automated ACH reminders at 15 days pre-due and escalated collections directly with client procurement leads.",
+      "CMTdate1": "2026-12-02 09:05:00"
+    },
+    {
+      "Period1": "2026-12",
+      "Pillar1": "cfo",
+      "Role1": "CFO",
+      "Author1": "Priya Nair",
+      "Why1": "Profitability remains strong at 58.2% gross margin and $186.5K EBITDA, but two enterprise retainers slipped past Net-60, lifting DSO to 63 days.",
+      "Action1": "Secured written AP wire dates for $195K in overdue invoices by Dec 18 and added milestone upfront billing to 2027 contracts.",
+      "CMTdate1": "2026-12-07 18:15:00"
+    },
+    {
+      "Period1": "2026-10",
+      "Pillar1": "chro",
+      "Role1": "CHRO",
+      "Author1": "David Kim",
+      "Why1": "Team expanded to 50 with an 88.2% offer acceptance rate, though specialized senior creative roles pushed time-to-fill to 36 days.",
+      "Action1": "Partnered with two niche creative talent scouts to expand our pipeline of senior motion and growth strategists.",
+      "CMTdate1": "2026-11-02 14:25:00"
+    },
+    {
+      "Period1": "2026-11",
+      "Pillar1": "chro",
+      "Role1": "CHRO",
+      "Author1": "David Kim",
+      "Why1": "Overtime alerts rose to 5 as delivery pods absorbed Q4 campaign peaks, contributing to a 6-point dip in eNPS to 34.",
+      "Action1": "Mandated recovery days following campaign launches and accelerated final-round interviews for three senior delivery candidates.",
+      "CMTdate1": "2026-12-01 14:00:00"
+    },
+    {
+      "Period1": "2026-12",
+      "Pillar1": "chro",
+      "Role1": "CHRO",
+      "Author1": "David Kim",
+      "Why1": "Headcount stands at 51 vs 55 planned as time-to-fill hit 47 days on senior strategists, driving 7 overtime alerts and pulling eNPS to 28.",
+      "Action1": "Extended two senior offers with sign-on bonuses this week and launched mandatory workload rebalancing with COO.",
+      "CMTdate1": "2026-12-07 15:40:00"
+    },
+    {
+      "Period1": "2026-10",
+      "Pillar1": "cto",
+      "Role1": "CTO",
+      "Author1": "Soren Lindqvist",
+      "Why1": "Platform availability hit 99.975% with zero critical incidents while engineering delivered 89.1% of roadmap features on time.",
+      "Action1": "Scheduling a brief dependency patch sprint to resolve one medium-severity container vulnerability before SOC2 audit.",
+      "CMTdate1": "2026-11-02 16:20:00"
+    },
+    {
+      "Period1": "2026-11",
+      "Pillar1": "cto",
+      "Role1": "CTO",
+      "Author1": "Soren Lindqvist",
+      "Why1": "One transient database failover caused a 48-minute MTTR event, while sprint velocity climbed to 76 story points.",
+      "Action1": "Automated multi-region read replica promotion and closed out our annual phishing simulation with a 96.8% pass rate.",
+      "CMTdate1": "2026-12-01 16:40:00"
+    },
+    {
+      "Period1": "2026-12",
+      "Pillar1": "cto",
+      "Role1": "CTO",
+      "Author1": "Soren Lindqvist",
+      "Why1": "Zero critical incidents or vulnerabilities occurred and velocity hit 79, while client AI workflow adoption drove a 30.6% spike in AI compute spend.",
+      "Action1": "Deploying prompt-caching and model routing this Friday to trim AI compute unit cost by 22% without degrading output quality.",
+      "CMTdate1": "2026-12-07 17:55:00"
+    }
+  ]
+}

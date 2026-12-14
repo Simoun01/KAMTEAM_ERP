@@ -1,0 +1,184 @@
+# One-Man Team Tutorial
+
+How to set up your account and take a client from first contact to first invoice, alone. For Michael Bolante, Siedel Cabrales, Sandy Vergara and K. Manalese. The client in the pictures, Sunrise Bakery, is made up. A pink box marks the button to click.
+
+## Part 1 — Set up your account (once)
+
+You need your username, the temporary password you were given, and a phone with an authenticator app (Google Authenticator, Microsoft Authenticator or Authy).
+
+| # | Do this |
+| --- | --- |
+| 1 | Open `http://localhost/KAMTEAM_ERP/erp/auth/` and sign in with your username and temporary password. |
+| 2 | If **Set up MFA** appears: in the authenticator app tap **+**, choose *Scan a QR code*, and scan the code on screen. Type the 6-digit number it shows and click **TURN ON MFA →**. You need this app at every sign-in. |
+| 3 | Choose your own password, at least 14 characters. Three or four random words work well. Type it twice and click **SAVE PASSWORD →**. |
+
+![Sign in](img/omt/01-signin.png)
+
+**Do this today.** All four accounts start with the same temporary password, so your account is only yours once you have changed it. After that, never share the password or the 6-digit code.
+
+| Username | Person |
+| --- | --- |
+| m.bolante | Michael Bolante |
+| s.cabrales | Siedel Cabrales |
+| s.vergara | Sandy Vergara |
+| k.manalese | K. Manalese |
+
+### Finding your way
+
+The first menu in the black bar at the top switches between the parts of the ERP. You use three:
+
+| Menu | What you do there |
+| --- | --- |
+| CGO // GROWTH | Leads, proposals, contracts |
+| COO // DELIVERY | Start the client, run the work |
+| CFO // FINANCE | Invoices and payments |
+
+## Part 2 — Win the client (CGO // GROWTH)
+
+**The short version:** lead → good call → client login → proposal → send once → the client signs once → start the client → bill.
+
+### Step 1. Add the lead
+
+Open **02 PIPELINE** and click **NEW LEAD →**.
+
+![New lead button](img/omt/03-pipeline.png)
+
+Fill in the company, industry, contact name, contact email and the **Package they want**, then click **SAVE →**. The deal title and amounts fill in by themselves, and you can edit them. Not sure of the package yet? Leave it empty. The email matters: the client's login is made from it.
+
+If a Growth Partner sent the client, click **NEW CLIENT (GROWTH PARTNER) →** instead, so the partner gets the credit.
+
+![New lead form](img/omt/04-newlead.png)
+
+### Step 2. The call went well: make the client login
+
+The deal opens by itself. After a good call, click **CALL WENT WELL: MAKE CLIENT LOGIN →**.
+
+![Call went well](img/omt/05-call.png)
+
+The username and temporary password are **shown once**. Write them down before you close the window, and give them to the client by phone or video call, never by chat or email.
+
+![Client login](img/omt/06-login.png)
+
+### Step 3. Add the client's details
+
+Click **INTAKE →**, write down what the client wants, tick the privacy notice if they received it, and click **SAVE →**. If you did not pick a package in step 1, pick the **Recommended package** here.
+
+![Intake button](img/omt/07-intake.png)
+
+Then click **MOVE STAGE →**, choose **Qualified**, and click **SAVE →**.
+
+![Move stage](img/omt/08-stage.png)
+
+### Step 4. Make the proposal
+
+Click **NEW PROPOSAL →**. The package is already ticked. Click **SAVE →**.
+
+![New proposal](img/omt/09-newproposal.png)
+
+Then click **SUBMIT AND APPROVE →**.
+
+![Submit and approve](img/omt/10-approve.png)
+
+### Step 5. Send the proposal and contract together
+
+Click **SEND TO CLIENT TO SIGN →**.
+
+![Send to client](img/omt/11-send.png)
+
+Check the four dates and terms. If you agreed something special with this client, type it in the last box: it is printed in the contract. Then click **SEND TO CLIENT TO SIGN →**.
+
+**After this the contract is locked.** The ERP makes the contract PDF and puts it in the client's portal.
+
+![Send form](img/omt/12-sendform.png)
+
+The ERP does not email the client. Call or message them: "Your contract is ready, please sign in and sign it." Give them the address of the sign-in page.
+
+## Part 3 — The client signs
+
+### Step 6. What the client does
+
+The client signs in, chooses their own password, and clicks **READ AND SIGN →**.
+
+![Client portal](img/omt/14-portal.png)
+
+They read the proposal and the contract on one page. **GO TO SIGNATURE →** takes them to the signature box inside the contract.
+
+![Agreement](img/omt/15-agreement.png)
+
+They type their name and title, sign with a finger or the mouse (or use their typed name), tick the box, and click **SIGN CONTRACT →**. The signed PDF is stored by itself, and they can download it.
+
+![Signature](img/omt/16-signature.png)
+
+If something is wrong, they click **ASK FOR CHANGES →** and you get a task. Open the proposal, click **NEW VERSION →**, correct it and send it again.
+
+### Step 7. Mark it signed
+
+In **00 OVERVIEW → MY QUEUE** you see **CLIENT SIGNED THE CONTRACT**.
+
+![My queue](img/omt/18-queue.png)
+
+Open the contract in **04 CONTRACTS**. The signed PDF is under **FILES · NOTES · HISTORY**: check the name and signature. Then click **MARK SIGNED →** and confirm the date.
+
+![Mark signed](img/omt/19-marksigned.png)
+
+**Client signed on paper instead?** On the proposal click **MARK ACCEPTED →**. On the contract open **FILES · NOTES · HISTORY → FILES → UPLOAD →**, keep the kind as *Contract*, upload the scan, then click **MARK SIGNED →**.
+
+## Part 4 — Start the client (COO // DELIVERY)
+
+### Step 8. Start the client
+
+Click **START CLIENT →** on the signed contract. It takes you to the list of signed clients. Click **START CLIENT →** again on your client's row; scroll the table to the right if you do not see it.
+
+![Start client](img/omt/20-startlink.png)
+
+Check the date the deposit must be paid by, type a short reason for starting before payment, and click **START CLIENT →**. The client sees the project in the same login.
+
+![Start client form](img/omt/22-startform.png)
+
+## Part 5 — Bill the client (CFO // FINANCE)
+
+### Step 9. Make the deposit invoice
+
+Open **02 BILLING**, then the **TO BILL** tab. Click **DRAFT DEPOSIT →** on your client's row.
+
+![Draft deposit](img/omt/24-tobill.png)
+
+### Step 10. Approve and send it
+
+1. Click **APPROVE →** and confirm. The amount is now locked.
+2. Click **PRINT INVOICE →**, save it as PDF and email it to the client.
+3. Click **MARK SENT →**.
+
+![Approve invoice](img/omt/25-invoice.png)
+
+### Step 11. When the money arrives
+
+Open the invoice, click **RECORD PAYMENT →**, and type the amount and the transfer number. Never type a card number or a full bank account number.
+
+![Record payment](img/omt/27-payment.png)
+
+**Done.** The client is live. Monthly invoices are drafted for you after this: approve each one in **02 BILLING**, print and email it, then click **MARK SENT →**.
+
+## What still needs a second person
+
+| Job | Who |
+| --- | --- |
+| Checking the quality of your own work (COO // DELIVERY → 03 QA) | Any of the other three |
+| Commissions, partner payouts and payroll | The people who already do it |
+| New staff accounts and password resets | The CTO account |
+
+When you approve your own proposal, contract or invoice, the history says the same person approved it. That is expected.
+
+## If something goes wrong
+
+| You see | Do this |
+| --- | --- |
+| You cannot sign in | Check the username is all lowercase. If it still fails, ask the CTO account to reset your password. |
+| FILL THE INTAKE AND THE RECOMMENDED PACKAGE BEFORE QUALIFYING | Go back to step 3 and pick a package. |
+| DUPLICATE LEAD WARNING | The client may already be in the system. Click CANCEL and pick them under *Existing client*. |
+| THE PORTAL OPENS AFTER THE FIRST CALL | Open the deal and click **CALL WENT WELL: MAKE CLIENT LOGIN →**. |
+| The client does not see the contract | Check the proposal says **SENT**. Ask the client to refresh and open **08 PROPOSAL & CONTRACT**. |
+| A DETAIL IN THIS CONTRACT CHANGED AFTER WE SENT IT | The contract the client has is no longer the one in the ERP. Click **NEW VERSION →** on the proposal and send it again. |
+| **MARK SIGNED →** is grey | The client has not signed yet. For healthcare and other regulated clients, also upload the signed DPA. |
+| PROJECT STARTED, BUT NO LOGIN WAS MADE | The contact has no email, or that email already has a login. The message says which. |
+| You closed the client's login window too early | Ask the CTO account to reset the client's password. |

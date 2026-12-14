@@ -1,0 +1,15 @@
+# KAM ERP - security headers for static files (PHP responses set their own).
+<IfModule mod_headers.c>
+  Header setifempty X-Frame-Options "DENY"
+  Header setifempty X-Content-Type-Options "nosniff"
+  Header setifempty Referrer-Policy "strict-origin-when-cross-origin"
+  Header setifempty Content-Security-Policy "default-src 'self'; script-src 'self' https://cdnjs.cloudflare.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data:; connect-src 'self'; frame-ancestors 'none'; base-uri 'self'; form-action 'self'"
+  # Browsers re-check scripts and styles on every load (a quick "not modified" when unchanged),
+  # so an ERP update is picked up at once instead of an old cached copy.
+  <FilesMatch "\.(js|css|json)$">
+    Header set Cache-Control "no-cache"
+  </FilesMatch>
+</IfModule>
+Options -Indexes
+# Seeds, tools and the schema are for the DBA, never served.
+RedirectMatch 404 ^.*/(sql|tools)/.*$

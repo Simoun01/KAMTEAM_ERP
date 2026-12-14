@@ -1,0 +1,112 @@
+// CGO Growth Desk - small helpers shared by the CGO modules.
+import { h, toast, confirmModal, formModal, fmt } from '../../shared/ui/ui.js';
+import { app, post, postTo, rerender } from '../../shared/ui/core.js';
+import { showClientLogin } from '../../shared/ui/panels.js';
+
+export const INDUSTRIES = ['Real Estate', 'Healthcare & Senior Care', 'E-commerce', 'Retail', 'Professional Services', 'Construction & Engineering', 'Hospitality', 'Network Marketing', 'Other'];
+export const SIZES = ['Sole proprietor', '2-10', '11-50', '51-100', '100+'];
+export const CLIENT_STATUSES = ['Prospect', 'Onboarding', 'Active', 'Paused', 'Former'];
+export const CHANNELS = ['Email', 'Phone', 'Zoom', 'WhatsApp', 'Other'];
+export const DEAL_TYPES = ['New', 'Expansion', 'Renewal'];
+export const SOURCES = ['Website', 'Inbound', 'Outbound', 'Referral', 'Partner', 'Social', 'Search', 'Email', 'Other'];
+export const STAGES = ['New', 'Contacted', 'Qualified', 'Discovery', 'Proposal Sent', 'Negotiation', 'Closed Won', 'Closed Lost'];
+export const OPEN_STAGES = STAGES.slice(0, 6);
+export const LOST_REASONS = ['Budget', 'Timing', 'Chose competitor', 'No decision', 'Scope mismatch', 'Unqualified', 'Duplicate', 'Other'];
+export const PRO_STATUSES = ['Draft', 'Scope Review', 'Pending Discount', 'Ready', 'Sent', 'Accepted', 'Declined', 'Expired'];
+export const CUSTOM_BILLING = ['One-time', 'Hourly', 'Milestone'];
+export const FREQUENCIES = ['Monthly', 'Quarterly', 'Milestone', 'One-time'];
+export const CADENCES = ['Weekly', 'Monthly', 'Milestone'];
+export const CTR_STATUSES = ['Draft', 'Compliance Review', 'Sent', 'Signed', 'Ended', 'Cancelled'];
+export const END_REASONS = ['Completed', 'Churned', 'Replaced'];
+export const PTR_TYPES = ['Growth Partner', 'Co-Growth Partner', 'Agency PTR'];
+export const PTR_STATUSES = ['Pending', 'Verified', 'Active', 'Inactive'];
+export const CURRENCIES = ['USD', 'PHP', 'AUD', 'CAD', 'GBP', 'EUR', 'SGD'];
+export const PACKAGES = [['P01', 'Complete Google SEO Setup & Optimization'], ['P02', 'Complete AI SEO, AEO & GEO Optimization'], ['P03', 'GHL Business Systems Development & Automation'],
+  ['P04', 'Full-Service Digital Marketing Package'], ['P05', 'Custom Business Operations Management System'], ['P06', 'Customized Integrated Digital & Network Marketing Business System']];
+export const NO_GUARANTEE = 'KAM TEAM does not guarantee search rankings, AI citations, leads, sales or revenue.';
+/** Shown under proposal / partner free text (Corporate Policy 47). The server rejects such text as well. */
+export const CLAIMS_HINT = 'NO GUARANTEES, FALSE CLAIMS OR EARNINGS PROMISES // POLICY 47';
+export const CONFIDENTIAL = 'CONFIDENTIAL // LEADS AND CONTACTS STAY IN COMPANY SYSTEMS: NEVER PERSONAL EMAIL, PERSONAL CLOUD OR USB';
+export const ORDER_FIELDS = [
+  ['acceptance', 'Acceptance criteria and review period'], ['revisions', 'Deliverable quantities and revision limits'], ['supportHours', 'Support hours'], ['responseTarget', 'Response targets'],
+  ['initialTerm', 'Initial term'], ['renewal', 'Renewal'], ['cancellation', 'Cancellation notice'], ['refund', 'Refund'], ['suspension', 'Suspension'], ['exit', 'Exit and handover'],
+  ['ownership', 'Ownership and licenses'], ['liability', 'Liability limits'], ['law', 'Governing law and venue'], ['thirdPartyCosts', 'Third-party costs'],
+];
+export const INTAKE_FIELDS = [
+  ['businessProfile', 'Business profile'], ['challenges', 'Challenges'], ['goals', 'Goals'], ['currentPlatforms', 'Current platforms (comma separated)'], ['budgetRange', 'Budget range'],
+  ['timeline', 'Timeline'], ['decisionMaker', 'Decision maker'], ['consultation', 'Consultation preference'], ['discovery', 'Discovery notes (KT-ONB-002)'],
+];
+
+/** The client portal login for a contact (`refresh` runs before the login is shown, so it stays on top). Whoever may make it gets it at once; others send the request to the CTO. */
+export async function giveLogin(contact, title = 'GIVE THE CLIENT THIS LOGIN', refresh = async () => {}) {
+  if (!contact) { toast('ADD A CONTACT TO THIS CLIENT FIRST (01 CLIENTS)', 'err'); return false; }
+  if (contact.linked) return true;
+  if (!contact.hasEmail) {
+    const r = await formModal({ title: `EMAIL OF ${contact.Name1}`, intro: 'The client login needs an email address.', fields: [{ name: 'Email1', label: 'Email', required: true, full: true }], onSubmit: (v) => post('clients', 'contact_update', { id: contact.CNTid1, Email1: v.Email1 }) });
+    if (!r) return false;
+  }
+  try {
+    if (app.can('cgo.oneperson') || (app.can('cto.users.manage') && app.can('cto.access.manage'))) { const r = await postTo('cto', 'users', 'client_login', { id: contact.CNTid1 }); await refresh(); showClientLogin(r, title); }
+    else { const r = await post('clients', 'portal_request', { id: contact.CNTid1 }); await refresh(); toast(r.message); }
+    return true;
+  } catch (e) { toast(e.message, 'err'); await refresh(); return false; }
+}
+
+/** POST, toast, then re-render (or run `after`). Errors become a red toast. */
+export async function act(mod, action, body = {}, msg = 'SAVED', after) {
+  try {
+    const r = await post(mod, action, body);
+    if (r && r.needsConfirm) return r;
+    toast(r?.message || msg);
+    if (after) await after(r); else rerender();
+    return r;
+  } catch (e) { toast(e.message, 'err'); return null; }
+}
+
+/** Asks for a reason first (Note1), then acts. */
+export async function withReason(title, mod, action, body = {}, { label = 'Reason (kept in the audit log)', confirmLabel = 'CONFIRM →', danger = false, msg, after, text, required = true } = {}) {
+  const note = await confirmModal({ title, body: text || '', reason: label, confirmLabel, danger, reasonRequired: required });
+  if (note === null) return null;
+  return act(mod, action, { ...body, Note1: note || undefined }, msg || 'SAVED', after);
+}
+
+/** Two-step POST for server warnings (duplicates): { needsConfirm, warnings } -> confirm -> repeat with Confirm = 1. */
+export async function withConfirm(mod, action, body, { title = 'CONFIRM', msg = 'SAVED', after } = {}) {
+  let r;
+  try { r = await post(mod, action, body); } catch (e) { toast(e.message, 'err'); return null; }
+  if (r && r.needsConfirm) {
+    const ok = await confirmModal({ title, body: h('div', { class: 'stack' }, (r.warnings || []).map((w) => h('div', { class: 'banner warn' }, '▲ ' + w))), confirmLabel: 'CONTINUE ANYWAY (RECORDED) →' });
+    if (!ok) return null;
+    try { r = await post(mod, action, { ...body, Confirm: 1 }); } catch (e) { toast(e.message, 'err'); return null; }
+  }
+  toast(r?.message || msg);
+  if (after) await after(r); else rerender();
+  return r;
+}
+
+export const money = (v) => fmt.money(v);
+export const banner = (text, kind = 'warn') => h('div', { class: 'banner ' + kind, role: 'note' }, text);
+export const yn = (v) => (Number(v) ? 'YES' : 'NO');
+export const idTag = (p, id) => h('span', { class: 'mono' }, `${p}-${id}`);
+export function flag(level, text) { return h('span', { class: 'chip ' + (level === 'R' ? 'r' : level === 'G' ? 'g' : 'a'), style: { marginRight: '4px' } }, (level === 'R' ? '■ ' : level === 'G' ? '● ' : '▲ ') + text); }
+export function pkgName(code) { const p = PACKAGES.find((x) => x[0] === code); return p ? `${code} ${p[1]}` : code || '—'; }
+/** Days idle as a RAG chip: 7+ days without an update is stale. */
+export function idle(days) { const d = Number(days || 0); return flag(d >= 14 ? 'R' : d >= 7 ? 'A' : 'G', d + 'D IDLE'); }
+/** ATTRIBUTION VALID / FAILED chip. */
+export function attChip(a) { return a ? flag(a.valid ? 'G' : 'R', a.label) : h('span', { class: 'chip grey' }, 'NO PARTNER'); }
+/** Builds a CSV download in the browser from server-made CSV text (no data leaves company systems). */
+export function saveCsv(name, csv) {
+  const a = h('a', { href: URL.createObjectURL(new Blob([csv], { type: 'text/csv' })), download: name });
+  document.body.append(a); a.click(); a.remove();
+}
+/** Minimal CSV parser (quotes, commas, CRLF) for the GHL import preview. */
+export function parseCsv(text) {
+  const rows = []; let row = []; let cell = ''; let q = false;
+  for (let i = 0; i < text.length; i++) {
+    const c = text[i];
+    if (q) { if (c === '"' && text[i + 1] === '"') { cell += '"'; i++; } else if (c === '"') q = false; else cell += c; continue; }
+    if (c === '"') q = true; else if (c === ',') { row.push(cell); cell = ''; } else if (c === '\n') { row.push(cell); rows.push(row); row = []; cell = ''; } else if (c !== '\r') cell += c;
+  }
+  if (cell !== '' || row.length) { row.push(cell); rows.push(row); }
+  return rows.filter((r) => r.some((x) => x.trim() !== ''));
+}

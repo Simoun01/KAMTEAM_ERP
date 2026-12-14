@@ -1,0 +1,16 @@
+node_modules/
+build/
+dist/
+coverage/
+.DS_Store
+*.log
+.env*
+!.env.example
+api/config.php
+public/api/config.php
+
+# private: password hashes and company data
+erp/sql/postgres/02_*
+erp/sql/migrations/2026-12-13_one_person_team.sql
+erp/*/sql/seed.sql
+*.lnk

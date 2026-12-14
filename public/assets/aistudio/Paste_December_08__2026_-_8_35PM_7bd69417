@@ -1,0 +1,408 @@
+# Build: KAM Team CEO Dashboard
+
+Build a single-page web app: a CEO dashboard for KAM Team that gives one concise report on each of five departments (CGO, COO, CFO, CHRO, CTO), plus an Executive Overview landing screen.
+
+**Tech stack (required, no substitutions):**
+- **HTML5:** one `index.html`
+- **CSS3:** plain CSS with CSS custom properties. No Tailwind, Bootstrap or preprocessors.
+- **JavaScript:** vanilla ES6 modules. No React, Vue, jQuery, TypeScript, npm or build step. Charts use **Chart.js** loaded from `cdnjs.cloudflare.com`.
+- **PHP 8.1+:** a small read-only JSON API that uses PDO with the `pdo_mysql` driver.
+- **SQL:** **MySQL 8.0+ or MariaDB 10.6+**, database `erp_num2020`, InnoDB tables, `utf8mb4` charset. Section 6 converts the schema below to MySQL.
+
+The app must run in the AI Studio preview, which cannot execute PHP. So `js/api.js` first calls the PHP API. If the call fails or returns non-JSON, it falls back to `data/mock.json` and shows a `SAMPLE DATA` chip in the top bar. On a real PHP server connected to the database, the chip disappears and the app shows live data. Section 6 has the full file list and the PHP and SQL rules.
+
+The job of this app is to show **outcomes, trends and exceptions**, not raw logs. Every metric shows three things:
+1. **Current vs. target**
+2. **Historical trend** (last 8 periods)
+3. **A Red / Amber / Green (RAG) status** from fixed thresholds
+
+---
+
+## 1. App structure
+
+### Top bar
+- Left: a logo slot that loads `/logo.svg` as an `<img>`. Do **not** recreate the logo in text or a font. Until the file exists, show an empty 120 × 32 px box with a 1 px Stone border.
+- Centre: a status label in mono: `● CEO DASHBOARD // LIVE` when the data comes from the PHP API, or `● CEO DASHBOARD // OFFLINE` plus a `SAMPLE DATA` chip when the app is using `data/mock.json`.
+- Right: a **period selector** (values from `Period1`, e.g. `2026-12`; default is the latest period) and the text `VS PREVIOUS PERIOD`.
+
+### Tabs (mono labels, numbered)
+`00 // OVERVIEW` · `01 // CGO` · `02 // COO` · `03 // CFO` · `04 // CHRO` · `05 // CTO`
+
+The active tab gets a 2 px Signal Orange underline. Inactive tabs are Graphite.
+
+### 00 // OVERVIEW (the landing screen)
+- Headline: `Five pillars. *One view.*` ("One view." in Instrument Serif Italic).
+- **Five pillar cards**, one per department. Each card shows its department code and focus line, its two headline metrics as big numbers with a RAG chip, and a G/A/R count for all of that pillar's metrics (e.g. `9 G · 3 A · 2 R`). Clicking a card opens that department tab.
+
+| Pillar | Headline metric 1 | Headline metric 2 |
+|---|---|---|
+| CGO | NetNewRev1 (vs target) | PipelineRatio1 |
+| COO | OTDPct1 | UtilizationPct1 |
+| CFO | RunwayMonths1 (with CashOnHand1 as caption) | GrossMarginPct1 |
+| CHRO | ActualHeadcount1 / PlannedHeadcount1 (% of plan) | RegretTurnoverPct1 |
+| CTO | AvailabilityPct1 | OpenCritVulns1 |
+
+- **Exceptions list** below the cards: every metric currently **Red**, from all five pillars, sorted by pillar. Each row shows the pillar code, metric name, current value, target and `VIEW DETAIL →`, which opens the drill-down panel. If nothing is Red, show `NO RED METRICS // PERIOD {Period1}`.
+
+### Department tabs (01–05): one layout for all five
+1. **Header:** mono label (e.g. `01 // CGO · CHIEF GROWTH OFFICER`), an H2 headline, and the focus line (below).
+2. **Executive commentary box:** two sentences from the department head on *why* the numbers moved and *what* they are doing about it, plus the owner's role and the date. Read it from `commentary_tb1` through `api/commentary.php` (or the `commentary` key in `data/mock.json`), keyed by pillar + period. If none exists, show `NO COMMENTARY // AWAITING {ROLE} UPDATE`.
+3. **Four report sections**, exactly as listed in section 3 below. Each section has:
+   - a mono section label (e.g. `01.1 // REVENUE & PIPELINE VELOCITY`)
+   - a row of KPI tiles (one per metric): the big current value, a mono caption with the metric name, target, change vs previous period (▲ / ▼ with a value), and a RAG chip
+   - one trend chart for the section's main metric (8 periods, target as a dashed reference line)
+   - a one-line caption in Graphite: **why the CEO cares** (text given below)
+4. **Data freshness:** show `LAST UPDATED {date}` from the pillar's `*date1` column. If the latest row is more than 35 days old, add an Amber `STALE` chip.
+
+### Drill-down panel
+Clicking any KPI tile opens a right-side panel with:
+- the metric name, the database column it comes from (e.g. `cgo_tb1.WinRatePct1`), and its threshold rule in plain words
+- a larger trend chart covering all periods
+- a table of every period: value, target, RAG status
+- the other metrics in the same report section, for context
+
+The schema has no region, product or team breakdowns, so **do not invent segment drill-downs**. Drill-down is by period only.
+
+---
+
+## 2. Data layer (mirror this SQL schema exactly)
+
+Database `ERP_num2020`. Each pillar table has one or more rows per `Period1` (text, e.g. `'2026-12'`), owned by a user (`Uid1`). Use the column names exactly as written, including the trailing `1`.
+
+```
+cgo_tb1:  CGOid1, Uid1, Period1, NetNewRev1, PipelineRatio1, WinRatePct1, AvgDealCycleDays1,
+          CAC1, LtvCacRatio1, CacPaybackMonths1, NRRPct1, GrossChurnPct1, ExpansionRev1,
+          TopSegment1, InboundPct1, OutboundPct1, CGOdate1
+
+coo_tb1:  COOid1, Uid1, Period1, OTDPct1, OrderCycleDays1, BacklogAgingDays1, UtilizationPct1,
+          OutputPerEmp1, CapacityVsDemand1, DefectRatePct1, TicketVolume1, FCRPct1, CSATScore1,
+          InventoryTurn1, LeadTimeVarDays1, VendorRiskAlerts1, COOdate1
+
+cfo_tb1:  CFOid1, Uid1, Period1, CashOnHand1, MonthlyNetBurn1, RunwayMonths1, FreeCashFlow1,
+          GrossMarginPct1, OpMarginPct1, EBITDA1, BudgetVarPct1, ARAgingTotal1, DSODays1,
+          APScheduleTotal1, ForecastBest1, ForecastBase1, ForecastWorst1, CFOdate1
+
+chro_tb1: CHROid1, Uid1, Period1, ActualHeadcount1, PlannedHeadcount1, TimeToFillDays1,
+          OfferAcceptPct1, RegretTurnoverPct1, Attrition90DayPct1, DeptTurnoverPct1,
+          RevPerEmployee1, PayrollToRevPct1, OvertimeAlertCnt1, ENPSScore1, SuccessionCovPct1,
+          CHROdate1
+
+cto_tb1:  CTOid1, Uid1, Period1, AvailabilityPct1, CriticalIncidents1, MTTRMinutes1,
+          SprintVelocity1, OnTimeFeaturePct1, TechDebtRatioPct1, OpenCritVulns1, AuditPassPct1,
+          ComplianceStats1, CloudSpend1, CloudBudgetVarPct1, CostPerUser1, AIComputeSpend1,
+          CTOdate1
+
+vw_ceo_dashboard1 (one row per Period1): Period1, NetNewRev1, PipelineRatio1, WinRatePct1,
+          LtvCacRatio1, NRRPct1, OTDPct1, UtilizationPct1, CSATScore1, VendorRiskAlerts1,
+          CashOnHand1, RunwayMonths1, GrossMarginPct1, EBITDA1, ForecastBase1,
+          ActualHeadcount1, PlannedHeadcount1, RegretTurnoverPct1, RevPerEmployee1, ENPSScore1,
+          AvailabilityPct1, CriticalIncidents1, OnTimeFeaturePct1, OpenCritVulns1, CloudSpend1
+```
+
+The column names below come from the original SQL Server design. Section 6 recreates the same tables in MySQL with the same column names, adds two small tables (targets and commentary), and rebuilds the view so it returns one clean row per period.
+
+**Sample data (`data/mock.json` and `sql/03_seed.sql` must contain the same numbers):** 8 monthly periods, `2026-05` to `2026-12`, one row per pillar per period. The numbers should be realistic for a ~50-person remote creative and growth agency billing US clients in USD. Include a deliberate mix of Green, Amber and Red across pillars and periods so every state is visible, plus at least one real trend (e.g. utilization creeping above 90% over three months). Add two-sentence commentary per pillar for the latest 3 periods.
+
+**Data rules:**
+- `js/api.js` is the **only** place the UI gets data. Functions: `getPeriods()`, `getOverview(period)`, `getPillar(pillar, period)`, `getHistory(pillar)`, `getCommentary(pillar, period)`, `getTargets(period)`.
+- If a period has several rows for one pillar (different `Uid1`), use the row with the latest `*date1`. The PHP queries do this, and `api.js` applies the same rule to the mock data.
+- The browser never connects to MySQL. Only PHP talks to the database.
+- `js/thresholds.js`: every RAG rule from section 3 in one editable object. Values written as `TARGET_*` come from `targets_tb1` for the selected period, with a fallback default in `thresholds.js`. The UI must never hard-code a threshold.
+
+---
+
+## 3. The five department reports
+
+RAG notation: **G** = green, **A** = amber, **R** = red. "Lower is better" means a smaller number is good. Any target written as `TARGET_*` is stored per period in `targets_tb1` (section 6). Seed a sensible value for it and put a fallback in `js/thresholds.js` with a `// SET YOUR TARGET` comment.
+
+### 01 // CGO · Chief Growth Officer
+**Focus:** Revenue momentum, customer acquisition efficiency, and market expansion.
+
+**01.1 // Revenue & Pipeline Velocity.** Why the CEO cares: predicts whether next quarter's revenue targets will actually hit.
+| Metric | Column | Rule |
+|---|---|---|
+| Net new revenue | NetNewRev1 | vs TARGET_NET_NEW_REV: G ≥ 100% · A 90–99% · R < 90% |
+| Pipeline coverage | PipelineRatio1 | target 3.0–4.0×: G ≥ 3.0 · A 2.5–2.99 · R < 2.5 |
+| Win rate | WinRatePct1 | G ≥ 25% · A 18–24.9% · R < 18% |
+| Avg deal cycle | AvgDealCycleDays1 | lower is better: G ≤ 30 d · A 31–45 · R > 45 |
+Trend chart: NetNewRev1 vs target.
+
+**01.2 // Unit Economics & Acquisition.** Why: shows whether growth is profitable or the company is buying unsustainable revenue.
+| CAC | CAC1 | lower is better, vs TARGET_CAC: G ≤ 100% · A 101–120% · R > 120% |
+| LTV : CAC | LtvCacRatio1 | G ≥ 3.0 · A 2.0–2.99 · R < 2.0 |
+| CAC payback | CacPaybackMonths1 | G ≤ 12 mo · A 13–18 · R > 18 |
+Trend chart: LtvCacRatio1.
+
+**01.3 // Retention & Expansion.** Why: reveals whether existing clients are staying and growing.
+| NRR | NRRPct1 | G ≥ 100% · A 90–99.9% · R < 90% |
+| Gross logo churn | GrossChurnPct1 | lower is better: G ≤ 2% · A 2.01–4% · R > 4% |
+| Expansion revenue | ExpansionRev1 | trend only, plus change vs previous period |
+Trend chart: NRRPct1.
+
+**01.4 // Channel & Segment Mix.** Why: flags over-reliance on one channel or an underperforming segment.
+| Top segment | TopSegment1 | text tile, no RAG |
+| Inbound / Outbound | InboundPct1, OutboundPct1 | show as a 100% stacked bar per period. A if either share > 70% (over-reliance), else G |
+Chart: inbound vs outbound stacked bar over 8 periods.
+
+### 02 // COO · Chief Operating Officer
+**Focus:** Execution speed, delivery quality, capacity, and delivery cost.
+
+**02.1 // SLA & Delivery Performance.** Why: signals bottlenecks before they turn into client churn.
+| On-time delivery | OTDPct1 | G ≥ 95% · A 85–94.9% · R < 85% |
+| Project cycle time | OrderCycleDays1 | lower is better, vs TARGET_CYCLE_DAYS: G ≤ 100% · A 101–120% · R > 120% |
+| Backlog aging | BacklogAgingDays1 | G ≤ 14 d · A 15–30 · R > 30 |
+Trend chart: OTDPct1.
+
+**02.2 // Capacity & Utilization.** Why: tells the CEO when to hire, or when to slow down sales.
+| Utilization | UtilizationPct1 | band: G 70–85% · A 60–69.9% or 85.1–90% · R < 60% or > 90% (burnout risk) |
+| Output per employee | OutputPerEmp1 | trend only |
+| Capacity vs demand | CapacityVsDemand1 (ratio) | G 1.00–1.20 · A 0.90–0.99 or 1.21–1.40 · R < 0.90 or > 1.40 |
+Trend chart: UtilizationPct1, with the 70–85% band shaded in Sand (draw the band with a small custom Chart.js plugin; no extra libraries).
+
+**02.3 // Quality & Client Friction.** Why: tracks client trust and the hidden drag of rework.
+| Defect / rework rate | DefectRatePct1 | G ≤ 2% · A 2.01–5% · R > 5% |
+| Ticket volume | TicketVolume1 | A if +20% or more vs previous period, else G |
+| First-contact resolution | FCRPct1 | G ≥ 70% · A 60–69.9% · R < 60% |
+| CSAT | CSATScore1 (0–100 scale) | G ≥ 90 · A 80–89.9 · R < 80 |
+Trend chart: CSATScore1.
+
+**02.4 // Vendor & Tool Health.** Why: highlights outside dependencies that could stop delivery.
+| Inventory turn | InventoryTurn1 | trend only |
+| Lead-time variance | LeadTimeVarDays1 | G ≤ 2 d · A 2.1–5 · R > 5 |
+| Vendor risk alerts | VendorRiskAlerts1 | G 0 · A 1–2 · R ≥ 3 |
+Trend chart: VendorRiskAlerts1 as bars.
+
+### 03 // CFO · Chief Financial Officer
+**Focus:** Liquidity, profitability, capital allocation, and forecast accuracy.
+
+**03.1 // Cash Position & Runway.** Why: the survival metric; it sets how much room the business has to move.
+| Cash on hand | CashOnHand1 | trend only |
+| Monthly net burn | MonthlyNetBurn1 | trend only. Show a negative value as "cash generating" |
+| Runway | RunwayMonths1 | G ≥ 12 mo · A 6–11.9 · R < 6 |
+| Free cash flow | FreeCashFlow1 | G ≥ 0 · A < 0 for one period · R < 0 for 2+ periods in a row |
+Trend chart: CashOnHand1.
+
+**03.2 // P&L Variance (Budget vs. Actual).** Why: pinpoints overspending or outperformance against plan.
+| Gross margin | GrossMarginPct1 | G ≥ 50% · A 40–49.9% · R < 40% |
+| Operating margin | OpMarginPct1 | G ≥ 15% · A 5–14.9% · R < 5% |
+| EBITDA | EBITDA1 | vs TARGET_EBITDA: G ≥ 100% · A 90–99% · R < 90% |
+| Budget variance | BudgetVarPct1 | absolute value: G ≤ 5% · A 5.1–10% · R > 10% |
+Trend chart: GrossMarginPct1 and OpMarginPct1 together.
+
+**03.3 // Working Capital & Collections.** Why: makes sure profit on paper turns into cash in the bank.
+| AR aging total | ARAgingTotal1 | trend only |
+| DSO | DSODays1 | G ≤ 45 d · A 46–60 · R > 60 |
+| AP schedule | APScheduleTotal1 | info only |
+Trend chart: DSODays1.
+
+**03.4 // Rolling 12-Month Forecast.** Why: early warning on cash shortfalls and obligations.
+| Best / Base / Worst | ForecastBest1, ForecastBase1, ForecastWorst1 | R if ForecastWorst1 < 0, else G |
+Chart: three lines over the periods. Base = Ink solid, Best = Graphite dashed, Worst = Rust dashed.
+
+### 04 // CHRO · Chief Human Resources Officer
+**Focus:** Talent density, retention risk, hiring speed, and team health.
+
+**04.1 // Headcount & Hiring Plan.** Why: shows whether hiring gaps are slowing growth or delivery.
+| Headcount vs plan | ActualHeadcount1 / PlannedHeadcount1 | G ≥ 95% · A 85–94.9% · R < 85% |
+| Time to fill | TimeToFillDays1 | G ≤ 30 d · A 31–45 · R > 45 |
+| Offer acceptance | OfferAcceptPct1 | G ≥ 85% · A 70–84.9% · R < 70% |
+Chart: actual vs planned headcount (two lines).
+
+**04.2 // Attrition & Flight Risk.** Why: flags management or pay problems before knowledge walks out the door.
+| Regrettable turnover | RegretTurnoverPct1 | G ≤ 5% · A 5.1–10% · R > 10% |
+| 90-day new-hire attrition | Attrition90DayPct1 | G ≤ 10% · A 10.1–20% · R > 20% |
+| Department turnover | DeptTurnoverPct1 | G ≤ 10% · A 10.1–15% · R > 15% |
+Trend chart: RegretTurnoverPct1.
+
+**04.3 // Workforce Cost & Productivity.** Why: measures how well the team scales.
+| Revenue per employee | RevPerEmployee1 | vs TARGET_REV_PER_EMP: G ≥ 100% · A 90–99% · R < 90% |
+| Payroll as % of revenue | PayrollToRevPct1 | G ≤ 50% · A 50.1–60% · R > 60% |
+| Overtime / burnout alerts | OvertimeAlertCnt1 | G 0–2 · A 3–5 · R > 5 |
+Trend chart: PayrollToRevPct1.
+
+**04.4 // Engagement & Leadership Bench.** Why: tracks morale through growth and change.
+| eNPS | ENPSScore1 | G ≥ 30 · A 0–29 · R < 0 |
+| Succession coverage | SuccessionCovPct1 | G ≥ 75% · A 50–74.9% · R < 50% |
+Trend chart: ENPSScore1.
+
+### 05 // CTO · Chief Technology Officer
+**Focus:** System reliability, delivery speed, security, and tech spend.
+
+**05.1 // Uptime & Incident Response.** Why: a direct measure of client trust and continuity.
+| Availability | AvailabilityPct1 | G ≥ 99.9% · A 99.5–99.89% · R < 99.5% |
+| Critical incidents | CriticalIncidents1 | G 0 · A 1–2 · R ≥ 3 |
+| MTTR | MTTRMinutes1 | G ≤ 60 min · A 61–240 · R > 240 |
+Trend chart: AvailabilityPct1.
+
+**05.2 // Delivery & Roadmap.** Why: shows whether the team is shipping value or stuck maintaining old work.
+| Sprint velocity | SprintVelocity1 | trend only |
+| On-time features | OnTimeFeaturePct1 | G ≥ 85% · A 70–84.9% · R < 70% |
+| Tech debt ratio | TechDebtRatioPct1 | G ≤ 25% · A 25.1–40% · R > 40% |
+Trend chart: OnTimeFeaturePct1.
+
+**05.3 // Cybersecurity & Compliance.** Why: protects against legal, financial and reputational damage.
+| Open critical vulnerabilities | OpenCritVulns1 | G 0 · A 1–2 · R ≥ 3 |
+| Audit / phishing pass rate | AuditPassPct1 | G ≥ 95% · A 85–94.9% · R < 85% |
+| Compliance status | ComplianceStats1 | G "Compliant" · A "In Progress" · R anything else |
+Trend chart: OpenCritVulns1 as bars.
+
+**05.4 // Infrastructure & Cloud Economics.** Why: stops cloud and AI bills from running away as usage grows.
+| Cloud spend | CloudSpend1 | trend only |
+| Cloud budget variance | CloudBudgetVarPct1 | absolute value: G ≤ 5% · A 5.1–10% · R > 10% |
+| Cost per user | CostPerUser1 | trend only (show 4 decimals) |
+| AI / compute spend | AIComputeSpend1 | A if +25% or more vs previous period, else G |
+Trend chart: CloudSpend1 and AIComputeSpend1 together.
+
+---
+
+## 4. Brand: KAM Team Brand Pack v1.0 (follow strictly)
+
+**Colours (60 / 30 / 10 rule):** 60% Paper/Sand, 30% Ink, 10% Signal Orange.
+| Name | Hex | Use |
+|---|---|---|
+| Paper | #F7F2E9 | page background |
+| Sand | #EFE8DB | cards, panels, shaded bands |
+| Ink | #1A1917 | text, chart lines, top bar |
+| Graphite | #625E57 | secondary text, captions |
+| Stone | #B8B3A9 | hairline borders, gridlines, muted series |
+| Signal Orange | #F2651F | active tab, Amber status, one key highlight. Signal only |
+| Rust | #B8420F | Red status, worst-case lines |
+
+- **Never use Signal Orange for text on a light background** (it fails contrast). Amber chips use an Orange fill with **Ink text**.
+- **RAG chips** must not rely on colour alone. Always include a shape and a mono word:
+  - Green: `● ON TRACK`. Text #3F6B4A on Paper (5.5:1 contrast). This muted green is the one status colour outside the brand palette; use it only for status.
+  - Amber: `▲ WATCH`. Ink text on an Orange fill.
+  - Red: `■ OFF TRACK`. Paper text on a Rust fill.
+- No gradients, no drop shadows, no glow effects, and no second accent colour.
+
+**Typography (Google Fonts):**
+- Headlines: **Space Grotesk 700**. H1 48–64 px, −3% tracking, line-height 1.05. H2 32–40 px, −2.5%. H3 18–22 px.
+- Body: Space Grotesk 400, 16–18 px, line-height 1.5.
+- Accent: **Instrument Serif Italic**, for 1–3 words of a headline only.
+- Labels, data captions, tabs and chips: **IBM Plex Mono** 400–500, 11–13 px, UPPERCASE, +12–14% letter-spacing.
+- Big KPI numbers: Space Grotesk 700, 40–56 px, with a mono caption underneath.
+- Fallbacks: Arial, sans-serif · Georgia, serif · "Courier New", monospace.
+
+**Graphic language:**
+- Coded labels everywhere: `01 // CGO`, `01.1 // REVENUE & PIPELINE VELOCITY`.
+- Lead with the big number; put context in a mono caption.
+- A subtle fine dot-grid on the page background, 1 px hairline rules in Stone, and 8 px rounded corners.
+- Charts: Ink lines (2 px), Stone gridlines, mono axis labels, the target as a dashed Graphite line. Highlight only the current period's point in Signal Orange.
+
+**Voice:** clear, confident, quietly technical. Short sentences, real numbers, one clear next step. No hype words (cutting-edge, revolutionary, game-changer). Buttons and links are uppercase mono, verb first, with an arrow: `VIEW DETAIL →`, `BACK TO OVERVIEW →`.
+
+**Footer:** `KAM TEAM // CEO DASHBOARD V1.0 · SOLVING BUSINESS PROBLEMS WITH THE POWER OF PEOPLE + AI.`
+
+---
+
+## 5. Behaviour and quality
+- Desktop first (1440 px), usable on tablet; on mobile, cards stack in one column.
+- Format money in compact USD (`$1.24M`, `$186K`), percentages to 1 decimal place, and days, minutes and counts as whole numbers. Put the currency in one constant so it can be changed.
+- Change vs previous period: ▲ / ▼ with the value. Colour it by whether the change is *good or bad* for that metric (green if good, Rust if bad), not by direction.
+- Empty states use the mono pattern: `NO DATA // PERIOD 2026-12 — AWAITING CFO SUBMISSION`.
+- Keyboard accessible: tabs, KPI tiles and the drill-down panel all work with the keyboard. Esc closes the panel. Focus rings are visible (2 px Ink).
+- Do not add metrics, departments or breakdowns that are not listed here. Do not add login or user management in this version.
+
+---
+
+## 6. File structure, PHP API and SQL
+
+### Files to generate
+```
+/index.html                 single page: top bar, tabs, sections, drill-down panel
+/css/style.css              all styles. Brand colours and fonts as CSS variables in :root
+/js/app.js                  entry point: state (period, active tab), routing between tabs
+/js/api.js                  fetch wrapper: PHP API first, falls back to data/mock.json
+/js/thresholds.js           RAG rules + fallback targets (one editable object)
+/js/rag.js                  getStatus(metricKey, value, history, targets) → 'G' | 'A' | 'R' | null
+/js/format.js               money, %, days, minutes, counts, change arrows
+/js/charts.js               Chart.js helpers: trend line, target line, band plugin, stacked bar
+/js/render/overview.js      00 // OVERVIEW
+/js/render/pillar.js        one renderer for all five department tabs, driven by a config
+/js/render/drilldown.js     right-side panel
+/js/config/pillars.js       the section 3 report layout (sections, metrics, columns, captions)
+/data/mock.json             sample data (same numbers as sql/03_seed.sql)
+/api/config.sample.php      DB settings template: host, database, user, password
+/api/db.php                 PDO connection (mysql, utf8mb4), error mode = exceptions
+/api/helpers.php            json_out(), json_error(), validate_period(), pillar_map()
+/api/periods.php            GET → list of Period1 values, newest first
+/api/overview.php           GET ?period=2026-12 → one row from vw_ceo_dashboard1
+/api/pillar.php             GET ?pillar=cgo&period=2026-12 → latest row for that pillar and period
+/api/history.php            GET ?pillar=cgo → latest row per period, oldest first
+/api/commentary.php         GET ?pillar=cgo&period=2026-12 → commentary row or null
+/api/targets.php            GET ?period=2026-12 → all targets for that period
+/sql/00_schema.sql          users_tb1 + the five pillar tables, converted to MySQL
+/sql/01_tables_add.sql      targets_tb1 + commentary_tb1
+/sql/02_view_fix.sql        replaces vw_ceo_dashboard1
+/sql/03_seed.sql            8 periods of sample data for all five pillars, targets, commentary
+/README.md                  setup steps (below)
+```
+
+### PHP rules
+- PHP 8.1+, PDO with the `pdo_mysql` driver: `new PDO("mysql:host=$host;dbname=erp_num2020;charset=utf8mb4", $user, $pass, [PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION, PDO::ATTR_DEFAULT_FETCH_MODE => PDO::FETCH_ASSOC, PDO::ATTR_EMULATE_PREPARES => false])`.
+- Return numbers as JSON numbers, not strings: cast DECIMAL and INT columns in PHP before `json_encode()`.
+- Credentials live only in `api/config.php`, copied from `config.sample.php`. Never commit or echo them, and add `api/config.php` to `.gitignore`.
+- **Prepared statements only.** Table names are never built from user input. Map the `pillar` parameter through a fixed whitelist in `pillar_map()`: `cgo → cgo_tb1 / CGOdate1`, `coo → coo_tb1 / COOdate1`, `cfo → cfo_tb1 / CFOdate1`, `chro → chro_tb1 / CHROdate1`, `cto → cto_tb1 / CTOdate1`. Anything else returns 400.
+- Validate `period` with the regex `^\d{4}-(0[1-9]|1[0-2]|Q[1-4])$`. If it fails, return 400.
+- Every endpoint is GET-only and read-only. It returns `Content-Type: application/json; charset=utf-8` in the shape `{ "ok": true, "data": ... }` or `{ "ok": false, "error": "message" }`. Never return a PHP error page or a stack trace to the browser; log those server-side with `error_log()`.
+- "Latest row per period" query pattern:
+```sql
+SELECT * FROM (
+  SELECT t.*, ROW_NUMBER() OVER (PARTITION BY t.Period1 ORDER BY t.CGOdate1 DESC) AS rn
+  FROM cgo_tb1 t
+) x WHERE x.rn = 1 ORDER BY x.Period1;
+```
+
+### SQL (MySQL, keep the existing column names exactly)
+
+**Conversion rules from the original SQL Server schema:**
+| SQL Server | MySQL |
+|---|---|
+| `INT IDENTITY(1,1)` | `INT NOT NULL AUTO_INCREMENT` |
+| `NVARCHAR(n)` | `VARCHAR(n)` (table charset `utf8mb4`) |
+| `DATETIME DEFAULT GETDATE()` | `DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP` |
+| `[dbo].[name]`, `GO`, `USE [ERP_num2020]` | plain `name`, `;`, `USE erp_num2020;` |
+| inline `FOREIGN KEY REFERENCES` | a separate `CONSTRAINT fk_... FOREIGN KEY (Uid1) REFERENCES users_tb1(Uid1)` line |
+
+`sql/00_schema.sql`:
+- `CREATE DATABASE IF NOT EXISTS erp_num2020 CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;`
+- A minimal `users_tb1` (the original file references it but does not define it): `Uid1 INT AUTO_INCREMENT PRIMARY KEY, Name1 VARCHAR(100) NOT NULL, Role1 VARCHAR(10) NOT NULL` ('CEO','CGO','COO','CFO','CHRO','CTO'), `Email1 VARCHAR(150) NULL, Udate1 DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP`. Use `CREATE TABLE IF NOT EXISTS` so an existing users table is left alone.
+- `cgo_tb1`, `coo_tb1`, `cfo_tb1`, `chro_tb1`, `cto_tb1` with **every column, type, default and comment** from section 2, converted with the rules above. Keep the defaults (e.g. `AvailabilityPct1 DECIMAL(6,3) NOT NULL DEFAULT 99.900`, `ComplianceStats1 VARCHAR(50) NOT NULL DEFAULT 'Compliant'`).
+- `ENGINE=InnoDB DEFAULT CHARSET=utf8mb4` on every table, and an index on `(Period1)` in each pillar table.
+
+`sql/01_tables_add.sql`:
+```sql
+CREATE TABLE IF NOT EXISTS targets_tb1 (
+    TGTid1      INT            NOT NULL AUTO_INCREMENT PRIMARY KEY,
+    Period1     VARCHAR(20)    NOT NULL,
+    Pillar1     VARCHAR(10)    NOT NULL,   -- 'cgo','coo','cfo','chro','cto'
+    MetricKey1  VARCHAR(50)    NOT NULL,   -- e.g. 'NetNewRev1'
+    Target1     DECIMAL(18,2)  NOT NULL,
+    TGTdate1    DATETIME       NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    UNIQUE KEY uq_targets_tb1 (Period1, Pillar1, MetricKey1)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+CREATE TABLE IF NOT EXISTS commentary_tb1 (
+    CMTid1      INT            NOT NULL AUTO_INCREMENT PRIMARY KEY,
+    Uid1        INT            NOT NULL,
+    Period1     VARCHAR(20)    NOT NULL,
+    Pillar1     VARCHAR(10)    NOT NULL,
+    Why1        VARCHAR(400)   NOT NULL,   -- why the numbers moved
+    Action1     VARCHAR(400)   NOT NULL,   -- what we are doing about it
+    CMTdate1    DATETIME       NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    KEY ix_commentary_period (Period1, Pillar1),
+    CONSTRAINT fk_commentary_user FOREIGN KEY (Uid1) REFERENCES users_tb1(Uid1)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+```
+
+`sql/02_view_fix.sql`: `CREATE OR REPLACE VIEW vw_ceo_dashboard1` with the **same columns** as the original view (section 2). Rules:
+- Reduce each pillar to its latest row per `Period1` with a derived subquery using `ROW_NUMBER() OVER (PARTITION BY Period1 ORDER BY <date column> DESC)` and keep `rn = 1`. Use derived subqueries, not `WITH` CTEs, so the view works on both MySQL 8 and MariaDB.
+- Build the list of periods from all five tables (`SELECT Period1 FROM cgo_tb1 UNION SELECT Period1 FROM coo_tb1 ...`) and `LEFT JOIN` each reduced pillar to it. A period then still shows even if the CFO has not submitted yet, and several submissions in one period can never multiply the numbers.
+
+`sql/03_seed.sql`: insert 6 users (one per role), then 8 periods of rows for all five pillars, targets and commentary, matching `data/mock.json` exactly.
+
+### README.md must explain
+1. Create the database and a MySQL user in your hosting panel (cPanel or hPanel). Then, in phpMyAdmin, import `sql/00_schema.sql`, `01_tables_add.sql`, `02_view_fix.sql` and (optionally) `03_seed.sql`, in that order.
+2. Copy `api/config.sample.php` to `api/config.php` and fill in the host, database name, user and password.
+3. The server needs PHP 8.1+ with `pdo_mysql` enabled (on by default on most hosts).
+4. Upload all files to the web root and open `index.html`. The top bar should say `LIVE`, not `OFFLINE`.

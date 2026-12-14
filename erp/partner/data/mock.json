@@ -1,0 +1,41 @@
+{
+  "_meta": { "note": "Invented sample partner for the offline preview. No real partner, client or employee data. Never paste real data here." },
+  "_preview": { "default": "PARTNER", "roles": { "PARTNER": { "Uid1": 900, "Uname1": "partner.sample", "Unamefull1": "Sample Partner", "Utype1": "PARTNER", "perms": ["partner.access"], "mfa": false } } },
+  "users_tb1": [],
+  "_samples": {
+    "overview.get": {
+      "partner": { "PTRid1": 1, "Code1": "KAM-PTR-901", "Name1": "Sample Partner", "Type1": "Growth Partner", "Status1": "Active", "Tier1": "Basic", "Activated1": "2026-10-01 09:00:00", "Expires1": "2026-12-16 09:00:00", "Kyc1": "None", "SponsorCode": null },
+      "term": { "tier": "Basic", "state": "active", "activated": "2026-10-01 09:00:00", "expires": "2026-12-16 09:00:00", "graceEnds": "2026-12-23 09:00:00", "graceDays": 7, "daysLeft": 5, "graceLeft": null,
+        "notice": { "kind": "expiring", "key": "expiring-20261216", "title": "Only 5 days left on your Basic account", "body": "Your Basic Growth Partner term ends on Dec 16, 2026. To keep it, find a client — when a client you referred pays their deposit you get +3 months — or upgrade to Standard for US$100.00 (+2 years)." },
+        "planFee": "100.00" },
+      "balance": { "pending": "0.00", "approved": "150.00", "requested": "0.00", "paid": "0.00", "lockedUniLevel": "0.00", "newQcSincePayout": 1, "available": "150.00" },
+      "referrals": { "total": 3, "won": 1 }, "qualified": 1,
+      "team": [{ "Code1": "KAM-PTR-902", "Name1": "Sample Co-Growth Partner", "Status1": "Active" }],
+      "ledger": [
+        { "Kind1": "Qualified Client", "Tier1": "Basic", "Status1": "Applied", "Before1": "2026-09-16 09:00:00", "After1": "2026-12-16 09:00:00", "Amount1": "0.00", "Note1": "Qualified Client: +3 months", "PTMdate1": "2026-09-10 10:00:00" },
+        { "Kind1": "Activation", "Tier1": "Basic", "Status1": "Applied", "Before1": null, "After1": "2026-09-16 09:00:00", "Amount1": "0.00", "Note1": "Basic term: 3 months from activation", "PTMdate1": "2026-06-16 09:00:00" }
+      ],
+      "rates": { "outright": "10", "unilevel": "5", "attributionDays": "90" }
+    },
+    "referrals.list": {
+      "submissions": [{ "TSKid1": 1, "Status1": "Open", "TSKdate1": "2026-12-08 11:00:00", "Done1": null, "Company1": "Sample Bakery Co." }],
+      "deals": [
+        { "DEALid1": 1, "Company1": "Sample Dental Clinic", "Stage1": "Closed Won", "Referred1": "2026-08-20", "Closed1": "2026-09-05", "windowLeft": null, "credited": true, "label": "CREDITED TO YOU" },
+        { "DEALid1": 2, "Company1": "Sample Realty", "Stage1": "Proposal", "Referred1": "2026-11-20", "Closed1": null, "windowLeft": 69, "credited": true, "label": "CREDITED TO YOU" }
+      ],
+      "days": 90, "canRefer": true
+    },
+    "earnings.get": {
+      "lines": [{ "COMid1": 1, "Type1": "Outright", "PayAs1": "Cash", "Status1": "Approved", "Amount1": "150.00", "PaidOn1": null, "POUid1": null, "COMdate1": "2026-09-10 10:00:00", "InvoiceNo": "INV-SAMPLE-1", "Company1": "Sample Dental Clinic" }],
+      "balance": { "pending": "0.00", "approved": "150.00", "requested": "0.00", "paid": "0.00", "lockedUniLevel": "0.00", "newQcSincePayout": 1, "available": "150.00" },
+      "window": { "open": true, "reason": null, "lastCutoff": "2026-12-09 23:59:00", "nextCutoff": "2026-12-16 23:59:00", "nextLabel": "Wed Dec 16 · 11:59 PM ET (Thu 12:59 PM Philippines)", "lastLabel": "", "openedAt": "2026-12-11 09:00:00", "min": "100.00" },
+      "blocker": "VERIFY YOUR ID BEFORE YOUR FIRST PAYOUT", "tier": "Basic", "kyc": "None", "payouts": [],
+      "methods": { "bank": ["PH", "US", "CA", "AU"], "usdt": ["TRC20", "ERC20", "BEP20"] }
+    },
+    "plan.get": {
+      "term": { "tier": "Basic", "state": "active", "activated": "2026-10-01 09:00:00", "expires": "2026-12-16 09:00:00", "graceEnds": "2026-12-23 09:00:00", "graceDays": 7, "daysLeft": 5, "graceLeft": null, "notice": null, "planFee": "100.00" },
+      "fee": "100.00", "preview": "2029-03-11 09:00:00", "methods": ["Bank", "PayPal", "USDT", "GCash", "QR", "Cash"], "payQr": [], "payments": [], "pending": false
+    },
+    "kyc.get": { "Kyc1": "None", "KycDate1": null, "note": null, "files": [] }
+  }
+}

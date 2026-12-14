@@ -1,0 +1,4 @@
+# The shared PHP library is included by the systems' APIs; it is never called directly.
+<FilesMatch "\.php$">
+  Require all denied
+</FilesMatch>

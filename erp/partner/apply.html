@@ -1,0 +1,31 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data:; connect-src 'self'; frame-ancestors 'none'; base-uri 'self'; form-action 'self'">
+  <title>KAM TEAM // Become a Growth Partner</title>
+  <link rel="stylesheet" href="../shared/ui/erp.css">
+  <style>
+    .apply { max-width: 560px; margin: 6vh auto; padding: 0 16px; }
+    .apply .brand { background: var(--ink); color: var(--paper); border-radius: 8px 8px 0 0; padding: 18px 20px; display: flex; align-items: center; gap: 14px; }
+    .apply .brand img { height: 30px; }
+    .apply .card { border-radius: 0 0 8px 8px; padding: 22px; }
+    .apply ol { margin: 0 0 14px; padding-left: 20px; }
+    .apply .check { display: flex; gap: 10px; align-items: flex-start; margin: 10px 0; font-size: 14px; }
+    .apply .check input { width: auto; margin-top: 3px; }
+    .apply .hp { position: absolute; left: -10000px; width: 1px; height: 1px; overflow: hidden; }
+    .apply .two { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+    @media (max-width: 520px) { .apply .two { grid-template-columns: 1fr; } }
+    .apply .err { color: var(--rust); font-family: var(--mono); font-size: 12px; min-height: 1em; margin: 8px 0; }
+  </style>
+</head>
+<body>
+  <main class="apply" id="main">
+    <div class="brand"><img src="../shared/logo.svg" alt="KAM TEAM"><span class="mono">● KAM TEAM // BECOME A GROWTH PARTNER</span></div>
+    <div class="card" id="step" aria-live="polite"></div>
+    <p class="mono small muted" style="margin-top:14px">YOUR ID IS STORED AS A RESTRICTED FILE, OUTSIDE THE WEBSITE // ONLY KAM IT CAN OPEN IT AND EVERY VIEW IS LOGGED // NEVER SEND CARD NUMBERS OR PASSWORDS</p>
+  </main>
+  <script type="module" src="js/apply.js"></script>
+</body>
+</html>

@@ -1,0 +1,6 @@
+{
+  "name": "KAM Team CEO Dashboard",
+  "description": "Modern executive KPI dashboard for KAM Team across CGO, COO, CFO, CHRO, and CTO pillars.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

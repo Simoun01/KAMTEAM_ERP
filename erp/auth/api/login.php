@@ -1,0 +1,103 @@
+<?php
+// POST login (username + password) -> next step: mfa | mfa_setup | change | done.
+// Brute force: 5 failures -> Ulock1 = NOW() + 15 min; max 20 failures per IP per 15 minutes.
+declare(strict_types=1);
+const APP_SYSTEM = 'auth';
+require_once __DIR__ . '/../../shared/auth.php';
+
+const DUMMY_HASH = '$2y$10$usesomesillystringfore7hnbRJHxXVLeakoG8K30oukPsA.ztMG';
+
+/**
+ * LOCAL DEVELOPMENT ONLY: 'dev_skip_mfa' => true in the (never uploaded) config.php skips MFA,
+ * and only for requests from this machine (127.0.0.1 / ::1). Production never sets it.
+ */
+function dev_skip_mfa(): bool
+{
+    return erp_config('dev_skip_mfa', false) === true && in_array($_SERVER['REMOTE_ADDR'] ?? '', ['127.0.0.1', '::1'], true);
+}
+
+function next_stage(array $u): string
+{
+    if (dev_skip_mfa()) {
+        return (int) $u['Umust1'] === 1 ? 'change' : 'done';
+    }
+    if ($u['Umfa1'] === null) {
+        if (in_array($u['Utype1'], ['CLIENT', 'PARTNER'], true) && setting('auth.client_mfa', '0') !== '1') {
+            return (int) $u['Umust1'] === 1 ? 'change' : 'done';
+        }
+        return 'mfa_setup';
+    }
+    return 'mfa';
+}
+
+try {
+    $a = action(['csrf'], ['login']);
+    if ($a === 'csrf') {
+        json_out(['csrf' => csrf_token()]);
+    }
+
+    $in = input();
+    $name = trim((string) ($in['username'] ?? ''));
+    $pass = (string) ($in['password'] ?? '');
+    if ($name === '' || $pass === '' || strlen($name) > 50 || strlen($pass) > 256) {
+        json_error('ENTER YOUR USERNAME AND PASSWORD', 422);
+    }
+
+    $ipFails = (int) db_val("SELECT COUNT(*) FROM audit_tb1 WHERE Ip1 = ? AND Action1 = 'LOGIN_FAIL' AND AUDdate1 > DATE_SUB(NOW(), INTERVAL 15 MINUTE)", [client_ip()]);
+    if ($ipFails >= 20) {
+        json_error('TOO MANY ATTEMPTS FROM THIS NETWORK // WAIT 15 MINUTES', 429);
+    }
+
+    $u = db_one('SELECT * FROM users_tb1 WHERE Uname1 = ?', [$name]);
+    if (!$u) {
+        password_verify($pass, DUMMY_HASH); // equal timing
+        audit('LOGIN_FAIL', null, null, ['username' => mb_substr($name, 0, 50)], null);
+        json_error('USERNAME OR PASSWORD IS INCORRECT', 401);
+    }
+    $uid = (int) $u['Uid1'];
+    if ($u['Ulock1'] !== null && strtotime($u['Ulock1']) > time()) {
+        audit('LOGIN_FAIL', "users_tb1:$uid", null, ['reason' => 'locked'], $uid);
+        json_error('ACCOUNT LOCKED UNTIL ' . date('H:i', strtotime($u['Ulock1'])) . ' // OR ASK IT TO UNLOCK', 423);
+    }
+    if (!password_verify($pass, $u['Upass1'])) {
+        $fails = (int) $u['Ufails1'] + 1;
+        if ($fails >= 5) {
+            db_exec('UPDATE users_tb1 SET Ufails1 = 0, Ulock1 = DATE_ADD(NOW(), INTERVAL 15 MINUTE) WHERE Uid1 = ?', [$uid]);
+            audit('LOCK', "users_tb1:$uid", null, ['minutes' => 15], $uid);
+        } else {
+            db_exec('UPDATE users_tb1 SET Ufails1 = ? WHERE Uid1 = ?', [$fails, $uid]);
+        }
+        audit('LOGIN_FAIL', "users_tb1:$uid", null, ['fails' => $fails], $uid);
+        json_error('USERNAME OR PASSWORD IS INCORRECT', 401);
+    }
+    if ($u['Ustats1'] !== 'Active') {
+        audit('LOGIN_FAIL', "users_tb1:$uid", null, ['reason' => 'status ' . $u['Ustats1']], $uid);
+        if ($u['Utype1'] === 'PARTNER') {  // online Growth Partner application (shown only after a correct password)
+            if ($u['Ustats1'] === 'Pending') {
+                json_error('YOUR GROWTH PARTNER APPLICATION IS BEING CHECKED // YOU CAN SIGN IN ONCE KAM APPROVES IT (USUALLY WITHIN 2 BUSINESS DAYS)', 403);
+            }
+            $why = db_val("SELECT Body1 FROM notes_tb1 WHERE Ref1 = ? AND Body1 LIKE 'APPLICATION NOT APPROVED:%' ORDER BY NOTid1 DESC LIMIT 1", ["users_tb1:$uid"]);
+            if ($why) {
+                json_error(mb_strtoupper((string) $why) . ' // YOU MAY APPLY AGAIN WITH A NEW USERNAME', 403);
+            }
+        }
+        json_error('THIS ACCOUNT IS NOT ACTIVE // CONTACT IT', 403);
+    }
+
+    $algo = defined('PASSWORD_ARGON2ID') ? PASSWORD_ARGON2ID : PASSWORD_BCRYPT;
+    if (password_needs_rehash($u['Upass1'], $algo)) {
+        db_exec('UPDATE users_tb1 SET Upass1 = ? WHERE Uid1 = ?', [password_hash($pass, $algo), $uid]);
+    }
+    db_exec('UPDATE users_tb1 SET Ufails1 = 0 WHERE Uid1 = ?', [$uid]);
+
+    $stage = next_stage($u);
+    if ($stage === 'done') {
+        finalize_login($uid);
+        json_out(['next' => 'done', 'csrf' => $_SESSION['csrf'], 'role' => $u['Utype1']]);
+    }
+    session_regenerate_id(true);
+    $_SESSION = ['pending_uid' => $uid, 'pending_t' => time(), 'stage' => $stage, 'csrf' => bin2hex(random_bytes(32))];
+    json_out(['next' => $stage, 'csrf' => $_SESSION['csrf']]);
+} catch (Throwable $e) {
+    fail_server($e);
+}

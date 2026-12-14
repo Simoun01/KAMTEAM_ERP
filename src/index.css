@@ -1,0 +1,46 @@
+@import "tailwindcss";
+
+:root {
+  --kam-paper: #F7F2E9;
+  --kam-sand: #EFE8DB;
+  --kam-ink: #1A1917;
+  --kam-graphite: #625E57;
+  --kam-stone: #B8B3A9;
+  --kam-orange: #F2651F;
+  --kam-rust: #B8420F;
+  --kam-green: #3F6B4A;
+}
+
+@theme {
+  --font-sans: "Space Grotesk", Arial, sans-serif;
+  --font-serif: "Instrument Serif", Georgia, serif;
+  --font-mono: "IBM Plex Mono", "Courier New", monospace;
+}
+
+@layer base {
+  html {
+    font-family: var(--font-sans);
+    background-color: var(--kam-paper);
+    color: var(--kam-ink);
+    scroll-behavior: smooth;
+  }
+
+  .tabular-nums {
+    font-variant-numeric: tabular-nums;
+  }
+}
+
+.kam-dot-grid {
+  background-color: var(--kam-paper);
+  background-image: radial-gradient(rgba(184, 179, 169, 0.45) 1px, transparent 1px);
+  background-size: 20px 20px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
