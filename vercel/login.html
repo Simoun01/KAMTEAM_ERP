@@ -1,0 +1,33 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex">
+  <title>KAM ERP // Sign in</title>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=Space+Grotesk:wght@400;500;600&display=swap">
+  <style>
+    body { margin: 0; background: #F7F2E9; color: #1A1917; font: 16px 'Space Grotesk', system-ui, sans-serif; }
+    main { max-width: 440px; margin: 8vh auto; padding: 0 16px; }
+    .brand { background: #1A1917; color: #F7F2E9; border-radius: 8px 8px 0 0; padding: 18px 20px; display: flex; align-items: center; gap: 14px; font: 500 12px 'IBM Plex Mono', monospace; letter-spacing: .12em; }
+    .brand img { height: 30px; }
+    .card { background: #fff; border: 1px solid #B8B3A9; border-radius: 0 0 8px 8px; padding: 22px; }
+    h1 { font-size: 22px; margin: 0 0 14px; }
+    label { display: block; margin: 12px 0 4px; font: 500 12px 'IBM Plex Mono', monospace; letter-spacing: .08em; }
+    input { box-sizing: border-box; width: 100%; padding: 11px; font: inherit; border: 1px solid #B8B3A9; border-radius: 6px; background: #fff; }
+    button { margin-top: 18px; width: 100%; padding: 12px; border: 0; border-radius: 6px; background: #F2651F; color: #1A1917; font: 600 13px 'IBM Plex Mono', monospace; letter-spacing: .1em; cursor: pointer; }
+    button.plain { background: transparent; border: 1px solid #1A1917; }
+    button:disabled { opacity: .5; cursor: wait; }
+    :focus-visible { outline: 3px solid #1A1917; outline-offset: 2px; }
+    .err { margin-top: 14px; color: #A32B12; font: 500 13px 'IBM Plex Mono', monospace; overflow-wrap: anywhere; }
+    .err:empty { display: none; }
+  </style>
+</head>
+<body>
+  <main>
+    <div class="brand"><img src="/logo.svg" alt="KAM TEAM"><span>CEO DASHBOARD // SIGN IN</span></div>
+    <div class="card" id="step"></div>
+  </main>
+  <script type="module" src="/auth/login.js"></script>
+</body>
+</html>
