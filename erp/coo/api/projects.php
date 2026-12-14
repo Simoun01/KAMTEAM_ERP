@@ -34,8 +34,8 @@ const TASK_FIELDS = [
 
 function check_producer(int $uid): void
 {
-    $r = db_one("SELECT u.Utype1, e.Division1 FROM users_tb1 u LEFT JOIN chro_employees_tb1 e ON e.AccountUid1 = u.Uid1 WHERE u.Uid1 = ? AND u.Ustats1 = 'Active'", [$uid]);
-    if (!$r || in_array($r['Utype1'], ['CLIENT', 'PARTNER', 'CEO'], true)) {
+    $r = db_one("SELECT u.Utype1, u.Upermission1, e.Division1 FROM users_tb1 u LEFT JOIN chro_employees_tb1 e ON e.AccountUid1 = u.Uid1 WHERE u.Uid1 = ? AND u.Ustats1 = 'Active'", [$uid]);
+    if (!$r || in_array($r['Utype1'], ['CLIENT', 'PARTNER'], true) || ($r['Utype1'] === 'CEO' && !str_contains((string) $r['Upermission1'], '"' . ONE_PERSON_KEY . '"'))) {
         json_error('PRODUCERUID1 MUST BE AN ACTIVE STAFF MEMBER', 422);
     }
 }

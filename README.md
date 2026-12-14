@@ -65,7 +65,7 @@ The same pages and the same PHP files run online. Only the database is different
 | `api/index.php`, `api/php.ini` | Passes each `/erp/<system>/api/<name>.php` request to the original file (PHP 8.5, `vercel-php`) |
 | `erp/shared/pg.php` | Rewrites the ERP's SQL for PostgreSQL while it runs |
 | `erp/shared/pg_session.php` | Keeps sign-ins in `sessions_tb1` (encrypted) |
-| `erp/sql/postgres/` | Supabase scripts, in this order: `01_schema.sql`, `02_data_part1` to `part6` (private, not on GitHub), `03_online_support.sql`, `04_custom_package.sql` |
+| `erp/sql/postgres/` | Supabase scripts, in this order: `01_schema.sql`, `02_data_part1` to `part6` (private, not on GitHub), `03_online_support.sql`, `04_custom_package.sql`, `05_ceo_manalese.sql` |
 
 **Vercel → Settings → Environment Variables**
 

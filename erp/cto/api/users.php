@@ -65,6 +65,14 @@ function sod_exception(int $uid): bool
     return (bool) db_val("SELECT 1 FROM cto_security_tb1 WHERE Kind1 = 'Exception' AND Status1 = 'Approved' AND Ref1 = ? AND (Due1 IS NULL OR Due1 >= CURDATE())", ["users_tb1:$uid"]);
 }
 
+/** The company has one CEO: no second account may hold the role unless the current one is moved or disabled first. */
+function only_one_ceo(string $role, int $exceptUid = 0): void
+{
+    if ($role === 'CEO' && ($n = db_val("SELECT Unamefull1 FROM users_tb1 WHERE Utype1 = 'CEO' AND Ustats1 <> 'Disabled' AND Uid1 <> ? ORDER BY Uid1 LIMIT 1", [$exceptUid]))) {
+        json_error('THERE IS ONLY ONE CEO: ' . mb_strtoupper((string) $n) . ' // CHANGE THEIR ROLE OR DISABLE THAT ACCOUNT FIRST', 409);
+    }
+}
+
 /** Keys the CTO cannot take off their own account, or nobody could undo it. */
 const OWN_ACCESS_KEEP = ['cto.users.view', 'cto.users.manage'];
 
@@ -226,6 +234,7 @@ try {
             if (db_val('SELECT 1 FROM users_tb1 WHERE Uname1 = ?', [$v['Uname1']])) {
                 json_error('USERNAME ALREADY EXISTS', 409);
             }
+            only_one_ceo($v['Utype1']);
             $pw = temp_password();
             $row = ['Uname1' => $v['Uname1'], 'Upass1' => hash_pw($pw), 'Unamefull1' => $v['Unamefull1'], 'Utype1' => $v['Utype1'], 'Ustats1' => in_array($v['Utype1'], ['CLIENT', 'PARTNER'], true) ? 'Active' : 'Pending',
                 'Uemail1' => $v['Uemail1'] ?? null, 'Ulocation1' => $v['Ulocation1'] ?? null, 'Upermission1' => json_encode(perms_for($v['Utype1'], $v['Title1'] ?? null)), 'Umust1' => 1, 'Usess1' => 0];
@@ -283,6 +292,7 @@ try {
             $u = load_user(req_id());
             not_self((int) $u['Uid1']);
             $v = validate($in, ['Utype1' => ['enum', ALL_ROLES, true], 'Note1' => ['text', 500, true]]);
+            only_one_ceo($v['Utype1'], (int) $u['Uid1']);
             $perms = base_keys($v['Utype1'], $u['Title1'] ?? null, array_column(extra_positions((int) $u['Uid1']), 'title')); // keeps approved additional positions
             if (sod_conflicts($perms) && !sod_exception((int) $u['Uid1'])) {
                 json_error('SEPARATION OF DUTIES CONFLICT // NEEDS AN APPROVED POLICY EXCEPTION', 409);
@@ -349,6 +359,9 @@ try {
             }
             if ($to === 'Active' && !in_array($u['Utype1'], ['CLIENT', 'PARTNER'], true) && !has_it_ack($u)) {
                 json_error('NO SIGNED IT ACKNOWLEDGMENT (KT-IT-001 TO 004) ON FILE', 409);
+            }
+            if ($to === 'Active') {
+                only_one_ceo((string) $u['Utype1'], (int) $u['Uid1']);
             }
             $upd = ['Ustats1' => $to, 'Usess1' => (int) $u['Usess1'] + 1];
             db_update('users_tb1', 'Uid1', (int) $u['Uid1'], $upd);

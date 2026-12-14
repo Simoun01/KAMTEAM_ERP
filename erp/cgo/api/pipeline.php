@@ -121,7 +121,7 @@ function check_owner(?int $uid): int
     if (!$uid || !cgo_sees_all()) {
         return me_id();
     }
-    if (!db_val("SELECT 1 FROM users_tb1 WHERE Uid1 = ? AND Utype1 IN ('SALES','CGO') AND Ustats1 = 'Active'", [$uid])) {
+    if (!db_val("SELECT 1 FROM users_tb1 WHERE Uid1 = ? AND (Utype1 IN ('SALES','CGO') OR (Utype1 = 'CEO' AND Upermission1 LIKE '%\"cgo.oneperson\"%')) AND Ustats1 = 'Active'", [$uid])) {
         json_error('OWNER MUST BE AN ACTIVE SALES USER', 422);
     }
     return $uid;

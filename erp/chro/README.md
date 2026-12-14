@@ -185,7 +185,7 @@ Sign in with the seed users. In this list, "CHRO" means `e.lim5`; the other user
 | `r.samonte18` | Employee Relations Officer |
 | `m.samonte58` | Software Development Manager |
 | `p.soriano61` | Backend Developer |
-| `a.delacruz1` | CEO |
+| `k.manalese` | CEO (the only one; `a.delacruz1` is disabled) |
 
 - [ ] **Clock in / out:** `p.soriano61` → MY HR → CLOCK IN →.
   - After the shift start plus grace, the status is Late with the minutes.

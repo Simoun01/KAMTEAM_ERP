@@ -33,7 +33,7 @@ function contact_rules(): array
 
 function check_acct(?int $uid): void
 {
-    if ($uid && !db_val("SELECT 1 FROM users_tb1 WHERE Uid1 = ? AND Utype1 IN ('ACCTMGR','CGO') AND Ustats1 = 'Active'", [$uid])) {
+    if ($uid && !db_val("SELECT 1 FROM users_tb1 WHERE Uid1 = ? AND (Utype1 IN ('ACCTMGR','CGO') OR (Utype1 = 'CEO' AND Upermission1 LIKE '%\"cgo.oneperson\"%')) AND Ustats1 = 'Active'", [$uid])) {
         json_error('ACCOUNT MANAGER MUST BE AN ACTIVE ACCTMGR USER', 422);
     }
 }
@@ -59,7 +59,7 @@ try {
                 'industries' => INDUSTRIES, 'sizes' => SIZES, 'statuses' => CLIENT_STATUSES, 'channels' => CHANNELS, 'sources' => SOURCES, 'stages' => STAGES,
                 'dealTypes' => DEAL_TYPES, 'lostReasons' => LOST_REASONS,
                 'acctMgrs' => db_all("SELECT Uid1, Unamefull1 FROM users_tb1 WHERE Utype1 = 'ACCTMGR' AND Ustats1 = 'Active' ORDER BY Unamefull1"),
-                'owners' => db_all("SELECT Uid1, Unamefull1 FROM users_tb1 WHERE Utype1 IN ('SALES','CGO') AND Ustats1 = 'Active' ORDER BY Unamefull1"),
+                'owners' => db_all("SELECT Uid1, Unamefull1 FROM users_tb1 WHERE (Utype1 IN ('SALES','CGO') OR (Utype1 = 'CEO' AND Upermission1 LIKE '%\"cgo.oneperson\"%')) AND Ustats1 = 'Active' ORDER BY Unamefull1"),
                 'services' => db_all('SELECT SRVid1, Code1, Name1, Setup1, Monthly1, Division1, Active1 FROM cgo_services_tb1 ORDER BY Code1'),
                 'partners' => db_all("SELECT PTRid1, Code1, Name1, Type1, Status1 FROM cgo_partners_tb1 WHERE Status1 IN ('Verified','Active') AND Code1 <> '" . PTR_MAIN_CODE . "' ORDER BY Code1"),
                 'probabilities' => array_combine(STAGES, array_map('stage_prob', STAGES)),

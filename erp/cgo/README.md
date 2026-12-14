@@ -192,7 +192,7 @@ Sign in with the seed users. In this list, "CGO" means `b.bautista2`; the other 
 | `y.villanueva25` | ACCTMGR |
 | `d.valdez4` | CFO |
 | `c.rivera3` / `f.dizon6` | COO / CTO (scope review) |
-| `a.delacruz1` | CEO |
+| `k.manalese` | CEO (the only one; `a.delacruz1` is disabled) |
 
 - [ ] **Scope:**
   - `u.soriano21` sees only their own deals;

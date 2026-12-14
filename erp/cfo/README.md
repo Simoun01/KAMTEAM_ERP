@@ -238,7 +238,7 @@ Sign in with the seed users. In this list, "CFO" means `d.valdez4`; the other us
 | `l.macaraeg12` | FIN · Commission Officer |
 | `m.mendoza13` | FIN · Payroll Officer |
 | `y.villanueva25` | ACCTMGR |
-| `a.delacruz1` | CEO |
+| `k.manalese` | CEO (the only one; `a.delacruz1` is disabled) |
 
 - [ ] **Scope:**
   - `y.villanueva25` sees only invoices and collections for their own clients; another client's invoice by id returns 404;
