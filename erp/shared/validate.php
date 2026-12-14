@@ -2,6 +2,8 @@
 // KAM ERP shared library - field validation against the schema + free-text guards.
 declare(strict_types=1);
 
+/** The evidence naming standard, ClientID_TaskID_EvidenceType_YYYY-MM-DD_v01: long and mixed, but not a key. The type is letters only. */
+const EVIDENCE_NAME = '/^[A-Z]{1,5}(?:-?\d{1,6}){1,2}_T-?\d{1,7}_[A-Za-z\-]{2,40}_20\d{2}-\d{2}-\d{2}_v\d{1,3}$/';
 const VAULT_HINT = 'LOOKS LIKE A PASSWORD OR KEY // CREDENTIALS GO ONLY IN THE ERP VAULT (CTO SYSTEM)';
 const CARD_HINT = 'LOOKS LIKE A CARD NUMBER // CARD NUMBERS ARE NEVER STORED (METHOD + LAST 4 DIGITS AT MOST)';
 const RELIGION_HINT = 'DO NOT RECORD RELIGIOUS PARTICIPATION // POLICY 8, 19, 54';
@@ -34,6 +36,9 @@ function secret_scan(?string $text): ?string
     // Long random tokens: 24+ chars mixing upper, lower and digits with no spaces.
     if (preg_match_all('/[A-Za-z0-9+\/_\-]{24,}/', $t, $m)) {
         foreach ($m[0] as $tok) {
+            if (preg_match(EVIDENCE_NAME, $tok)) {
+                continue;
+            }
             if (preg_match('/[A-Z]/', $tok) && preg_match('/[a-z]/', $tok) && preg_match('/\d/', $tok)) {
                 return VAULT_HINT;
             }

@@ -121,9 +121,10 @@ function defectActions(f, d) {
 }
 
 async function assign(d) {
-  const opts = (await userOptions(Number(d.Technical1) ? 'QAENG' : undefined)).filter((o) => Number(o.value) !== d.ProducerUid1);
-  const qaOpts = (Number(d.Technical1) ? opts : [...(await userOptions('QA')), ...(await userOptions('QAENG'))]).filter((o) => Number(o.value) !== d.ProducerUid1);
-  const r = await formModal({ title: `ASSIGN REVIEWER // T-${d.DLVid1}`, intro: 'Never the producer, never someone who logged hours on the task (unless a QA_EXCEPTION is approved).' + (Number(d.Technical1) ? ' Technical work goes to a Software QA Engineer.' : ''),
+  // Everyone who may review (QA, Software QA and All Access people), by permission and not by job role; never the producer.
+  const qaOpts = (await users('', Number(d.Technical1) ? 'coo.qa.test' : 'coo.qa.review')).filter((u) => Number(u.Uid1) !== Number(d.ProducerUid1))
+    .map((u) => ({ value: u.Uid1, label: `${u.Unamefull1} · ${u.Title1 || (['QA', 'QAENG'].includes(u.Utype1) ? u.Utype1 : 'All Access')}` }));
+  const r = await formModal({ title: `ASSIGN REVIEWER // T-${d.DLVid1}`, intro: 'Never the producer, never someone who logged hours on the task (unless a QA_EXCEPTION is approved).' + (Number(d.Technical1) ? ' Technical work goes to someone who may run the Software QA tests.' : ''),
     fields: [{ name: 'ReviewerUid1', label: 'Reviewer', type: 'select', required: true, options: qaOpts }], onSubmit: (v) => post('qa', 'assign', { id: d.DLVid1, ...v }) });
   if (r) { toast(r.message); rerender(); }
 }

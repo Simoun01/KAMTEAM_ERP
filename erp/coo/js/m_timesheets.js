@@ -19,7 +19,7 @@ async function week(el) {
   const load = async () => {
     const w = await get('timesheets', 'week', { week: wk });
     const days = [0, 1, 2, 3, 4, 5, 6].map((i) => addDays(w.week, i));
-    const today = new Date().toISOString().slice(0, 10);
+    const today = new Date().toLocaleDateString('en-CA', { timeZone: 'Asia/Manila' }); // the server's day; UTC would lock today until 8 AM
     const keyOf = (r) => `${r.PRJid1}:${r.DLVid1 || ''}`;
     const lines = new Map();
     for (const r of w.rows) { const k = keyOf(r); if (!lines.has(k)) lines.set(k, { PRJid1: r.PRJid1, DLVid1: r.DLVid1, label: `${r.Project}${r.Task ? ' · ' + r.Task : ''}`, cells: {} }); lines.get(k).cells[r.Work1] = r; }
