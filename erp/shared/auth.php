@@ -115,6 +115,7 @@ function current_user(): ?array
         return null;
     }
     $perms = json_decode((string) ($row['Upermission1'] ?? '[]'), true);
+    $perms = effective_perms((int) $row['Uid1'], (string) $row['Utype1'], $row['Title1'], is_array($perms) ? array_values($perms) : []);
     $user = [
         'Uid1'       => (int) $row['Uid1'],
         'Uname1'     => $row['Uname1'],
@@ -124,8 +125,9 @@ function current_user(): ?array
         'title'      => $row['Title1'],
         'division'   => $row['Division1'],
         'EMPid1'     => $row['EMPid1'] !== null ? (int) $row['EMPid1'] : null,
-        'perms'      => effective_perms((int) $row['Uid1'], (string) $row['Utype1'], $row['Title1'], is_array($perms) ? array_values($perms) : []),
-        'titles'     => user_titles((int) $row['Uid1'], $row['Title1']),
+        'perms'      => $perms,
+        'titles'     => array_values(array_unique(array_merge(user_titles((int) $row['Uid1'], $row['Title1']), whole_titles($perms)))),
+        'roles'      => array_values(array_unique([$row['Utype1'], ...whole_roles($perms)])), // own role + whole departments
         'mfa'        => (bool) $row['HasMfa1'],
     ];
     return $user;
@@ -184,7 +186,7 @@ function me_id(): int
 function is_role(string ...$roles): bool
 {
     $u = current_user();
-    return $u !== null && in_array($u['Utype1'], $roles, true);
+    return $u !== null && (bool) array_intersect($u['roles'], $roles);
 }
 
 /** Completes a login: new session id, session version, audit. */

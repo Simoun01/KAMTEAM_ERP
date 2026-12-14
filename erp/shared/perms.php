@@ -30,6 +30,7 @@ const PERM_CATALOG = [
     'cgo.contracts.manage'        => ['Manage contracts', ['CGO', 'SALES']],
     'cgo.contracts.sign'          => ['Mark contracts signed', ['CGO']],
     'cgo.oneperson'               => ['One-person mode: run client onboarding alone, approving your own scope, contract and client invoices', []],
+    'cgo.whole'                   => ['Whole CGO department: acts as the CGO', []],
     'cgo.partners.view'           => ['View partners', ['CGO', 'CEO', 'CFO']],
     'cgo.partners.manage'         => ['Manage partners', ['CGO']],
     'cgo.partners.verify'         => ['Verify partners', ['CGO']],
@@ -38,6 +39,7 @@ const PERM_CATALOG = [
     'cgo.kpi.publish'             => ['Publish CGO KPIs', ['CGO']],
     'cgo.kpi.targets'             => ['Edit CGO targets', ['CEO']],
     // ---------------- COO (B7) ----------------
+    'coo.whole'                   => ['Whole COO department: acts as the COO', []],
     'coo.projects.view'           => ['View projects and tasks', ['COO', 'PM', 'DIVMGR', 'STAFF', 'QA', 'QAENG', 'ACCTMGR', 'CEO', 'CTO']],
     'coo.projects.manage'         => ['Manage projects and tasks', ['COO', 'PM']],
     'coo.projects.activate'       => ['Activate projects', ['COO']],
@@ -90,6 +92,7 @@ const PERM_CATALOG = [
     'cfo.expenses.manage'         => ['Manage expenses', ['FIN']],
     'cfo.bank.manage'             => ['Bank balances', []],
     'cfo.payroll.prepare'         => ['Prepare payroll', []],
+    'cfo.whole'                   => ['Whole CFO department: acts as the CFO', []],
     'cfo.payroll.approve'         => ['Authorize payroll', ['CFO']],
     'cfo.budget.manage'           => ['Manage budget', ['CFO']],
     'cfo.forecast.view'           => ['View forecast', ['CFO', 'CEO']],
@@ -101,6 +104,7 @@ const PERM_CATALOG = [
     'cfo.kpi.publish'             => ['Publish CFO KPIs', ['CFO']],
     'cfo.kpi.targets'             => ['Edit CFO targets', ['CEO']],
     // ---------------- CHRO (B6) ----------------
+    'chro.whole'                  => ['Whole CHRO department: acts as the CHRO', []],
     'chro.employees.view'         => ['Employee directory', ['CHRO', 'HR', 'CEO', 'COO', 'PM']],
     'chro.employees.manage'       => ['Manage employees', ['CHRO', 'HR']],
     'chro.private.view'           => ['Reveal private data', ['CHRO', 'HR']],
@@ -137,6 +141,7 @@ const PERM_CATALOG = [
     'cto.review.respond'          => ['Respond to access reviews', ['CEO', 'CGO', 'COO', 'CFO', 'CHRO', 'CTO', 'DIVMGR']],
     'cto.audit.view'              => ['View audit log', ['CTO', 'CEO']],
     'cto.scope.review'            => ['Technical scope review', ['CTO']],
+    'cto.whole'                   => ['Whole CTO department: acts as the CTO', []],
     'cto.systems.view'            => ['View approved software list', STAFF_ROLES],
     'cto.systems.manage'          => ['Manage systems register', ['CTO', 'IT']],
     'cto.systems.request'         => ['Request a new tool', STAFF_ROLES],
@@ -157,14 +162,42 @@ const PERM_CATALOG = [
     'cto.kpi.targets'             => ['Edit CTO targets', ['CEO']],
 ];
 
-/** Position (chro_employees_tb1.Title1) => extra keys on top of the role. */
-const POSITION_PRESETS = [
-    // One person runs the client from lead to delivery (shared/one_person.php). No payroll, commission, payout or account keys.
-    'One-Person Team'              => [
+/** All Access (also named One-Person Team): what one person needs to run a client from lead to finished work. */
+const ALL_ACCESS_KEYS = [
         'cgo.oneperson', 'cfo.approvals.view', 'cfo.approvals.decide', 'cfo.billing.view', 'cfo.billing.manage', 'cfo.billing.approve', 'cfo.billing.void', 'cfo.payments.verify', 'cfo.collections.view',
         'cfo.collections.manage', 'cfo.margin.view', 'cto.scope.review', 'coo.projects.view', 'coo.projects.manage', 'coo.projects.activate', 'coo.onboarding.manage', 'coo.tasks.assign', 'coo.tasks.submit',
         'coo.qa.assign', 'coo.qa.review', 'coo.qa.test', 'coo.qa.verify', 'coo.clientreview.send', 'coo.handover.manage', 'coo.timesheets.approve', 'coo.capacity.view', 'coo.reports.prepare', 'coo.reports.qa',
-        'coo.reports.approve', 'coo.reports.send', 'coo.support.view', 'coo.support.manage', 'coo.success.manage', 'coo.notices.send', 'chro.workforce.approve'],
+        'coo.reports.approve', 'coo.reports.send', 'coo.support.view', 'coo.support.manage', 'coo.success.manage', 'coo.notices.send', 'chro.workforce.approve'];
+
+/**
+ * Whole department: the holder counts as that department's chief besides their own role, and its queue is theirs.
+ * key => [chief role, the roles and positions whose open tasks they also see]. Given per account, never by a role.
+ */
+const WHOLE_DEPT = [
+    'cgo.whole'  => ['CGO', ['CGO', 'SALES', 'ACCTMGR', 'Growth Partnership Manager']],
+    'coo.whole'  => ['COO', ['COO', 'PM', 'DIVMGR', 'QA', 'Client Onboarding Specialist', 'Client Success Manager']],
+    'cfo.whole'  => ['CFO', ['CFO', 'FIN', 'Collection Officer', 'Compliance Officer', 'Billing Officer', 'Commission Officer', 'Payroll Officer']],
+    'chro.whole' => ['CHRO', ['CHRO', 'HR', 'HR Manager', 'Training Officer', 'Workforce Planner', 'Recruitment Specialist']],
+    'cto.whole'  => ['CTO', ['CTO', 'IT']],
+];
+
+/** Chief roles given by the whole-department keys. */
+function whole_roles(array $perms): array
+{
+    return array_values(array_map(static fn ($k) => WHOLE_DEPT[$k][0], array_intersect(array_keys(WHOLE_DEPT), $perms)));
+}
+
+/** Roles and positions whose tasks the whole-department keys cover. */
+function whole_titles(array $perms): array
+{
+    return array_merge([], ...array_map(static fn ($k) => WHOLE_DEPT[$k][1], array_values(array_intersect(array_keys(WHOLE_DEPT), $perms))));
+}
+
+/** Position (chro_employees_tb1.Title1) => extra keys on top of the role. */
+const POSITION_PRESETS = [
+    // One person runs the client from lead to delivery (shared/one_person.php). No payroll, commission, payout or account keys.
+    'One-Person Team'              => ALL_ACCESS_KEYS,
+    'All Access'                   => ALL_ACCESS_KEYS,
     // CGO
     'Business Development Manager' => ['cgo.pipeline.qualify', 'cgo.pipeline.import', 'cgo.contracts.view', 'cgo.partners.view', 'cgo.kpi.view'],
     'Sales Manager'                => ['cgo.pipeline.qualify', 'cgo.pipeline.import', 'cgo.contracts.view', 'cgo.kpi.view'],
@@ -219,13 +252,14 @@ const POSITION_PRESETS = [
 /**
  * Conflicting pairs (KT-IT-003 principle 4); blocked for one user unless an Approved Exception exists.
  * 4th value true = allowed together in one-person mode (cgo.oneperson). QA of one's own work stays blocked per record.
+ * 5th value = the whole-department key that allows both; nobody approves the commission or payroll they prepared (checked per record).
  */
 const SOD_PAIRS = [
     ['cfo.billing.manage', 'cfo.billing.approve', 'Create and approve an invoice', true],
     ['cfo.billing.manage', 'cfo.payments.verify', 'Record and verify a payment', true],
     ['coo.tasks.submit', 'coo.qa.review', 'Produce and QA-review the same work', true],
-    ['cfo.commissions.prepare', 'cfo.commissions.approve', 'Prepare and approve commissions'],
-    ['cfo.payroll.prepare', 'cfo.payroll.approve', 'Prepare and approve payroll'],
+    ['cfo.commissions.prepare', 'cfo.commissions.approve', 'Prepare and approve commissions', false, 'cfo.whole'],
+    ['cfo.payroll.prepare', 'cfo.payroll.approve', 'Prepare and approve payroll', false, 'cfo.whole'],
     // "Request and approve your own access" is enforced per record: nobody can decide an
     // ACCESS_GRANT / access row / exception where they are the holder or requester.
 ];
@@ -268,6 +302,9 @@ function sod_conflicts(array $keys): array
     $solo = in_array('cgo.oneperson', $keys, true);
     foreach (SOD_PAIRS as $pair) {
         [$a, $b, $label] = $pair;
+        if (!empty($pair[4]) && in_array($pair[4], $keys, true)) {
+            continue;
+        }
         if (!($solo && !empty($pair[3])) && in_array($a, $keys, true) && in_array($b, $keys, true)) {
             $out[] = ['a' => $a, 'b' => $b, 'label' => $label];
         }

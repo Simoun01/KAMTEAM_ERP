@@ -61,7 +61,7 @@ async function pia(el) {
 async function retention(el) {
   const [d, disp] = await Promise.all([get('privacy', 'retention'), get('privacy', 'disposals')]);
   const dpo = app.can('cto.privacy.manage');
-  const approver = ['CEO', 'CTO'].includes(app.me.Utype1);
+  const approver = (app.me.roles || [app.me.Utype1]).some((r) => ['CEO', 'CTO'].includes(r));
   put(el, d.legalHold ? h('div', { class: 'banner red' }, '■ LEGAL HOLD IS ON // NO DISPOSAL CAN BE PROPOSED OR RUN') : null,
     (d.heldClients || []).length ? h('div', { class: 'banner warn' }, `LEGAL HOLD ON CLIENT(S) ${d.heldClients.join(', ')} // THEIR RECORDS ARE EXCLUDED`) : null,
     h('p', { class: 'small muted' }, 'Schedule from setting privacy.retention (KT-IT-004 §4). A signed client agreement with a different period takes priority. Steps: PROPOSE DISPOSAL → the CEO or CTO approves (not the proposer) → RUN → anonymizes or deletes and logs who and when.'),

@@ -135,7 +135,7 @@ try {
                 }
             }
             $cin = $cover ? "'" . implode("','", $cover) . "'" : "''"; // fixed constants, no user input
-            $isChief = in_array($user['Utype1'], CHIEFS, true) && SYSTEM_CHIEF[APP_SYSTEM] === $user['Utype1'] ? 1 : 0;
+            $isChief = is_role(SYSTEM_CHIEF[APP_SYSTEM] ?? '-') ? 1 : 0;
             $types = array_values(array_unique(array_merge([$user['Utype1']], $user['titles'] ?? [])));   // role + every position held
             $tin = implode(',', array_fill(0, count($types), '?'));
             json_out(db_all(
@@ -248,7 +248,7 @@ try {
                 json_error('THIS TASK TYPE IS CLOSED FROM ITS OWN SCREEN', 422);
             }
             $mine = (int) $t['AssignUid1'] === me_id() || $t['AssignType1'] === $user['Utype1'] || in_array($t['AssignType1'], $user['titles'] ?? [], true)
-                || ($t['AssignUid1'] === null && $t['AssignType1'] === null) || SYSTEM_CHIEF[APP_SYSTEM] === $user['Utype1']
+                || ($t['AssignUid1'] === null && $t['AssignType1'] === null) || is_role(SYSTEM_CHIEF[APP_SYSTEM] ?? '-')
                 || ($t['AssignUid1'] === null && isset(QUEUE_COVER[APP_SYSTEM . ':' . $t['Type1']]) && can(QUEUE_COVER[APP_SYSTEM . ':' . $t['Type1']]));
             if (!$mine) {
                 json_error('NOT ASSIGNED TO YOU', 403);
@@ -264,7 +264,7 @@ try {
             if (in_array($user['Utype1'], ['CLIENT', 'PARTNER'], true)) {
                 json_error('NOT ALLOWED', 403);
             }
-            $all = SYSTEM_CHIEF[APP_SYSTEM] === $user['Utype1'] || $user['Utype1'] === 'CEO';
+            $all = is_role(SYSTEM_CHIEF[APP_SYSTEM] ?? '-', 'CEO');
             $rows = db_all("SELECT t.TSKid1, t.Uid1, t.Title1, t.Status1, t.Due1, t.TSKdate1, t.Done1, t.Note1, u.Unamefull1 AS FromName
                               FROM tasks_tb1 t JOIN users_tb1 u ON u.Uid1 = t.Uid1
                              WHERE t.Type1 = 'SECURITY' AND t.ToSys1 = 'cto' AND t.FromSys1 = ? AND t.TSKdate1 >= DATE_SUB(NOW(), INTERVAL 180 DAY)"

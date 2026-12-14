@@ -5,7 +5,7 @@ import { app, get, post, rerender } from '../../shared/ui/core.js';
 import { act, withReason, LEAVE_TYPES, DIVISIONS, person } from './lib.js';
 
 export async function leave(el) {
-  const hr = ['CHRO', 'HR', 'CEO'].includes(app.me.Utype1);
+  const hr = (app.me.roles || [app.me.Utype1]).some((x) => ['CHRO', 'HR', 'CEO'].includes(x));
   el.append(pageHead('CHRO // 03 // LEAVE', 'Leave', 'requests', [
     hr && app.can('chro.employees.view') ? h('button', { class: 'primary', on: { click: onBehalf } }, 'RECORD LEAVE FOR SOMEONE →') : null]));
   el.append(tabset([
@@ -26,7 +26,7 @@ function requests(el) {
       { label: '', render: (r) => (r.AccountUid1 === app.me.Uid1 ? h('span', { class: 'small muted' }, 'YOURS') : h('div', { class: 'row' },
         r.Status1 === 'Requested' ? h('button', { class: 'sm primary', on: { click: (ev) => { ev.stopPropagation(); approve(r); } } }, 'APPROVE →') : null,
         r.Status1 === 'Requested' ? h('button', { class: 'sm', on: { click: (ev) => { ev.stopPropagation(); withReason(`REJECT LEAVE // ${r.Unamefull1}`, 'leave', 'reject', { id: r.LVEid1 }, { label: 'Why (the person sees it)', confirmLabel: 'REJECT →', msg: 'REJECTED' }); } } }, 'REJECT →') : null,
-        r.Status1 === 'Approved' && r.Start1 > today && ['CHRO', 'HR', 'CEO'].includes(app.me.Utype1) ? h('button', { class: 'sm', on: { click: async (ev) => { ev.stopPropagation(); if (await confirmModal({ title: 'CANCEL APPROVED LEAVE', body: `${r.Unamefull1}: ${r.Type1} ${r.Start1} → ${r.End1}`, confirmLabel: 'CANCEL LEAVE →' })) act('leave', 'cancel', { id: r.LVEid1 }, 'CANCELLED'); } } }, 'CANCEL →') : null)) },
+        r.Status1 === 'Approved' && r.Start1 > today && (app.me.roles || [app.me.Utype1]).some((x) => ['CHRO', 'HR', 'CEO'].includes(x)) ? h('button', { class: 'sm', on: { click: async (ev) => { ev.stopPropagation(); if (await confirmModal({ title: 'CANCEL APPROVED LEAVE', body: `${r.Unamefull1}: ${r.Type1} ${r.Start1} → ${r.End1}`, confirmLabel: 'CANCEL LEAVE →' })) act('leave', 'cancel', { id: r.LVEid1 }, 'CANCELLED'); } } }, 'CANCEL →') : null)) },
     ],
     filters: [{ name: 'Status1', label: 'STATUS', options: ['Requested', 'Approved', 'Rejected', 'Cancelled'] }, { name: 'Type1', label: 'TYPE', options: LEAVE_TYPES }, { name: 'Division1', label: 'DIVISION', options: DIVISIONS }],
     initialFilters: { Status1: 'Requested' },

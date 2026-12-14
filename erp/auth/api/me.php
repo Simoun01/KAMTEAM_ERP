@@ -26,6 +26,7 @@ try {
         'Utype1'     => $u['Utype1'],
         'title'      => $u['title'],
         'titles'     => $u['titles'] ?? [],
+        'roles'      => $u['roles'],
         'division'   => $u['division'],
         'perms'      => $u['perms'],
         'systems'    => $systems,

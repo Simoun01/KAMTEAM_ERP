@@ -307,7 +307,7 @@ try {
             $u = load_user(req_id());
             // The CTO may edit the permissions on their own account. Everyone else needs another admin.
             $self = (int) $u['Uid1'] === me_id();
-            if ($self && $u['Utype1'] !== 'CTO') {
+            if ($self && !is_role('CTO')) {
                 not_self((int) $u['Uid1']);
             }
             $keys = is_array($in['perms'] ?? null) ? array_values(array_unique(array_map('strval', $in['perms']))) : null;

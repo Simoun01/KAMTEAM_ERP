@@ -27,7 +27,7 @@ async function heat(el) {
     const signals = m.divisions.filter((d) => d.hiringSignal);
     box.replaceChildren(
       ...signals.map((d) => banner(`HIRING SIGNAL // ${d.Division1} ABOVE 90% FOR ${d.over90Streak} WEEKS: RAISE A WORKFORCE REQUEST TO THE CHRO`, 'red')),
-      h('p', { class: 'small muted' }, m.note + ' Bands: ● 70-85% · ▲ 60-69.9% or 85.1-90% · ■ below 60% or above 90%.'),
+      h('p', { class: 'small muted' }, (m.note || '') + ' Bands: ● 70-85% · ▲ 60-69.9% or 85.1-90% · ■ below 60% or above 90%.'),
       card('DIVISIONS', h('div', { class: 'table-wrap heat' }, h('table', {}, h('thead', {}, head.cloneNode(true)), h('tbody', {}, m.divisions.map((d) => h('tr', {}, h('td', { class: 'mono' }, d.Division1), d.cells.map(cell),
         h('td', {}, d.hiringSignal ? flag('R', 'HIRING SIGNAL') : d.over90Streak ? flag('A', d.over90Streak + ' WK > 90%') : null))))))),
       card('PEOPLE', h('div', { class: 'table-wrap heat' }, h('table', {}, h('thead', {}, head), h('tbody', {}, m.people.map((p) => h('tr', {}, h('td', { class: 'small' }, `${p.Unamefull1} · ${p.Division1}`, h('div', { class: 'muted' }, p.Title1)), p.cells.map(cell),

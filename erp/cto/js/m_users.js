@@ -78,7 +78,7 @@ async function openUser(id) {
     !EXTERNAL.includes(u.Utype1) ? h('button', { class: 'sm', on: { click: () => resetMfa(u) } }, 'RESET MFA →') : null,
     h('button', { class: 'sm', on: { click: () => resetPassword(u) } }, 'RESET PASSWORD →'),
     h('button', { class: 'sm danger', on: { click: () => withReason(`MARK PASSWORD EXPOSED // ${u.Unamefull1}`, 'users', 'mark_exposed', { id }, { danger: true, text: 'Forces a password change at next login and ends every session.', confirmLabel: 'MARK EXPOSED →', msg: 'MARKED EXPOSED' }) } }, 'MARK EXPOSED →'),
-  ] : self && manage && u.Utype1 === 'CTO' ? [
+  ] : self && manage && (app.me.roles || [app.me.Utype1]).includes('CTO') ? [
     h('button', { class: 'sm primary', on: { click: () => editPerms(u, true) } }, 'EDIT MY ACCESS →'),
     h('div', { class: 'banner' }, 'THIS IS YOUR OWN ACCOUNT // YOU CAN EDIT YOUR PERMISSIONS. ANOTHER ADMIN MUST CHANGE YOUR ROLE, STATUS OR MFA.'),
   ] : [self ? h('div', { class: 'banner warn' }, 'THIS IS YOUR OWN ACCOUNT // ANOTHER ADMIN MUST CHANGE IT') : null];
@@ -115,7 +115,7 @@ async function editPerms(u, own = false) {
   const warn = h('div', { 'aria-live': 'polite' });
   const check = () => {
     const sel = Object.entries(boxes).filter(([, b]) => b.checked).map(([k]) => k);
-    const hits = cat.sod.filter(([a, b, , solo]) => sel.includes(a) && sel.includes(b) && !(solo && sel.includes('cgo.oneperson')));
+    const hits = cat.sod.filter(([a, b, , solo, whole]) => sel.includes(a) && sel.includes(b) && !(solo && sel.includes('cgo.oneperson')) && !(whole && sel.includes(whole)));
     warn.replaceChildren(...hits.map(([, , label]) => h('div', { class: 'banner red' }, `SEPARATION OF DUTIES: ${label} // NEEDS AN APPROVED POLICY EXCEPTION (Ref users_tb1:${u.Uid1})`)));
   };
   const groups = {};

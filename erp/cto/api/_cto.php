@@ -155,7 +155,7 @@ function privileged_accounts(): array
         $p = json_decode((string) $u['Upermission1'], true) ?: [];
         $keys = array_values(array_intersect($p, ['cto.users.manage', 'cto.vault.manage']));
         if ($keys) {
-            $rows[] = ['Uid1' => (int) $u['Uid1'], 'Unamefull1' => $u['Unamefull1'], 'Utype1' => $u['Utype1'], 'what' => 'ERP ' . implode(', ', $keys), 'Ref1' => null];
+            $rows[] = ['Uid1' => (int) $u['Uid1'], 'Unamefull1' => $u['Unamefull1'], 'Utype1' => $u['Utype1'], 'what' => 'ERP ' . implode(', ', $keys), 'Ref1' => null, 'whole' => in_array('cto.whole', $p, true)];
         }
     }
     $acc = db_all("SELECT a.ACCid1, a.HolderUid1, a.HolderEmail1, a.Ref1, a.Level1, u.Unamefull1, u.Utype1, s.Name1 AS SysName
@@ -168,7 +168,7 @@ function privileged_accounts(): array
     }
     $approved = array_map('intval', json_decode((string) setting('cto.backup_admins', '[]'), true) ?: []);
     foreach ($rows as &$r) {
-        $r['allowed'] = $r['Utype1'] === 'CTO' || ($r['Uid1'] && in_array($r['Uid1'], $approved, true));
+        $r['allowed'] = $r['Utype1'] === 'CTO' || !empty($r['whole']) || ($r['Uid1'] && in_array($r['Uid1'], $approved, true));
     }
     return $rows;
 }
