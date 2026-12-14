@@ -265,7 +265,7 @@ try {
                 json_error('NOBODY APPROVES THEIR OWN ACCESS REQUEST', 403);
             }
             if (db_val('SELECT 1 FROM users_tb1 WHERE LOWER(Uemail1) = LOWER(?)', [$con['Email1']])) {
-                json_error('A LOGIN WITH THIS EMAIL ALREADY EXISTS // USE LINK AN EXISTING LOGIN ON THE REQUEST', 409);
+                json_error('A LOGIN WITH THIS EMAIL ALREADY EXISTS // TYPE A DIFFERENT EMAIL, OR LINK THAT LOGIN IN CTO 01', 409);
             }
             $name = trim((string) preg_replace('/[^a-z0-9]+/', '.', strtolower(explode('@', (string) $con['Email1'])[0])), '.');
             $base = strtolower((string) $con['Code1']) . '.' . substr($name !== '' ? $name : 'client', 0, 30); // e.g. cl-0102.maria

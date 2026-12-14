@@ -41,13 +41,23 @@ export const INTAKE_FIELDS = [
 export async function giveLogin(contact, title = 'GIVE THE CLIENT THIS LOGIN', refresh = async () => {}) {
   if (!contact) { toast('ADD A CONTACT TO THIS CLIENT FIRST (01 CLIENTS)', 'err'); return false; }
   if (contact.linked) return true;
-  if (!contact.hasEmail) {
-    const r = await formModal({ title: `EMAIL OF ${contact.Name1}`, intro: 'The client login needs an email address.', fields: [{ name: 'Email1', label: 'Email', required: true, full: true }], onSubmit: (v) => post('clients', 'contact_update', { id: contact.CNTid1, Email1: v.Email1 }) });
-    if (!r) return false;
-  }
+  const direct = app.can('cgo.oneperson') || (app.can('cto.users.manage') && app.can('cto.access.manage'));
+  const make = () => (direct ? postTo('cto', 'users', 'client_login', { id: contact.CNTid1 }) : post('clients', 'portal_request', { id: contact.CNTid1 }));
+  // saves the email and makes the login in one step; a refused email stays on screen with the reason
+  const ask = (intro) => formModal({ title: `EMAIL OF ${contact.Name1}`, intro, submitLabel: direct ? 'MAKE CLIENT LOGIN →' : 'SEND REQUEST →', fields: [{ name: 'Email1', label: 'Email', type: 'email', required: true, full: true }],
+    onSubmit: async (v) => { await post('clients', 'contact_update', { id: contact.CNTid1, Email1: v.Email1 }); return make(); } });
   try {
-    if (app.can('cgo.oneperson') || (app.can('cto.users.manage') && app.can('cto.access.manage'))) { const r = await postTo('cto', 'users', 'client_login', { id: contact.CNTid1 }); await refresh(); showClientLogin(r, title); }
-    else { const r = await post('clients', 'portal_request', { id: contact.CNTid1 }); await refresh(); toast(r.message); }
+    let r;
+    if (!contact.hasEmail) r = await ask('This client has no email yet. Type it once, and the login shows next.');
+    else {
+      try { r = await make(); } catch (e) {
+        if (!/LOGIN WITH THIS EMAIL/.test(e.message)) throw e;
+        r = await ask('Another login already uses this client\'s email. Type a different one, and the login shows next.');
+      }
+    }
+    await refresh();
+    if (!r) return false;
+    if (direct) showClientLogin(r, title); else toast(r.message);
     return true;
   } catch (e) { toast(e.message, 'err'); await refresh(); return false; }
 }
