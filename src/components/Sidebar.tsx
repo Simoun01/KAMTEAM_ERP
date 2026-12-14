@@ -51,7 +51,7 @@ export function Sidebar({
       <div className="flex h-16 items-center justify-between px-5 border-b border-[#2D2A26] shrink-0">
         {!logoError ? (
           <img
-            src="logo-ink.svg"
+            src="kam-team-lockup-reversed.png"
             alt="KAM Team"
             className="h-8 w-auto"
             referrerPolicy="no-referrer"

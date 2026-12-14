@@ -61,7 +61,7 @@ function togglePanel() {
 function announce(fresh) {
   for (const n of fresh.slice(0, 3)) {
     notice(n.text, 'OPEN →', () => open(n));
-    if (document.hidden && desktop()) { try { const d = new Notification('KAM TEAM', { body: n.text, tag: n.key, icon: '../shared/logo.svg' }); d.onclick = () => { window.focus(); open(n); d.close(); }; } catch { /* some phones allow this only for installed apps */ } }
+    if (document.hidden && desktop()) { try { const d = new Notification('KAM TEAM', { body: n.text, tag: n.key, icon: '../shared/kam-team-mark.png' }); d.onclick = () => { window.focus(); open(n); d.close(); }; } catch { /* some phones allow this only for installed apps */ } }
   }
   if (fresh.length > 3) notice(`${fresh.length - 3} MORE // SEE NEWS AT THE TOP`);
 }

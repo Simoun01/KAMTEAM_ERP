@@ -166,7 +166,7 @@ function renderShell(cfg) {
   const staff = !['CLIENT', 'PARTNER'].includes(app.me.Utype1);
   const top = h('header', { class: 'topbar' },
     navToggle,
-    h('img', { class: 'logo', src: '../shared/logo.svg', alt: 'KAM TEAM' }),
+    h('img', { class: 'logo', src: '../shared/kam-team-lockup-reversed.png', alt: 'KAM TEAM' }),
     h('span', { class: 'sys' }, h('span', { class: 'dot' }, '● '), app.offline ? `${app.system.toUpperCase()} // OFFLINE` : app.label),
     app.offline ? h('span', { class: 'offline-flag' }, 'SAMPLE DATA') : null,
     h('span', { class: 'spacer' }),
