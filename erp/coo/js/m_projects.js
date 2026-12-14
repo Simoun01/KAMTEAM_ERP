@@ -2,7 +2,7 @@
 // package workstream templates) and the TASK RECORD (B4) with its explicit status moves: START → · SUBMIT FOR QA → ·
 // BLOCK → · HOLD → · CANCEL → · RESUME →. Completed comes only from QA (and client acceptance where required).
 import { h, fmt, chip, card, stat, simpleTable, dataTable, pageHead, tabset, formModal, kv, toast, confirmModal, countdown } from '../../shared/ui/ui.js';
-import { app, get, post, users, rerender } from '../../shared/ui/core.js';
+import { app, get, post, users, upload, rerender } from '../../shared/ui/core.js';
 import { recordPanels } from '../../shared/ui/panels.js';
 import { billLaterBanner } from './m_onboarding.js';
 import { DLV_STATUSES, PRJ_STATUSES, PRIORITIES, PACKAGES, act, withReason, tid, banner, flag, ragFlag, health, pkgTag, taskStatus, aiBanner, late, NOT_ACCEPTANCE } from './lib.js';
@@ -108,7 +108,8 @@ async function projectPage(el, id) {
       if (['P05', 'P06'].includes(p.Package1)) x.append(banner('TECHNICAL GATE // ARCHITECTURE AND UI/UX TASKS SEND A SCOPE TASK TO THE CTO; FRONTEND / BACKEND CANNOT START UNTIL IT IS APPROVED'));
     } },
     { id: 'milestones', label: `MILESTONES (${p.milestones.length})`, render: (x) => x.append(simpleTable([{ label: 'TASK', render: (t) => tid(t.DLVid1) }, { key: 'Title1', label: 'MILESTONE' }, { label: 'DUE', render: (t) => late(t.Due1, t.Status1) },
-      { label: 'STATUS', render: taskStatus }, { label: 'COMPLETED', render: (t) => fmt.date(t.Completed1) }], p.milestones, { onRow: (t) => { location.hash = '#/projects/task/' + t.DLVid1; }, empty: 'NO MILESTONES' })) },
+      { label: 'STATUS', render: taskStatus }, { label: 'COMPLETED', render: (t) => fmt.date(t.Completed1) },
+      { label: 'ASSETS FOR THE CLIENT', render: (t) => h('span', { class: 'row' }, `${(t.Url1 ? 1 : 0) + Number(t.assetFiles || 0)}`, h('button', { class: 'sm', on: { click: (e) => { e.stopPropagation(); addAsset(t); } } }, 'ADD ASSET →')) }], p.milestones, { onRow: (t) => { location.hash = '#/projects/task/' + t.DLVid1; }, empty: 'NO MILESTONES' })) },
     { id: 'team', label: 'TEAM', render: (x) => x.append(kv([['PM', p.PmName], ['DIVISION MANAGER', p.DivName], ['RECURRING OWNER', p.RecurringName], ['ACCOUNT MANAGER', p.AcctName]]),
       simpleTable([{ key: 'Unamefull1', label: 'PERSON' }, { key: 'Title1', label: 'POSITION' }, { label: 'THIS WEEK', render: (a) => fmt.num(a.thisWeek, 1) + ' H' }, { label: 'PLANNED AHEAD', render: (a) => fmt.num(a.planned, 1) + ' H' }], p.team, { empty: 'NO ALLOCATIONS // SET THEM IN 06 CAPACITY' })) },
     { id: 'health', label: 'HEALTH NOTES', render: (x) => x.append(...(p.health.length ? p.health.map((n) => h('div', { class: 'note' }, h('div', { class: 'mono small muted' }, `${n.Author} · ${fmt.dt(n.NOTdate1)}`), h('div', {}, n.Body1))) : [h('div', { class: 'empty' }, 'NO HEALTH NOTES YET')])) },
@@ -141,6 +142,20 @@ export async function taskForm(p, t = null, preset = {}) {
     ['P05', 'P06'].includes(p.Package1) ? { name: 'tech', label: 'Technical work (Software QA tests) // always on for P05 / P06', type: 'static', value: 'TECHNICAL' } : { name: 'Technical1', label: 'Technical work: needs the four Software QA tests', type: 'checkbox', value: v0.Technical1 },
   ], onSubmit: (v) => (t ? post('projects', 'task_update', { id: t.DLVid1, ...v }) : post('projects', 'task_create', { PRJid1: p.PRJid1, ...v })) });
   if (r) { toast(r.message || 'SAVED'); if (r.DLVid1) location.hash = '#/projects/task/' + r.DLVid1; else rerender(); }
+}
+
+/** A link or file of the finished work that the client sees under 05 ASSETS and on the milestone (portal work_assets()). */
+async function addAsset(t) {
+  const r = await formModal({ title: `ADD ASSET FOR THE CLIENT // T-${t.DLVid1}`, submitLabel: 'ADD →',
+    intro: `${t.Title1}. Paste a link or choose a file. ${t.Status1 === 'Completed' ? 'The client sees it at once' : 'The client sees it once the work is verified, or sent to them for review'}: in 05 ASSETS and on the project's milestone. Never add passwords or internal notes.`,
+    fields: [{ name: 'Name1', label: 'Name the client sees', type: 'text', required: true, full: true, placeholder: 'SEO audit report' }, { name: 'Url1', label: 'Link (https://…)', type: 'url', full: true },
+      { name: 'file', label: 'Or a file (PDF, PNG, JPG, DOCX, XLSX, CSV)', type: 'file', full: true }],
+    onSubmit: (v) => {
+      if (!v.Url1 === !v.file) throw new Error(v.file ? 'ADD A LINK OR A FILE, ONE AT A TIME' : 'ADD A LINK OR CHOOSE A FILE');
+      const meta = { ref: 'coo_deliverables_tb1:' + t.DLVid1, Kind1: 'Other', Class1: 'Confidential', Visible1: 1, Name1: v.Name1 };
+      return v.file ? upload('common', 'file_upload', meta, v.file) : post('common', 'file_link', { ...meta, Url1: v.Url1 });
+    } });
+  if (r) { toast('ASSET ADDED'); rerender(); }
 }
 
 // ---------------- task record ----------------
@@ -187,6 +202,7 @@ function actionsRow(t) {
   if (!['Completed', 'Cancelled'].includes(t.Status1) && (lead || work)) b.push(h('button', { class: 'sm', on: { click: () => taskForm(t.project, t) } }, 'EDIT →'));
   if (!['Completed', 'Cancelled'].includes(t.Status1) && lead) b.push(h('button', { class: 'sm danger', on: { click: () => withReason(`CANCEL T-${id}`, 'projects', 'cancel', { id }, { label: 'Reason (you are recorded as the approver)', confirmLabel: 'CANCEL TASK →', danger: true }) } }, 'CANCEL →'));
   if (t.Status1 === 'For Review' && app.canAny(['coo.qa.review', 'coo.qa.assign'])) b.push(h('a', { href: '#/qa/' + id, class: 'btn' }, 'OPEN IN QA →'));
+  if (t.Status1 !== 'Cancelled' && (lead || work)) b.push(h('button', { class: 'sm', on: { click: () => addAsset(t) } }, 'ADD ASSET FOR CLIENT →'));
   return h('div', { class: 'row no-print' }, b);
 }
 

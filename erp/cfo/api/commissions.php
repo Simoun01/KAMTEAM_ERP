@@ -4,7 +4,7 @@
 //  (10% of the qualifying deposit), Uni-Level (5% of the Co-Growth Partner's Outright, sponsor only, never deeper),
 //  Client Referral (SDT credit to the existing client whose code was used), Staff (cfo.staff_commission_pct > 0). No commission on enrollment, Level 2+ or monthly fees.
 //  Pending -> CHECK (deposit paid + attribution valid) -> Eligible -> APPROVE (CFO only, never own) -> MARK PAID (Cash) / ISSUE SDT.
-//  PayAs1 = SDT when the partner is also a KAM client (1 SDT = US$1, service credit, never also paid in cash).
+//  PayAs1 = SDT when the partner is also a KAM client (1 SDT = US$1, Service Discount Token, never also paid in cash).
 //  The Marketing Allocation is recorded separately from commission processing (no payee, no payout here).
 //  v1.3 Growth Partner Program: a TERMINATED partner's lines are never eligible; CHECK of a Pending Outright adds the Qualified
 //  Client +3 months; partner cash lines are paid through PAYOUTS (partner request in the Partner portal, US$100 minimum,
@@ -198,7 +198,7 @@ try {
             }
             $want = $a === 'pay' ? 'Cash' : 'SDT';
             if ($m['PayAs1'] !== $want) {
-                json_error($m['PayAs1'] === 'SDT' ? ($m['Type1'] === CREF_TYPE ? 'A CLIENT REFERRAL IS A SERVICE CREDIT' : 'THIS PARTNER IS ALSO A CLIENT') . ' // SDT ONLY, NEVER CASH' : 'THIS COMMISSION IS PAID IN CASH // SDT ONLY FOR PARTNERS WHO ARE CLIENTS', 409);
+                json_error($m['PayAs1'] === 'SDT' ? ($m['Type1'] === CREF_TYPE ? 'A CLIENT REFERRAL PAYS IN SERVICE DISCOUNT TOKENS' : 'THIS PARTNER IS ALSO A CLIENT') . ' // SDT ONLY, NEVER CASH' : 'THIS COMMISSION IS PAID IN CASH // SDT ONLY FOR PARTNERS WHO ARE CLIENTS', 409);
             }
             if ((int) $m['PayeeUid1'] === me_id()) {
                 json_error('NOBODY PAYS THEMSELVES', 403);
@@ -214,7 +214,7 @@ try {
             $upd = ['Status1' => 'Paid', 'PaidOn1' => $date];
             db_update('cfo_commissions_tb1', 'COMid1', (int) $m['COMid1'], $upd);
             audit($a === 'pay' ? 'PAY' : 'ISSUE_SDT', 'cfo_commissions_tb1:' . $m['COMid1'], ['Status1' => 'Approved'], $upd + ['PayAs1' => $m['PayAs1'], 'Amount1' => $m['Amount1']]);
-            json_out(['message' => $a === 'pay' ? 'MARKED PAID (CASH)' : "SDT ISSUED // {$m['Amount1']} SDT AS SERVICE CREDIT"]);
+            json_out(['message' => $a === 'pay' ? 'MARKED PAID (CASH)' : "SDT ISSUED // {$m['Amount1']} SERVICE DISCOUNT TOKENS"]);
 
         case 'reject':
             require_perm('cfo.commissions.approve');

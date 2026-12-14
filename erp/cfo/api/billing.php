@@ -151,6 +151,7 @@ try {
             $i['promise'] = promise_of((int) $i['INVid1'], (string) $i['Balance1']);
             $i['commissions'] = can('cfo.commissions.view') ? db_all('SELECT COMid1, Type1, Amount1, PayAs1, Status1, PTRid1 FROM cfo_commissions_tb1 WHERE INVid1 = ?', [$i['INVid1']]) : [];
             $i['sdt'] = sdt_for((int) $i['CLIid1'], (int) $i['INVid1']);
+            $i['sdtAsked'] = invoice_requests([$i['INVid1']])[(int) $i['INVid1']]['sdt'] ?? null; // the client asked in the portal to use tokens here
             $i['locked'] = is_locked($i['Issue1']);
             $i['canEdit'] = can('cfo.billing.manage') && $i['Status1'] === 'Draft' && !$i['locked'];
             $i['canApprove'] = can('cfo.billing.approve') && $i['Status1'] === 'Draft' && other_or_one_person((int) $i['Uid1']) && !$i['locked'];
@@ -168,6 +169,7 @@ try {
             }
             $i['lines'] = db_all('SELECT Description1, Qty1, Rate1, Amount1, Source1 FROM cfo_invlines_tb1 WHERE INVid1 = ? AND Amount1 <> 0 ORDER BY ILNid1', [$i['INVid1']]);
             $i['payments'] = db_all('SELECT Paid1, Amount1, Method1 FROM cfo_payments_tb1 WHERE INVid1 = ? ORDER BY Paid1', [$i['INVid1']]);
+            $i['sdt'] = $i['Status1'] !== 'Paid' && sdt_for((int) $i['CLIid1']) ? sdt_on_invoice((int) $i['CLIid1'], $i, invoice_requests(array_column(db_all("SELECT x.INVid1 FROM cfo_invoices_tb1 x JOIN vw_contracts1 v ON v.CTRid1 = x.CTRid1 WHERE v.CLIid1 = ? AND x.Status1 IN ('Approved','Sent','Partially Paid')", [$i['CLIid1']]), 'INVid1'))) : null;
             unset($i['CreatedBy'], $i['ApprovedBy'], $i['OwnerUid1'], $i['PTRid1'], $i['AcctUid1']);
             audit('PRINT', 'cfo_invoices_tb1:' . $i['INVid1'], null, ['No1' => $i['No1']]);
             json_out($i);

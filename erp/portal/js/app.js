@@ -1,7 +1,7 @@
 // KAM TEAM Client Portal (COO 10 // CLIENT PORTAL). CLIENT accounts only; every API call is filtered server-side by the
 // client linked to the signed-in contact. Mobile-friendly; A9 offline preview with one invented client.
 import { createApp } from '../../shared/ui/core.js';
-import { projects, reviews, reports, invoices, assets, support, services, proposals } from './m_portal.js';
+import { overview, projects, reviews, reports, invoices, assets, support, services, proposals } from './m_portal.js';
 import { OFFLINE } from './offline.js';
 import { startUpdates } from './updates.js';
 
@@ -10,6 +10,7 @@ createApp({
   label: 'KAM TEAM // CLIENT PORTAL',
   hidePeriod: true,
   modules: [
+    { id: 'overview', code: '00', label: 'OVERVIEW', perm: 'portal.access', render: overview },
     { id: 'projects', code: '01', label: 'PROJECTS', perm: 'portal.access', render: projects },
     { id: 'reviews', code: '02', label: 'REVIEWS', perm: 'portal.access', render: reviews },
     { id: 'reports', code: '03', label: 'REPORTS', perm: 'portal.access', render: reports },

@@ -278,7 +278,7 @@ function on_deposit_paid(array $inv): array
             }
         }
     }
-    // An existing client's code brought this new client: service credit (SDT) for that client, never cash (shared/client_referral.php)
+    // An existing client's code brought this new client: Service Discount Tokens (SDT) for that client, never cash (shared/client_referral.php)
     if ($deal && $deal['RefCLIid1'] && !$deal['PTRid1'] && !$has(CREF_TYPE)) {
         $cr = cref_rules($deal, (int) $inv['INVid1']);
     } else {
@@ -288,9 +288,9 @@ function on_deposit_paid(array $inv): array
         $amt = dpct($deposit, cref_pct());
         $status = $cr['valid'] ? 'Eligible' : 'Pending';
         $id = db_insert('cfo_commissions_tb1', ['Uid1' => me_id(), 'INVid1' => $inv['INVid1'], 'Type1' => CREF_TYPE, 'RefCLIid1' => $deal['RefCLIid1'], 'Amount1' => $amt, 'PayAs1' => 'SDT', 'Status1' => $status,
-            'Reason1' => $cr['valid'] ? 'Client referral credit ' . cref_pct() . "% of the new client's setup deposit" : mb_substr($cr['label'], 0, 200)]);
+            'Reason1' => $cr['valid'] ? 'Client referral tokens (SDT) ' . cref_pct() . "% of the new client's setup deposit" : mb_substr($cr['label'], 0, 200)]);
         audit('CREATE', "cfo_commissions_tb1:$id", null, ['Type1' => CREF_TYPE, 'RefCLIid1' => $deal['RefCLIid1'], 'Amount1' => $amt, 'Status1' => $status]);
-        $made[] = "CLIENT REFERRAL CREDIT $amt ($status)";
+        $made[] = "CLIENT REFERRAL TOKENS (SDT) $amt ($status)";
     }
     $staffPct = pct_setting('cfo.staff_commission_pct', '0');
     if ($deal && dcmp($staffPct, '0') > 0 && !$has('Staff')) {

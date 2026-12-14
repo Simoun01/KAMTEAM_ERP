@@ -1,5 +1,5 @@
 <?php
-// Client referral credit (SDT, service credit - never cash).
+// SERVICE DISCOUNT TOKENS (SDT): 1 token = US$1 off a KAM TEAM invoice, never cash.
 //  * Every client's referral code IS its client code (CL-0101). A new client gives it to Sales, who types the number on the deal.
 //  * When the NEW client's first setup deposit is fully paid, the referring client gets cfo.client_referral_pct (5%) of that
 //    deposit: a cfo_commissions_tb1 line Type1 'Client Referral', PayAs1 'SDT', payee RefCLIid1. The usual control applies:
@@ -111,4 +111,43 @@ function sdt_for(int $cliId, int $invId = 0): ?array
     $has = db_val('SELECT 1 FROM cgo_partners_tb1 WHERE CLIid1 = ? LIMIT 1', [$cliId])
         ?: db_val("SELECT 1 FROM cfo_commissions_tb1 WHERE RefCLIid1 = ? AND Status1 = 'Paid' LIMIT 1", [$cliId]);
     return $has ? sdt_balance($cliId, $invId) : null;
+}
+
+const SDT_ASK = 'CLIENT USES SDT'; // title of the portal request to use tokens on an invoice (COLLECTION task to Finance)
+
+/** What the client already told Finance about these invoices (open portal notices): [INVid1 => ['paid' => bool, 'sdt' => '50.00'|null]]. */
+function invoice_requests(array $ids): array
+{
+    $out = [];
+    if (!$ids) {
+        return $out;
+    }
+    foreach (db_all("SELECT Ref1, Title1, Note1 FROM tasks_tb1 WHERE Type1 = 'COLLECTION' AND ToSys1 = 'cfo' AND FromSys1 = 'portal' AND Status1 = 'Open' AND Ref1 IN (" . implode(',', array_fill(0, count($ids), '?')) . ') ORDER BY TSKid1',
+        array_map(fn ($x) => 'cfo_invoices_tb1:' . (int) $x, array_values($ids))) as $t) {
+        $id = (int) explode(':', $t['Ref1'])[1];
+        $out[$id] ??= ['paid' => false, 'sdt' => null];
+        if (str_starts_with((string) $t['Title1'], SDT_ASK)) {
+            $out[$id]['sdt'] = preg_match('/^SDT AMOUNT: (\d{1,16}\.\d{2})/', (string) $t['Note1'], $m) ? $m[1] : null;
+        } else {
+            $out[$id]['paid'] = true;
+        }
+    }
+    return $out;
+}
+
+/**
+ * How tokens change one open invoice: asked = already requested, usable = what can still be asked for (never tokens asked for on another
+ * invoice), toPay = balance - asked, left = balance - usable. $req = invoice_requests() of the client's open invoices.
+ */
+function sdt_on_invoice(int $cliId, array $i, array $req): array
+{
+    $id = (int) $i['INVid1'];
+    $b = sdt_balance($cliId, $id);
+    $others = array_values(array_filter(array_map(fn ($k) => $k === $id ? null : $req[$k]['sdt'], array_keys($req))));
+    $sum = $others ? implode(' + ', array_fill(0, count($others), 'CAST(? AS DECIMAL(18,2))')) : '0';
+    $r = db_one("SELECT CAST(x.a AS DECIMAL(18,2)) AS asked, CAST(GREATEST(0, LEAST(x.u, x.t - x.o, x.b)) AS DECIMAL(18,2)) AS usable, CAST(GREATEST(0, x.b - x.a) AS DECIMAL(18,2)) AS toPay1,
+                        CAST(x.b - GREATEST(0, LEAST(x.u, x.t - x.o, x.b)) AS DECIMAL(18,2)) AS left1
+                   FROM (SELECT CAST(? AS DECIMAL(18,2)) AS u, CAST(? AS DECIMAL(18,2)) AS t, CAST(? AS DECIMAL(18,2)) AS b, CAST(? AS DECIMAL(18,2)) AS a, $sum AS o) x",
+        [(string) $b['usable'], (string) $b['balance'], (string) $i['Balance1'], $req[$id]['sdt'] ?? '0', ...$others]);
+    return ['asked' => (float) $r['asked'] > 0 ? $r['asked'] : null, 'usable' => $r['usable'], 'toPay' => $r['toPay1'], 'left' => $r['left1']];
 }

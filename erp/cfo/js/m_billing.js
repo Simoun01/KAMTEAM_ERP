@@ -89,13 +89,14 @@ export async function openInvoice(id) {
         i.Type1 === 'Setup Deposit' && i.Status1 !== 'Paid' ? banner('NO PROJECT STARTS BEFORE THIS DEPOSIT IS VERIFIED AND THE CFO AUTHORIZES ACTIVATION', 'warn') : null,
         kv([['CLIENT', `${i.ClientCode} ${i.Legal1 || i.Company1}`], ['CONTRACT', i.ContractNo + ' (' + i.ContractStatus + ')'], ['ISSUED', fmt.date(i.Issue1)], ['DUE', fmt.date(i.Due1)], ['TERMS', i.Terms1 + ' DAYS'],
           ['TOTAL', money(i.Total1)], ['PAID', money(i.Paid1)], ['BALANCE', money(i.Balance1)], ['CREATED BY', i.CreatedBy], ['APPROVED BY', i.ApprovedBy], ['SENT', fmt.date(i.Sent1)], ['CURRENCY', i.Currency1]]),
+        i.sdtAsked ? banner(`THE CLIENT ASKED TO USE ${i.sdtAsked} SERVICE DISCOUNT TOKENS (SDT) // RECORD PAYMENT → WITH THE METHOD SDT`, 'warn') : null,
         card('LINES', simpleTable([{ label: 'PKG', render: (l) => (l.SrvCode ? h('span', { class: 'chip ink' }, l.SrvCode) : '—') }, { key: 'Description1', label: 'DESCRIPTION' }, { key: 'Source1', label: 'SOURCE' },
           { label: 'QTY', num: true, render: (l) => fmt.num(l.Qty1, 2) }, { label: 'RATE', num: true, render: (l) => money(l.Rate1) }, { label: 'AMOUNT', num: true, render: (l) => money(l.Amount1) },
           { label: '', render: (l) => (i.canEdit && Number(l.Amount1) !== 0 ? h('button', { class: 'sm', on: { click: (e) => { e.stopPropagation(); confirmAct('REMOVE LINE', 'The line is zeroed (kept for the audit trail).', 'billing', 'line_remove', { id: i.INVid1, ILNid1: l.ILNid1 }, { after: reopen, danger: true }); } } }, 'REMOVE →') : '') }], i.lines)),
         card('PAYMENTS', simpleTable([{ label: 'PAID', render: (p) => fmt.date(p.Paid1) }, { label: 'AMOUNT', num: true, render: (p) => money(p.Amount1) }, { key: 'Method1', label: 'METHOD' }, { key: 'Reference1', label: 'REFERENCE' }, { key: 'RecordedBy', label: 'RECORDED BY' }], i.payments, { empty: 'NO PAYMENTS YET' })),
         i.commissions && i.commissions.length ? card('COMMISSIONS / ALLOCATION FROM THIS INVOICE', simpleTable([{ label: 'COM', render: (c) => h('span', { class: 'mono' }, 'COM-' + c.COMid1) }, { key: 'Type1', label: 'TYPE' }, { label: 'AMOUNT', num: true, render: (c) => money(c.Amount1) }, { key: 'PayAs1', label: 'PAY AS' }, { label: 'STATUS', render: (c) => chip(c.Status1) }], i.commissions,
           { onRow: (c) => { location.hash = '#/commissions/' + c.COMid1; } })) : null,
-        i.sdt ? card('CLIENT SDT BALANCE (SERVICE CREDIT)', kv([['ISSUED', money(i.sdt.issued)], ['REDEEMED', money(i.sdt.redeemed)], ['AVAILABLE', money(i.sdt.balance)], ['USABLE ON THIS INVOICE', money(i.sdt.usable ?? i.sdt.balance)]])) : null,
+        i.sdt ? card('CLIENT SERVICE DISCOUNT TOKENS (SDT)', kv([['ISSUED', money(i.sdt.issued)], ['REDEEMED', money(i.sdt.redeemed)], ['AVAILABLE', money(i.sdt.balance)], ['USABLE ON THIS INVOICE', money(i.sdt.usable ?? i.sdt.balance)]])) : null,
         card('THIRD-PARTY COSTS (ORDER FORM)', h('div', { class: 'small' }, i.thirdParty || 'NONE LISTED // THIRD-PARTY COSTS CANNOT BE BILLED'))) },
       { id: 'rec', label: 'FILES · NOTES · HISTORY', render: (x) => x.append(recordPanels('cfo_invoices_tb1:' + i.INVid1, { canEdit: app.canAny(['cfo.billing.manage', 'cfo.collections.manage']), kinds: ['Evidence', 'Other'], defaultKind: 'Evidence' })) },
     ],
@@ -120,6 +121,7 @@ async function addLine(i, reopen) {
 export async function printInvoice(id) {
   let p;
   try { p = await get('billing', 'print', { id }); } catch (e) { toast(e.message, 'err'); return; }
+  const tok = p.sdt?.asked || p.sdt?.usable; const hasTok = Number(tok) > 0; // Service Discount Tokens: already asked for, or what can still be used
   const doc = h('article', { class: 'doc' },
     h('div', { class: 'meta' }, `KAM TEAM // INVOICE ${p.No1} // ${p.Status1.toUpperCase()}`),
     h('h1', {}, 'Invoice ' + p.No1),
@@ -131,8 +133,11 @@ export async function printInvoice(id) {
       h('tbody', {}, p.lines.filter((l) => Number(l.Amount1) !== 0).map((l) => h('tr', {}, h('td', {}, l.Description1), h('td', { class: 'num' }, fmt.num(l.Qty1, 2)), h('td', { class: 'num' }, money(l.Rate1)), h('td', { class: 'num' }, money(l.Amount1)))),
         h('tr', { class: 'total' }, h('td', { colspan: 3 }, 'Total'), h('td', { class: 'num' }, money(p.Total1))),
         p.payments.length ? h('tr', {}, h('td', { colspan: 3 }, 'Payments received'), h('td', { class: 'num' }, '− ' + money(p.Paid1))) : null,
-        h('tr', { class: 'total' }, h('td', { colspan: 3 }, 'Balance due'), h('td', { class: 'num' }, money(p.Balance1))))),
-    p.payments.length ? [h('h2', {}, 'Payments'), h('table', {}, h('tbody', {}, p.payments.map((x) => h('tr', {}, h('td', {}, fmt.date(x.Paid1)), h('td', {}, x.Method1), h('td', { class: 'num' }, money(x.Amount1))))))] : null,
+        h('tr', { class: 'total' }, h('td', { colspan: 3 }, 'Balance due'), h('td', { class: 'num' }, money(p.Balance1))),
+        hasTok ? [h('tr', {}, h('td', { colspan: 3 }, `${p.sdt.asked ? 'Service Discount Tokens (SDT) you asked to use' : 'If you use your Service Discount Tokens (SDT)'}: ${tok} tokens`), h('td', { class: 'num' }, '− ' + money(tok))),
+          h('tr', { class: 'total' }, h('td', { colspan: 3 }, p.sdt.asked ? 'Left to pay after your tokens' : 'Left to pay if you use your tokens'), h('td', { class: 'num' }, money(p.sdt.asked ? p.sdt.toPay : p.sdt.left)))] : null)),
+    hasTok ? h('div', { class: 'legal' }, '1 token = US$1 off. To use them, open 04 INVOICES in the client portal, press PAY →, then USE MY TOKENS →. Tokens are a discount, never cash.') : null,
+    p.payments.length ? [h('h2', {}, 'Payments'), h('table', {}, h('tbody', {}, p.payments.map((x) => h('tr', {}, h('td', {}, fmt.date(x.Paid1)), h('td', {}, x.Method1 === 'SDT' ? 'Service Discount Tokens (SDT)' : x.Method1), h('td', { class: 'num' }, money(x.Amount1))))))] : null,
     p.Type1 === 'Setup Deposit' ? h('div', { class: 'legal' }, `This is the ${fmt.num(p.DownPct1, 0)}% setup deposit due on signing. Work starts after it is received.`) : null,
     h('div', { class: 'legal' }, 'Please quote the invoice number with your payment. KAM TEAM never asks for card numbers or passwords by email or chat.'),
     h('div', { class: 'meta', style: { marginTop: '18px' } }, `Printed ${new Date().toISOString().slice(0, 10)}`));

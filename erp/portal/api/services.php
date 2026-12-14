@@ -43,10 +43,10 @@ try {
         $s = db_one('SELECT SRVid1, Code1, Name1 FROM cgo_services_tb1 WHERE SRVid1 = ? AND Active1 = 1 AND Code1 <> \'CUSTOM\'', [$v['SRVid1']]) ?? json_error('NOT FOUND', 404);
         $ref = 'cgo_clients_tb1:' . $c['CLIid1'];
         if (db_val("SELECT 1 FROM tasks_tb1 WHERE Type1 = 'SERVICE_INTEREST' AND Ref1 = ? AND Status1 = 'Open' AND Title1 LIKE ?", [$ref, '%' . $s['Code1'] . '%'])) {
-            json_error('WE ALREADY HAVE YOUR REQUEST FOR THIS PACKAGE // YOUR ACCOUNT MANAGER WILL CONTACT YOU', 409);
+            json_error('WE ALREADY HAVE YOUR REQUEST FOR THIS SERVICE // YOUR ACCOUNT MANAGER WILL CONTACT YOU', 409);
         }
         $tid = db_tx(fn () => task_create('SERVICE_INTEREST', 'cgo', $ref, "CLIENT INTERESTED // {$c['Code1']} {$c['Company1']} · {$s['Code1']} {$s['Name1']}", $c['AcctUid1'] ? (int) $c['AcctUid1'] : null, $c['AcctUid1'] ? null : 'ACCTMGR',
-            add_business_days(date('Y-m-d H:i:s'), 2), null, "Sent from the client portal SERVICES tab by {$c['ContactName']}." . (empty($v['Note1']) ? '' : "\nClient note: {$v['Note1']}") . ((float) ($cb = sdt_balance((int) $c['CLIid1'])['referral']) > 0 ? "\nThis client has US\$$cb referral credit to use on this package's setup invoice (Finance records it as SDT)." : '') . "\nContact the client, then open a New deal (Type Upsell / Cross-sell) in CGO 02 if they want a proposal."));
+            add_business_days(date('Y-m-d H:i:s'), 2), null, "Sent from the client portal SERVICES tab by {$c['ContactName']}." . (empty($v['Note1']) ? '' : "\nClient note: {$v['Note1']}") . ((float) ($cb = sdt_balance((int) $c['CLIid1'])['referral']) > 0 ? "\nThis client has US\$$cb in Service Discount Tokens (SDT) to use on this service's setup invoice." : '') . "\nContact the client, then open a New deal (Type Upsell / Cross-sell) in CGO 02 if they want a proposal."));
         json_out(['TSKid1' => $tid, 'message' => 'THANK YOU // YOUR ACCOUNT MANAGER WILL CONTACT YOU ABOUT ' . strtoupper($s['Name1'])]);
     }
 
@@ -66,6 +66,7 @@ try {
         unset($r['Includes1'], $r['ownSetup'], $r['ownMonthly'], $r['CTRid1'], $r['Activation1'], $r['MonthlyStart1']);
     }
     unset($r);
+    $bal = sdt_balance((int) $c['CLIid1']); // Service Discount Tokens
     $others = [];
     foreach (db_all('SELECT SRVid1, Code1, Name1, Division1, Setup1, Monthly1, Includes1 FROM cgo_services_tb1 WHERE Active1 = 1 AND Code1 <> \'CUSTOM\' ORDER BY Code1') as $s) {
         if (in_array((int) $s['SRVid1'], $have, true)) {
@@ -74,11 +75,11 @@ try {
         $s['includes'] = includes($s['Includes1']);
         unset($s['Includes1']);
         $s['asked'] = (bool) db_val("SELECT 1 FROM tasks_tb1 WHERE Type1 = 'SERVICE_INTEREST' AND Ref1 = ? AND Status1 = 'Open' AND Title1 LIKE ?", ['cgo_clients_tb1:' . $c['CLIid1'], '%' . $s['Code1'] . '%']);
+        $s['setupAfter'] = (float) $bal['balance'] > 0 ? (string) db_val('SELECT GREATEST(0, CAST(? AS DECIMAL(18,2)) - CAST(? AS DECIMAL(18,2)))', [$s['Setup1'], (string) $bal['balance']]) : null;
         $others[] = $s;
     }
-    // MY REFERRAL CODE: credit lines show date, amount and status only, never who the new client is.
-    $bal = sdt_balance((int) $c['CLIid1']);
-    json_out(['active' => $active, 'others' => $others, 'referral' => ['code' => $c['Code1'], 'number' => ltrim(substr((string) $c['Code1'], 3), '0'), 'pct' => cref_pct(), 'canRefer' => cref_can_refer($c), 'available' => $bal['referral'],
+    // SERVICE DISCOUNT TOKENS: the lines show date, amount and status only, never who the new client is.
+    json_out(['active' => $active, 'others' => $others, 'referral' => ['code' => $c['Code1'], 'number' => ltrim(substr((string) $c['Code1'], 3), '0'), 'pct' => cref_pct(), 'canRefer' => cref_can_refer($c), 'available' => $bal['balance'], 'used' => $bal['redeemed'],
         'rows' => db_all("SELECT COMdate1, Amount1, CASE WHEN Status1 = 'Paid' THEN 'Added' WHEN Status1 = 'Rejected' THEN 'Not approved' ELSE 'Being checked' END AS Status1 FROM cfo_commissions_tb1 WHERE RefCLIid1 = ? AND Type1 = ? ORDER BY COMid1 DESC", [$c['CLIid1'], CREF_TYPE])]]);
 } catch (Throwable $e) {
     fail_server($e);

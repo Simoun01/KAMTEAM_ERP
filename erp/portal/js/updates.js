@@ -31,7 +31,7 @@ function draw() {
   bell.replaceChildren('🔔 ', h('span', { class: 'bell-word' }, 'NEWS'), count ? h('span', { class: 'bell-n' }, String(count)) : '');
   bell.setAttribute('aria-label', count ? `${count} new message(s)` : 'No new messages');
   document.title = (count ? `(${count}) ` : '') + baseTitle;
-  const todo = {};
+  const todo = { overview: news.filter((n) => n.todo).length };
   for (const n of news) if (n.todo) { const m = n.page.split('/')[1]; todo[m] = (todo[m] || 0) + 1; }
   document.querySelectorAll('.nav a').forEach((a) => {
     a.querySelector('.nav-n')?.remove();

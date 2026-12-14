@@ -16,6 +16,17 @@ The client portal is part of the COO Delivery Ops build. Deployment, GRANTs (`er
 - **Before real use:** fill in KAM TEAM's legal name, registration number and address in `AGREEMENT_PARTY` (`erp/cgo/api/_agreement.php`), and have the contract text reviewed by a lawyer.
 - Grants: COO README §4.
 
+**00 Overview** (no schema change; the first page after sign-in):
+- NEEDS ATTENTION lists what waits for the client, most urgent first. **Urgent:** an invoice due today or late, or a proposal that expires within 3 days. **Important:** sign a proposal or contract, review work, answer a support request we are waiting on, an invoice due within 7 days. **When you can:** a later invoice, a rating for support resolved in the last 30 days.
+- An invoice leaves the list when the client presses I'VE PAID: Finance is checking it. It comes back if Finance closes the check and the invoice is still open.
+- `api/_updates.php` is the one source for this page, the NEWS bell and the menu counts. Change the rules there only.
+
+**Service Discount Tokens (SDT)** (no schema change): 1 token = US$1 off, never cash. The name replaces "service credit" everywhere.
+- 04 INVOICES shows the tokens, how they work, and for each open invoice: balance, tokens that can be used, what is left to pay. USE MY TOKENS → sends a `CLIENT USES SDT` COLLECTION task to Finance, who record a payment with the method SDT (filled in). The request changes nothing on the invoice. Tokens asked for on one invoice cannot be asked for on another.
+- The spending rules are unchanged (`shared/client_referral.php`): referral tokens only on the setup invoices of another service; partner tokens on any own invoice.
+
+**05 Assets and milestones** (no schema change): FINISHED WORK lists the link and the client-visible files of each task that is Completed, or sent to the client for review. The same assets are on the milestone and on completed work in 01 PROJECTS. Staff add them with ADD ASSET FOR CLIENT → (COO 02, task page or MILESTONES tab). Code: `work_assets()` in `api/_portal.php`.
+
 **News and automatic refresh** (no schema change):
 - `api/updates.php` tells the open page what is new: proposals and contracts to sign, reviews, project start and delivery, reports, invoices and payments, support replies. `js/updates.js` asks every 15 seconds while the page is visible.
 - The page redraws itself when its data changed, but never while the client types, signs or has a window open. New items show a message with **OPEN →**, a count on the **NEWS** bell and in the browser tab; items waiting for the client are counted in the menu. Desktop messages are optional (the client allows them in NEWS).

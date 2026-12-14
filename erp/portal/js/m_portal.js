@@ -1,6 +1,6 @@
-// Client Portal screens: 01 PROJECTS · 02 REVIEWS (ACCEPT → / REQUEST CHANGES →) · 03 REPORTS (sent only, printable) ·
-// 04 INVOICES (+ SDT balance) · 05 ASSETS (never credentials) · 06 SUPPORT (tickets, replies, CSAT) ·
-// 07 SERVICES (active packages + what each includes; other KAM packages: ASK ABOUT THIS →) ·
+// Client Portal screens: 00 OVERVIEW (what needs the client's attention, most urgent first) · 01 PROJECTS · 02 REVIEWS (ACCEPT → / REQUEST CHANGES →) · 03 REPORTS (sent only, printable) ·
+// 04 INVOICES (+ Service Discount Tokens, SDT) · 05 ASSETS (finished work + accounts, never credentials) · 06 SUPPORT (tickets, replies, CSAT) ·
+// 07 SERVICES (active services + what each includes; tokens; other KAM services: ASK ABOUT THIS →) ·
 // 08 PROPOSAL & CONTRACT (read, e-sign inside the contract, signed PDF; ASK FOR CHANGES →).
 // Plain client language; no internal notes, producer hours or guarantees of results.
 import { h, fmt, chip, card, simpleTable, pageHead, formModal, kv, toast, stat, printDoc, confirmModal, put, modal } from '../../shared/ui/ui.js';
@@ -12,12 +12,41 @@ import { app, get, post, download, rerender } from '../../shared/ui/core.js';
 const NO_GUARANTEE = 'KAM TEAM does not guarantee search rankings, AI citations, leads, sales or revenue.';
 const pkg = (code, name) => h('span', {}, h('span', { class: 'chip ink' }, code), ' ', name || '');
 const fileList = (files) => (files.length ? h('ul', {}, files.map((f) => h('li', {}, h('button', { class: 'link sm', on: { click: () => download('file', f.FILid1) } }, (f.isLink ? 'OPEN ' : 'DOWNLOAD ') + f.Name1)))) : h('div', { class: 'small muted' }, 'No files shared yet.'));
+/** Links and files of one finished task (05 ASSETS, and the milestone itself in 01 PROJECTS). */
+const assetLinks = (list) => (list?.length ? h('div', { class: 'row' }, list.map((a) => (a.url ? h('a', { class: 'btn sm', href: a.url, target: '_blank', rel: 'noopener noreferrer' }, 'OPEN THE WORK →')
+  : h('button', { class: 'sm', type: 'button', on: { click: (e) => { e.stopPropagation(); download('file', a.FILid1); } } }, (a.isLink ? 'OPEN ' : 'DOWNLOAD ') + a.name)))) : '—');
+const sdt = (v) => `${Number(v).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} SDT`; // display only
 const thread = (notes) => (notes.length ? h('div', { class: 'stack' }, notes.map((n) => h('div', { class: 'note' }, h('div', { class: 'mono small muted' }, `${n.fromClient ? 'YOU' : n.Author} · ${fmt.dt(n.NOTdate1)}`), h('div', { style: { whiteSpace: 'pre-wrap' } }, n.Body1)))) : h('div', { class: 'small muted' }, 'No messages yet.'));
 
 async function header(el, code, title, accent) {
   const c = await get('projects', 'client');
   el.append(pageHead(`${c.Company1} // ${code}`, title, accent));
   return c;
+}
+
+// ---------------- 00 overview ----------------
+const LEVEL = { 1: ['r', '■ URGENT'], 2: ['a', '▲ IMPORTANT'], 3: ['grey', '● WHEN YOU CAN'] };
+/** When it must be done, in words: "3 DAYS LATE", "DUE TODAY", "5 DAYS LEFT". */
+function timeLeft(n) {
+  if (n.days === null || n.days === undefined) return n.at ? `WAITING SINCE ${fmt.date(n.at)}` : 'WAITING FOR YOU';
+  const d = Math.abs(n.days); const days = `${d} DAY${d === 1 ? '' : 'S'}`;
+  return `${n.days < 0 ? `${days} LATE` : n.days === 0 ? 'LAST DAY IS TODAY' : `${days} LEFT`} · ${fmt.date(n.by)}`;
+}
+export async function overview(el) {
+  const c = await header(el, '00 // OVERVIEW', 'Your', 'overview');
+  const d = await get('overview', 'list');
+  if (c.newClient && !c.proposals) el.append(h('div', { class: 'banner' }, 'WELCOME // WE ARE PREPARING YOUR PROPOSAL AND CONTRACT. THEY SHOW UP HERE WHEN THEY ARE READY TO SIGN'));
+  el.append(card('NEEDS ATTENTION // MOST URGENT FIRST', d.todo.length
+    ? h('ol', { class: 'att' }, d.todo.map((n) => h('li', { class: 'att-' + n.level },
+      h('span', { class: 'chip ' + LEVEL[n.level][0] }, LEVEL[n.level][1]),
+      h('div', { class: 'att-text' }, h('strong', {}, n.text), h('div', { class: 'mono small muted' }, timeLeft(n))),
+      h('a', { class: 'btn sm' + (n.level < 3 ? ' primary' : ''), href: n.page }, n.action))))
+    : h('div', { class: 'empty' }, 'NOTHING NEEDS YOUR ATTENTION // ALL CAUGHT UP')));
+  el.append(h('div', { class: 'grid g4' }, stat(d.todo.length, d.todo.length === 1 ? 'THING NEEDS YOUR ATTENTION' : 'THINGS NEED YOUR ATTENTION', { key: d.todo.length > 0 }),
+    stat(d.projects, 'YOUR PROJECTS'), stat(fmt.money(d.outstanding), 'OUTSTANDING BALANCE'), stat(c.AcctName || '—', 'YOUR ACCOUNT MANAGER')));
+  el.append(card('LATEST NEWS', d.news.length
+    ? h('ul', { class: 'att' }, d.news.map((n) => h('li', {}, h('div', { class: 'att-text' }, n.text, h('div', { class: 'mono small muted' }, fmt.date(n.at))), h('a', { class: 'btn sm', href: n.page }, 'OPEN →'))))
+    : h('p', { class: 'small muted' }, 'No news yet. Project updates, reports, payments and replies show up here by themselves.')));
 }
 
 // ---------------- 01 projects ----------------
@@ -43,10 +72,10 @@ async function projectPage(el, id) {
   const p = await get('projects', 'get', { id });
   el.append(pageHead(`01 // ${p.Code1}`, p.PackageName || p.Name1, '', [h('a', { href: '#/projects', class: 'btn' }, '← PROJECTS')]));
   el.append(card('PROJECT', kv([['PACKAGE', pkg(p.Package1, p.PackageName)], ['STATUS', chip(p.Status1)], ['STARTED', fmt.date(p.Start1)], ['TARGET', fmt.date(p.Due1)], ['DELIVERED', fmt.date(p.Delivered1)], ['PROJECT MANAGER', p.PmName]])));
-  el.append(card('MILESTONES', simpleTable([{ key: 'Title1', label: 'MILESTONE' }, { label: 'TARGET', render: (m) => fmt.date(m.Due1) }, { label: 'STATUS', render: (m) => chip(m.Status1) }, { label: 'COMPLETED', render: (m) => fmt.date(m.Completed1) }], p.milestones, { empty: 'NO MILESTONES' })));
+  el.append(card('MILESTONES', simpleTable([{ key: 'Title1', label: 'MILESTONE' }, { label: 'TARGET', render: (m) => fmt.date(m.Due1) }, { label: 'STATUS', render: (m) => chip(m.Status1) }, { label: 'COMPLETED', render: (m) => fmt.date(m.Completed1) }, { label: 'ASSETS', render: (m) => assetLinks(m.assets) }], p.milestones, { empty: 'NO MILESTONES' })));
   el.append(card('IN PROGRESS', simpleTable([{ key: 'Title1', label: 'ITEM' }, { key: 'Workstream1', label: 'AREA' }, { label: 'TARGET', render: (t) => fmt.date(t.Due1) }, { label: 'STATUS', render: (t) => chip(t.Status1) }], p.inProgress, { empty: 'NOTHING IN PROGRESS' })));
   el.append(card('COMPLETED WORK (VERIFIED)', simpleTable([{ key: 'Title1', label: 'ITEM' }, { key: 'Workstream1', label: 'AREA' }, { key: 'Phase1', label: 'PHASE' }, { label: 'COMPLETED', render: (t) => fmt.date(t.Completed1) },
-    { label: 'YOUR DECISION', render: (t) => (t.ClientDecision1 ? chip(t.ClientDecision1) : '—') }], p.completed, { empty: 'NOTHING COMPLETED YET' })));
+    { label: 'YOUR DECISION', render: (t) => (t.ClientDecision1 ? chip(t.ClientDecision1) : '—') }, { label: 'ASSETS', render: (t) => assetLinks(t.assets) }], p.completed, { empty: 'NOTHING COMPLETED YET' })));
 }
 
 // ---------------- 02 reviews ----------------
@@ -113,25 +142,47 @@ export async function invoices(el) {
   const d = await get('invoices', 'list');
   const methods = d.payQr || [];
   const open = d.invoices.filter(payable);
-  el.append(h('div', { class: 'grid g4' }, stat(fmt.money(d.outstanding), 'OUTSTANDING BALANCE', { key: Number(d.outstanding) > 0 }), d.sdt ? stat(fmt.money(d.sdt.balance), 'SDT SERVICE CREDIT AVAILABLE', { sub: `ISSUED ${fmt.money(d.sdt.issued)} · USED ${fmt.money(d.sdt.used)}${Number(d.sdt.referral) > 0 ? ` · ${fmt.money(d.sdt.referral)} IS REFERRAL CREDIT, FOR ANOTHER PACKAGE` : ''}` }) : null));
+  el.append(h('div', { class: 'grid g4' }, stat(fmt.money(d.outstanding), 'OUTSTANDING BALANCE', { key: Number(d.outstanding) > 0 }), stat(sdt(d.sdt.balance), 'SERVICE DISCOUNT TOKENS (SDT)', { sub: `RECEIVED ${sdt(d.sdt.issued)} · USED ${sdt(d.sdt.used)}` })));
   if (open.length) {
     el.append(card('HOW TO PAY', h('p', { class: 'small' }, methods.length
       ? `Press PAY → to see our payment QR code${methods.length > 1 ? 's' : ''} (${methods.map((m) => m.label).join(', ')}). Scan it with your banking or e-wallet app, put the invoice number in the payment reference, then press I'VE PAID → so our Finance team can check it.`
       : 'Pay by bank transfer to the account on your invoice, with the invoice number as the reference. Then press PAY → and I\'VE PAID → so our Finance team can check it.'),
     h('div', { class: 'stack' }, open.map((i) => h('div', { class: 'row pay-row' },
       h('span', { class: 'mono' }, i.No1), h('span', {}, `${fmt.money(i.Balance1)} · due ${fmt.date(i.Due1)}`), chip(i.Status1),
+      i.sdt.asked ? h('span', { class: 'small' }, `− ${sdt(i.sdt.asked)} = `, h('strong', {}, `${fmt.money(i.sdt.toPay)} left to pay`)) : Number(i.sdt.usable) > 0 ? h('span', { class: 'small' }, `− ${sdt(i.sdt.usable)} if you use your tokens = `, h('strong', {}, fmt.money(i.sdt.left))) : null,
       h('button', { class: 'sm primary', on: { click: () => payModal(i, methods) } }, 'PAY →'),
+      i.sdt.asked ? h('span', { class: 'chip', title: 'Finance takes the tokens off your invoice' }, 'TOKENS REQUESTED // FINANCE IS CHECKING') : null,
       i.noticeSent ? h('span', { class: 'chip', title: 'Finance is checking your payment' }, 'NOTICE SENT // FINANCE IS CHECKING') : null)))));
   }
+  el.append(tokenGuide(d));
   el.append(simpleTable([{ key: 'No1', label: 'INVOICE', mono: true }, { key: 'Type1', label: 'TYPE' }, { label: 'ISSUED', render: (i) => fmt.date(i.Issue1) }, { label: 'DUE', render: (i) => fmt.date(i.Due1) },
     { label: 'TOTAL', num: true, render: (i) => fmt.money(i.Total1) }, { label: 'PAID', num: true, render: (i) => fmt.money(i.Paid1) }, { label: 'BALANCE', num: true, render: (i) => fmt.money(i.Balance1) }, { label: 'STATUS', render: (i) => chip(i.Status1) },
-    { label: 'PAYMENTS', render: (i) => (i.payments.length ? i.payments.map((p) => `${fmt.date(p.Paid1)} ${p.Method1} ${fmt.money(p.Amount1)}`).join(' · ') : '—') }],
+    { label: 'PAYMENTS', render: (i) => (i.payments.length ? i.payments.map((p) => (p.Method1 === 'SDT' ? `${fmt.date(p.Paid1)} Tokens ${sdt(p.Amount1)}` : `${fmt.date(p.Paid1)} ${p.Method1} ${fmt.money(p.Amount1)}`)).join(' · ') : '—') }],
   d.invoices, { empty: 'NO INVOICES YET' }));
   el.append(h('p', { class: 'small muted' }, 'Questions about an invoice? Open a support request. Never send card numbers or passwords through the portal or by email.'));
 }
 
+/** How a Service Discount Token changes what the client pays. The example uses their own open invoice when tokens fit it. */
+function tokenGuide(d) {
+  const has = Number(d.sdt.balance) > 0;
+  const fits = d.invoices.find((i) => payable(i) && !i.sdt.asked && Number(i.sdt.usable) > 0);
+  return card('SERVICE DISCOUNT TOKENS (SDT) // HOW TO USE THEM',
+    h('p', { class: 'small' }, h('strong', {}, '1 token = US$1 off an invoice. '), has ? `You have ${sdt(d.sdt.balance)}. ` : 'You have no tokens yet. ', 'You get tokens when a business you referred becomes a KAM TEAM client: your code is in ', h('a', { href: '#/services' }, '07 SERVICES'), '.'),
+    fits ? kv([['INVOICE', fits.No1], ['BALANCE', fmt.money(fits.Balance1)], ['YOUR TOKENS', '− ' + sdt(fits.sdt.usable)], ['LEFT TO PAY', h('strong', {}, fmt.money(fits.sdt.left))]])
+      : kv([['EXAMPLE SETUP INVOICE', '$500.00'], ['50 TOKENS', '− 50.00 SDT'], ['LEFT TO PAY', h('strong', {}, '$450.00')]]),
+    fits ? h('div', { class: 'row', style: { margin: '10px 0' } }, h('button', { class: 'sm primary', on: { click: () => useTokens(fits) } }, 'USE MY TOKENS →')) : null,
+    h('p', { class: 'small muted' }, (Number(d.sdt.referral) > 0 || !has ? 'Tokens from referrals are for the setup fee of another service, not your first one and not monthly fees. ' : '') + 'Tokens are a discount, never cash. Finance takes them off the invoice, usually within 1 business day.'));
+}
+async function useTokens(i) {
+  const r = await formModal({ title: `USE MY TOKENS // ${i.No1}`, submitLabel: 'USE TOKENS →',
+    intro: `Balance ${fmt.money(i.Balance1)}. You can use up to ${sdt(i.sdt.usable)} here; with all of them ${fmt.money(i.sdt.left)} is left to pay. Finance takes them off the invoice.`,
+    fields: [{ name: 'Amount1', label: 'TOKENS TO USE (1 TOKEN = US$1)', type: 'money', required: true, value: i.sdt.usable, validate: (v) => (/^\d{1,16}(\.\d{1,2})?$/.test(v) ? '' : 'A NUMBER WITH AT MOST 2 DECIMALS') }],
+    onSubmit: (v) => post('invoices', 'use_sdt', { INVid1: i.INVid1, ...v }) });
+  if (r) { toast(r.message || 'SENT'); rerender(); }
+}
+
 /** Link payloads may carry {amount} / {invoice}; a bank QR (EMV) is shown exactly as Finance saved it. */
-const payPayload = (m, i) => (m.kind === 'link' ? m.payload.replaceAll('{amount}', encodeURIComponent(i.Balance1)).replaceAll('{invoice}', encodeURIComponent(i.No1)) : m.payload);
+const payPayload = (m, i) => (m.kind === 'link' ? m.payload.replaceAll('{amount}', encodeURIComponent(i.sdt?.toPay ?? i.Balance1)).replaceAll('{invoice}', encodeURIComponent(i.No1)) : m.payload);
 
 function payModal(i, methods) {
   const qrBox = (m) => {
@@ -143,7 +194,8 @@ function payModal(i, methods) {
       m.note ? h('div', { class: 'small muted' }, m.note) : null);
   };
   const body = h('div', { class: 'stack' },
-    kv([['INVOICE', i.No1], ['AMOUNT TO PAY', fmt.money(i.Balance1)], ['DUE', fmt.date(i.Due1)]]),
+    kv([['INVOICE', i.No1], ['BALANCE', fmt.money(i.Balance1)], i.sdt.asked ? ['TOKENS REQUESTED', '− ' + sdt(i.sdt.asked)] : null, ['AMOUNT TO PAY', h('strong', {}, fmt.money(i.sdt.toPay))], ['DUE', fmt.date(i.Due1)]].filter(Boolean)),
+    !i.sdt.asked && !i.noticeSent && Number(i.sdt.usable) > 0 ? h('div', { class: 'banner ok' }, `YOU CAN USE ${sdt(i.sdt.usable)} HERE AND PAY ${fmt.money(i.sdt.left)} INSTEAD // USE YOUR TOKENS FIRST, THEN PAY THE REST`) : null,
     methods.length
       ? h('div', { class: 'payqr-grid' }, methods.map(qrBox))
       : h('p', { class: 'small' }, 'No QR code has been set up yet. Please pay by bank transfer to the account on your invoice.'),
@@ -151,6 +203,7 @@ function payModal(i, methods) {
     h('p', { class: 'small muted' }, 'Scanning opens your own banking or e-wallet app: KAM TEAM never sees your card or account details. Your invoice updates once Finance has confirmed the money arrived.'));
   const m = modal({ title: `PAY ${i.No1}`, body, wide: methods.length > 1,
     footer: [h('button', { type: 'button', on: { click: () => m.close() } }, 'CLOSE'),
+      !i.sdt.asked && !i.noticeSent && Number(i.sdt.usable) > 0 ? h('button', { type: 'button', on: { click: () => { m.close(); useTokens(i); } } }, 'USE MY TOKENS →') : null,
       i.noticeSent ? h('span', { class: 'chip' }, 'NOTICE ALREADY SENT // FINANCE IS CHECKING') : h('button', { class: 'primary', on: { click: () => { m.close(); paidNotice(i, methods); } } }, 'I\'VE PAID →')] });
 }
 
@@ -160,7 +213,7 @@ async function paidNotice(i, methods) {
     intro: 'Tell us about the payment so Finance can find it. Use the transfer or transaction ID from your receipt, never a card or full account number.',
     fields: [
       { name: 'Paid1', label: 'DATE PAID', type: 'date', required: true, value: new Date().toISOString().slice(0, 10) },
-      { name: 'Amount1', label: 'AMOUNT PAID', type: 'money', required: true, value: i.Balance1, validate: (v) => (/^\d{1,16}(\.\d{1,2})?$/.test(v) ? '' : 'A NUMBER WITH AT MOST 2 DECIMALS') },
+      { name: 'Amount1', label: 'AMOUNT PAID', type: 'money', required: true, value: Number(i.sdt?.toPay) > 0 ? i.sdt.toPay : i.Balance1, validate: (v) => (/^\d{1,16}(\.\d{1,2})?$/.test(v) ? '' : 'A NUMBER WITH AT MOST 2 DECIMALS') },
       { name: 'Method1', label: 'PAID WITH', type: 'select', required: true, options: opts, value: opts[0] },
       { name: 'Reference1', label: 'TRANSFER / TRANSACTION ID', required: true, placeholder: 'From your receipt', validate: (v) => ((v.match(/\d/g) || []).length >= 8 && /\d[\d \-]{6,}\d/.test(v) ? 'NOT A CARD OR ACCOUNT NUMBER // THE TRANSACTION ID, OR LAST 4 DIGITS AT MOST' : '') },
     ],
@@ -173,7 +226,9 @@ export async function assets(el) {
   await header(el, '05 // ASSETS', 'Your digital', 'assets');
   const d = await get('assets', 'list');
   el.append(h('div', { class: 'banner warn', role: 'note' }, d.note));
-  el.append(card('ASSETS', simpleTable([{ key: 'Type1', label: 'TYPE' }, { key: 'Name1', label: 'ASSET' }, { key: 'Provider1', label: 'PROVIDER' }, { key: 'OwnedBy1', label: 'OWNED BY' },
+  el.append(card('FINISHED WORK // LINKS AND FILES OF EVERY PIECE OF WORK WE COMPLETED', simpleTable([{ label: 'WORK', render: (w) => h('span', {}, w.Title1, ' ', Number(w.Milestone1) ? h('span', { class: 'chip ink' }, 'MILESTONE') : null) }, { label: 'PROJECT', render: (w) => h('a', { href: '#/projects/' + w.PRJid1, class: 'mono' }, w.Project) }, { key: 'Workstream1', label: 'AREA' },
+    { label: 'COMPLETED', render: (w) => (w.Status1 === 'Completed' ? fmt.date(w.Completed1) : h('a', { href: '#/reviews/' + w.DLVid1 }, 'WAITING FOR YOUR REVIEW →')) }, { label: 'ASSETS', render: (w) => assetLinks(w.assets) }], d.work, { empty: 'NO FINISHED WORK YET // IT SHOWS UP HERE BY ITSELF' })));
+  el.append(card('YOUR ACCOUNTS AND PLATFORMS', simpleTable([{ key: 'Type1', label: 'TYPE' }, { key: 'Name1', label: 'ASSET' }, { key: 'Provider1', label: 'PROVIDER' }, { key: 'OwnedBy1', label: 'OWNED BY' },
     { label: 'KAM ACCESS', render: (a) => a.Access1 || '—' }, { label: 'MFA', render: (a) => a.Mfa1 || '—' }, { label: 'RENEWAL', render: (a) => fmt.date(a.Renewal1) }, { label: 'STATUS', render: (a) => chip(a.Status1) }], d.assets, { empty: 'NO ASSETS RECORDED' })));
   el.append(card('GOHIGHLEVEL ACCOUNTS', simpleTable([{ key: 'Name1', label: 'ACCOUNT' }, { key: 'Plan1', label: 'PLAN' }, { key: 'Snapshot1', label: 'SNAPSHOT' }, { label: 'LIVE', render: (g) => fmt.date(g.Live1) }, { label: 'STATUS', render: (g) => chip(g.Status1) }], d.ghl, { empty: 'NO GHL ACCOUNTS' })));
 }
@@ -223,21 +278,21 @@ function trainingCard() {
     v.addEventListener('play', () => grid.querySelectorAll('video').forEach((o) => { if (o !== v) o.pause(); })); // one episode at a time
     return h('figure', { class: 'edu-video' }, v, h('figcaption', {}, h('span', { class: 'mono small muted' }, 'EPISODE ' + ep), h('strong', {}, ` KAM Package Training — EP${ep}`)));
   }));
-  return card(`SERIES // KAM PACKAGE TRAINING · ${TRAINING.length} SHORT EPISODES · WHAT EACH PACKAGE INCLUDES`, grid);
+  return card(`SERIES // KAM PACKAGE TRAINING · ${TRAINING.length} SHORT EPISODES · WHAT EACH SERVICE INCLUDES`, grid);
 }
 const incl = (title, items) => (items.length ? h('div', {}, h('div', { class: 'mono small muted' }, title), h('ul', { class: 'small' }, items.map((x) => h('li', {}, x)))) : null);
 
-// MY REFERRAL CODE: a new client gives this code to KAM; you get service credit for another package, never cash.
+// SERVICE DISCOUNT TOKENS (SDT): a new client gives your code to KAM; you get tokens for another service, never cash.
 function referralCard(r) {
   const copy = h('button', { class: 'sm', type: 'button', on: { click: async () => {
     try { await navigator.clipboard.writeText(r.code); toast('CODE COPIED'); } catch (e) { toast('COPY FAILED: SELECT THE CODE AND COPY IT'); }
   } } }, 'COPY CODE');
-  return card('MY REFERRAL CODE',
-    h('div', { class: 'grid g2' }, stat(h('span', { style: { userSelect: 'all' } }, r.code), 'YOUR CODE'), stat(fmt.money(r.available), 'REFERRAL CREDIT TO USE', { key: Number(r.available) > 0 })),
-    r.canRefer ? h('div', { class: 'row' }, copy) : h('div', { class: 'banner warn' }, 'YOUR CODE WORKS WHILE YOU HAVE A SIGNED, ACTIVE CONTRACT'),
-    h('p', { class: 'small' }, `Know a business that needs KAM TEAM? Ask them to tell us your code, or just the number ${r.number}, when they talk to us. When they pay the setup deposit of their first package, you get ${r.pct}% of that deposit as credit.`),
-    h('p', { class: 'small' }, 'Use the credit on the setup fee of another package: press ASK ABOUT THIS → below and our Finance team takes it off your invoice. It is a discount, not cash, and it is not for monthly fees.'),
-    r.rows.length ? simpleTable([{ label: 'DATE', render: (x) => fmt.date(x.COMdate1) }, { label: 'CREDIT', num: true, render: (x) => fmt.money(x.Amount1) }, { label: 'STATUS', render: (x) => chip(x.Status1) }], r.rows) : null);
+  return card('MY SERVICE DISCOUNT TOKENS (SDT) // MY REFERRAL CODE',
+    h('div', { class: 'grid g2' }, stat(h('span', { style: { userSelect: 'all' } }, r.code), 'YOUR CODE'), stat(sdt(r.available), 'TOKENS TO USE // 1 TOKEN = US$1 OFF', { key: Number(r.available) > 0, sub: Number(r.used) > 0 ? `USED SO FAR ${sdt(r.used)}` : undefined })),
+    r.canRefer ? h('div', { class: 'row', style: { margin: '10px 0' } }, copy) : h('div', { class: 'banner warn' }, 'YOUR CODE WORKS WHILE YOU HAVE A SIGNED, ACTIVE CONTRACT'),
+    h('p', { class: 'small' }, `Know a business that needs KAM TEAM? Ask them to tell us your code, or just the number ${r.number}, when they talk to us. When they pay the setup deposit of their first service, you get ${r.pct}% of that deposit in tokens.`),
+    h('p', { class: 'small' }, 'Use tokens on the setup fee of another service: press ASK ABOUT THIS → below. When its invoice arrives, open 04 INVOICES → PAY → USE MY TOKENS →. Tokens are a discount, not cash, and referral tokens are not for monthly fees.'),
+    r.rows.length ? simpleTable([{ label: 'DATE', render: (x) => fmt.date(x.COMdate1) }, { label: 'TOKENS', num: true, render: (x) => sdt(x.Amount1) }, { label: 'STATUS', render: (x) => chip(x.Status1) }], r.rows) : null);
 }
 
 // The recurring fee of an active package, apart from the one-time setup.
@@ -251,15 +306,16 @@ function monthlyRows(s) {
 export async function services(el) {
   await header(el, '07 // SERVICES', 'Your', 'services');
   const d = await get('services', 'list');
-  el.append(card('YOUR ACTIVE SERVICE PACKAGES', d.active.length ? h('div', { class: 'svc-grid' }, d.active.map((s) => h('section', { class: 'card' },
+  el.append(card('YOUR ACTIVE SERVICES', d.active.length ? h('div', { class: 'svc-grid' }, d.active.map((s) => h('section', { class: 'card' },
     h('h3', {}, pkg(s.Code1, s.Name1)),
     kv([['CONTRACT', s.ContractNo], ['TERM', `${fmt.date(s.Start1)} → ${fmt.date(s.End1)}`], ['PROJECT', s.ProjectStatus ? chip(s.ProjectStatus) : '—'], ...monthlyRows(s)]),
-    incl('ONE-TIME SETUP INCLUDES', s.includes.setup), Number(s.hasMonthly) ? incl('MONTHLY MANAGEMENT INCLUDES', s.includes.monthly) : null))) : h('p', { class: 'small muted' }, 'No active service package yet.')));
+    incl('ONE-TIME SETUP INCLUDES', s.includes.setup), Number(s.hasMonthly) ? incl('MONTHLY MANAGEMENT INCLUDES', s.includes.monthly) : null))) : h('p', { class: 'small muted' }, 'No active service yet.')));
   if (d.referral) el.append(referralCard(d.referral));
   el.append(trainingCard());
-  el.append(card('OTHER KAM PACKAGES YOU COULD ADD', h('div', { class: 'svc-grid' }, d.others.map((s) => h('section', { class: 'card' },
+  el.append(card('OTHER KAM SERVICES YOU COULD ADD', h('div', { class: 'svc-grid' }, d.others.map((s) => h('section', { class: 'card' },
     h('h3', {}, pkg(s.Code1, s.Name1)),
     h('div', { class: 'small' }, `From ${fmt.money(s.Setup1)} one-time setup · ${fmt.money(s.Monthly1)} / month management`),
+      s.setupAfter !== null && s.setupAfter !== undefined ? h('div', { class: 'small' }, 'With your tokens the setup is ', h('strong', {}, fmt.money(s.setupAfter))) : null,
     incl('SETUP INCLUDES', s.includes.setup), incl('MONTHLY INCLUDES', s.includes.monthly),
     s.asked ? h('span', { class: 'chip' }, 'REQUEST SENT // YOUR ACCOUNT MANAGER WILL CONTACT YOU') : h('button', { class: 'sm primary', on: { click: () => askAbout(s) } }, 'ASK ABOUT THIS →'))))));
   el.append(h('p', { class: 'small muted' }, 'Prices are list prices before any agreed discount; your Account Manager confirms the scope and price in a proposal. ' + NO_GUARANTEE));

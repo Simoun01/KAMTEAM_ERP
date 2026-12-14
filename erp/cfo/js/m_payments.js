@@ -62,7 +62,7 @@ async function reminders(x) {
 
 async function sdt(x) {
   const rows = await get('payments', 'sdt');
-  x.append(h('p', { class: 'small muted' }, 'SDT (service discount tokens) are issued from approved commissions of partners who are also clients, and from Client Referral credits. They are redeemed only against that client’s own invoices, up to the balance; a Client Referral credit only on the setup invoices of another package.'));
+  x.append(h('p', { class: 'small muted' }, 'SDT (service discount tokens) are issued from approved commissions of partners who are also clients, and from Client Referrals. They are redeemed only against that client’s own invoices, up to the balance; Client Referral tokens only on the setup invoices of another package.'));
   for (const r of rows) {
     x.append(card(`${r.Code1 ? `${r.Code1} ${r.Name1} // ` : ''}CLIENT ${r.ClientCode} ${r.Company1}`, h('div', { class: 'grid g3' }, stat(money(r.issued), 'ISSUED'), stat(money(r.redeemed), 'REDEEMED'), stat(money(r.balance), 'AVAILABLE', { key: true })),
       simpleTable([{ label: 'DATE', render: (l) => fmt.date(l.Date1) }, { label: 'ENTRY', render: (l) => h('span', { class: 'chip ' + (l.kind === 'ISSUED' ? 'g' : 'ink') }, l.kind) }, { key: 'Ref', label: 'REFERENCE', mono: true },
@@ -99,9 +99,10 @@ async function reconcile(id) {
 /** RECORD PAYMENT → on an invoice (the Collection Officer; never the invoice's creator). */
 export async function recordPayment(i, after) {
   const v = await formModal({ title: `RECORD PAYMENT // ${i.No1}`, intro: h('div', {}, banner(NO_CARDS, 'warn'), h('p', { class: 'small' }, `Open balance ${money(i.Balance1)}. No overpayments; the bank balance is updated in 06 within 7 days.`),
-    i.sdt ? h('p', { class: 'small' }, `SDT (service credit) usable on this invoice: ${money(i.sdt.usable ?? i.sdt.balance)} of ${money(i.sdt.balance)} available. To apply it, record a payment with the method SDT.`) : null),
-  fields: [{ name: 'Paid1', label: 'Date received', type: 'date', required: true, value: todayIso() }, { name: 'Amount1', label: 'Amount', type: 'money', required: true, value: i.Balance1 },
-    { name: 'Method1', label: 'Method', type: 'select', required: true, options: PAY_METHODS.filter((m) => m !== 'SDT' || (i.sdt && Number(i.sdt.usable ?? i.sdt.balance) > 0)) }, { name: 'Reference1', label: 'Reference (transfer ID; required unless SDT)', hint: 'Never a card number or full account number' }],
+    i.sdt ? h('p', { class: 'small' }, `Service Discount Tokens (SDT) usable on this invoice: ${money(i.sdt.usable ?? i.sdt.balance)} of ${money(i.sdt.balance)} available. To apply them, record a payment with the method SDT.`) : null,
+    i.sdtAsked ? banner(`THE CLIENT ASKED TO USE ${i.sdtAsked} TOKENS ON THIS INVOICE // ALREADY FILLED IN BELOW. RECORD MONEY RECEIVED AS A SEPARATE PAYMENT`, 'warn') : null),
+  fields: [{ name: 'Paid1', label: 'Date received', type: 'date', required: true, value: todayIso() }, { name: 'Amount1', label: 'Amount', type: 'money', required: true, value: i.sdtAsked || i.Balance1 },
+    { name: 'Method1', label: 'Method', type: 'select', required: true, value: i.sdtAsked ? 'SDT' : undefined, options: PAY_METHODS.filter((m) => m !== 'SDT' || (i.sdt && Number(i.sdt.usable ?? i.sdt.balance) > 0)) }, { name: 'Reference1', label: 'Reference (transfer ID; required unless SDT)', hint: 'Never a card number or full account number' }],
   submitLabel: 'RECORD →', onSubmit: (x) => post('payments', 'record', { INVid1: i.INVid1, ...x }) });
   if (v) { toast(v.message || 'RECORDED', v.created && v.created.length ? 'warn' : 'ok'); if (after) after(v); }
 }

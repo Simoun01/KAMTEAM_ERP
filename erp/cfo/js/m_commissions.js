@@ -58,7 +58,7 @@ export async function openCommission(id) {
     title: `COM-${c.COMid1} // ${c.Type1}`, subtitle: `${c.Status1} · ${money(c.Amount1)} · ${c.Company1}`, actions,
     tabs: [
       { id: 'ov', label: 'COMMISSION', render: (x) => put(x, alloc ? banner('MARKETING ALLOCATION // A BUDGET ALLOCATION FROM THE VERIFIED DEPOSIT, NEVER PAID OUT TO A PERSON', '') : null,
-        c.Type1 === 'Client Referral' ? banner(`SERVICE CREDIT FOR ${c.RefClientCode} ${c.RefClientName}, WHOSE CODE BROUGHT THIS NEW CLIENT // NEVER CASH // SPENT ONLY ON THE SETUP INVOICES OF ANOTHER PACKAGE`, '') : c.PayAs1 === 'SDT' ? banner('THIS PARTNER IS ALSO A CLIENT // PAID AS SDT (SERVICE DISCOUNT TOKENS) ONLY, NEVER CASH', 'warn') : null,
+        c.Type1 === 'Client Referral' ? banner(`SERVICE DISCOUNT TOKENS FOR ${c.RefClientCode} ${c.RefClientName}, WHOSE CODE BROUGHT THIS NEW CLIENT // NEVER CASH // SPENT ONLY ON THE SETUP INVOICES OF ANOTHER PACKAGE`, '') : c.PayAs1 === 'SDT' ? banner('THIS PARTNER IS ALSO A CLIENT // PAID AS SDT (SERVICE DISCOUNT TOKENS) ONLY, NEVER CASH', 'warn') : null,
         c.Status1 === 'Rejected' ? banner(String(c.Reason1 || 'REJECTED'), 'red') : null,
         kv([['TYPE', c.Type1], ['AMOUNT', money(c.Amount1)], ['PAY AS', c.PayAs1], ['STATUS', chip(c.Status1)], ['RULE', c.Reason1], ['INVOICE', h('a', { href: '#/billing/' + c.INVid1 }, `${c.InvoiceNo} (${c.InvoiceType}, ${c.InvoiceStatus})`)],
           ['VERIFIED DEPOSIT', money(c.Deposit)], ['CONTRACT', c.ContractNo], ['CLIENT', c.Company1], ['PARTNER', c.PartnerCode ? `${c.PartnerCode} ${c.PartnerName} (${c.PartnerType}, ${c.PartnerStatus})` : null],
@@ -74,7 +74,7 @@ export async function openCommission(id) {
 
 async function payOut(c, action, reopen) {
   const v = await formModal({ title: `${action === 'pay' ? 'MARK PAID (CASH)' : 'ISSUE AS SDT'} // COM-${c.COMid1}`,
-    intro: action === 'pay' ? `Pay ${money(c.Amount1)} from the company account, then record the date. Never a card or full account number in notes.` : `Issues ${money(c.Amount1)} of SDT (service credit) to ${c.RefClientCode ? `${c.RefClientCode} ${c.RefClientName}, usable only on the setup invoices of another package` : "the partner-client's balance, redeemable only on that client's invoices"}.`,
+    intro: action === 'pay' ? `Pay ${money(c.Amount1)} from the company account, then record the date. Never a card or full account number in notes.` : `Issues ${money(c.Amount1)} of Service Discount Tokens (SDT) to ${c.RefClientCode ? `${c.RefClientCode} ${c.RefClientName}, usable only on the setup invoices of another package` : "the partner-client's balance, redeemable only on that client's invoices"}.`,
     fields: [{ name: 'PaidOn1', label: action === 'pay' ? 'Paid on' : 'Issued on', type: 'date', required: true, value: todayIso() }],
     submitLabel: action === 'pay' ? 'MARK PAID →' : 'ISSUE SDT →', onSubmit: (x) => post('commissions', action, { id: c.COMid1, ...x }) });
   if (v) { toast(v.message || 'SAVED'); reopen(); }

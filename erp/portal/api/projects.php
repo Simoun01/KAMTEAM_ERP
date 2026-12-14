@@ -42,6 +42,13 @@ try {
             $p['completed'] = db_all("SELECT DLVid1, Title1, Workstream1, Phase1, Completed1, ClientDecision1 FROM coo_deliverables_tb1 WHERE PRJid1 = ? AND Status1 = 'Completed' ORDER BY Completed1 DESC LIMIT 100", [$id]);
             $p['inProgress'] = db_all("SELECT DLVid1, Title1, Workstream1, Due1, CASE WHEN Status1 IN ('Blocked','On Hold') THEN 'Paused' WHEN Status1 = 'For Review' THEN 'In review' ELSE Status1 END AS Status1
                                          FROM coo_deliverables_tb1 WHERE PRJid1 = ? AND Status1 IN ('Not Started','In Progress','For Review','Blocked','On Hold') ORDER BY Due1", [$id]);
+            $work = work_assets($id);
+            foreach (['milestones', 'completed'] as $k) {
+                foreach ($p[$k] as &$t) {
+                    $t['assets'] = $work[(int) $t['DLVid1']]['assets'] ?? [];
+                }
+                unset($t);
+            }
             json_out($p);
     }
 } catch (Throwable $e) {

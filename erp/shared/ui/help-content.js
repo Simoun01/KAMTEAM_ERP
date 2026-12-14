@@ -71,7 +71,7 @@ export const HELP = {
       { t: 'GHL import / export', d: 'IMPORT FROM GHL CSV → loads opportunities from GoHighLevel; PREVIEW first, then IMPORT. EXPORT CSV → asks for a purpose, which is logged.', find: 'IMPORT FROM GHL' },
       { t: 'Client from a Growth Partner', d: 'NEW CLIENT (GROWTH PARTNER) → lists the clients partners sent from their portal. Press CREATE → and the form is already filled in, or type the partner number. The partner is credited automatically.', find: 'NEW CLIENT (GROWTH PARTNER)' },
       { t: 'Partner referrals', d: 'PARTNER REFERRALS lists leads that came from growth partners so attribution and commission stay correct.', find: 'PARTNER REFERRALS' },
-      { t: 'Client referral code', d: 'Ask every new client who sent them. If it was an existing client, type the number of that client code in NEW LEAD (101 for CL-0101). The existing client gets 5% of the first setup deposit as service credit.', find: 'NEW LEAD' },
+      { t: 'Client referral code', d: 'Ask every new client who sent them. If it was an existing client, type the number of that client code in NEW LEAD (101 for CL-0101). The existing client gets 5% of the first setup deposit in Service Discount Tokens (SDT).', find: 'NEW LEAD' },
     ],
     rules: ['Every export is logged with its purpose.', 'Only market to people who consented.', NO_SECRETS],
   },
@@ -142,6 +142,7 @@ export const HELP = {
       { t: 'Your work first', d: 'MY TASKS and MY PROJECTS show only what is yours. OVERDUE ONLY is a quick filter.', find: 'MY TASKS' },
       { t: 'Create a task', d: 'In a project, NEW TASK → sets title, producer, milestone, priority and deadline. Tick "Client acceptance required" for deliverables the client must sign off.', find: 'NEW TASK' },
       { t: 'Add a milestone', d: 'A milestone is a task the client sees under MILESTONES in the portal. Open a task, EDIT →, tick Milestone, SAVE →; or tick it in NEW TASK →. The deadline is the target date the client sees.', find: 'MILESTONES' },
+      { t: 'Add assets for the client', d: 'ADD ASSET FOR CLIENT → on a task, or ADD ASSET → on the MILESTONES tab: a link or a file of the finished work. The client sees it in 05 ASSETS and on the milestone once the work is verified.', find: 'ADD ASSET' },
       { t: 'Work the task', d: 'START → when you begin. BLOCK → with the dependency owner if you are stuck.', find: 'START' },
       { t: 'Submit for QA', d: 'SUBMIT FOR QA → sends it to a reviewer. You cannot review your own work.', find: 'SUBMIT FOR QA' },
       { t: 'Fix defects', d: 'If QA fails, fix the defects and MARK FIXED → so QA can verify.', find: 'MARK FIXED' },
@@ -280,6 +281,7 @@ export const HELP = {
       { t: 'Ended contracts', d: 'ENDED CONTRACTS checks nothing is left unbilled or unpaid after a client leaves.', find: 'ENDED CONTRACTS' },
       { t: 'Payment QR', d: 'PAYMENT QR holds the QR codes or payment links clients see when they press PAY → in the portal. The CFO or Finance Manager sets them up: scan your bank QR with a phone QR reader and paste the text, or paste a payment link.', find: 'PAYMENT QR' },
       { t: 'Client says paid', d: 'When a client presses I\'VE PAID →, a COLLECTION task reaches the Collection Officer\'s MY QUEUE. Check the bank, then RECORD PAYMENT; the task closes itself when the invoice is fully paid.' },
+      { t: 'Client uses tokens', d: 'When a client presses USE MY TOKENS →, the same queue gets a CLIENT USES SDT task. Open the invoice, RECORD PAYMENT: method SDT and the amount are filled in. Money received is a separate payment.' },
       { t: 'Partner plans', d: 'PARTNER PLANS lists Growth Partner Standard payments (US$100). Check the bank, then VERIFY → (the term is extended at once) or REJECT → with the reason.', find: 'PARTNER PLANS' },
     ],
     rules: ['Never store card numbers or full bank account numbers.', 'A QR code or a client notice never marks an invoice paid: only RECORD PAYMENT after checking the bank does.'],
@@ -290,7 +292,7 @@ export const HELP = {
     steps: [
       { t: 'Check eligibility', d: 'COMMISSIONS lists pending items. CHECK ELIGIBILITY → confirms the client has paid.', find: 'CHECK ELIGIBILITY' },
       { t: 'Approve', d: 'APPROVE → or REJECT → with a reason.', find: 'APPROVE' },
-      { t: 'Pay', d: 'MARK PAID (CASH) → or ISSUE AS SDT →. A Client Referral line is always SDT: credit for the client whose code was used.', find: 'MARK PAID' },
+      { t: 'Pay', d: 'MARK PAID (CASH) → or ISSUE AS SDT →. A Client Referral line is always SDT: Service Discount Tokens for the client whose code was used.', find: 'MARK PAID' },
       { t: 'Statements', d: 'PARTNER STATEMENTS → PRINT → gives the partner their record.', find: 'PARTNER STATEMENT' },
       { t: 'Partner payouts', d: 'PAYOUTS lists partner withdrawal requests. PAY → with the fees, tax withheld and the payment reference (net is worked out for you), or REJECT →. After the Wednesday cutoff, pay the batch, then RE-OPEN PAYOUTS →.', find: 'PAYOUTS' },
     ],
@@ -571,6 +573,16 @@ export const HELP = {
   'cto.kpi': kpi('Systems (CTO)'),
 
   // -------------------------------------------------------------- PORTAL (clients)
+  'portal.overview': {
+    purpose: 'Everything that waits for you in one list, with the most urgent on top, and the latest news from KAM.',
+    who: 'You, the client.',
+    steps: [
+      { t: 'Start at the top', d: 'URGENT is late or about to expire. IMPORTANT means our work waits for you: sign, review, answer, or pay this week. WHEN YOU CAN has no hurry.', find: 'NEEDS ATTENTION' },
+      { t: 'Do it', d: 'The button on each line opens the right page. When it is done, the line goes away by itself.' },
+      { t: 'Read the news', d: 'LATEST NEWS shows reports, replies and payments that need nothing from you.', find: 'LATEST NEWS' },
+    ],
+    rules: ['You only see your own company\'s items.'],
+  },
   'portal.projects': {
     purpose: 'See your projects with KAM: phase, progress, milestones and your project manager.',
     who: 'You, the client.',
@@ -601,14 +613,15 @@ export const HELP = {
     steps: [
       { t: 'Check your balance', d: 'OUTSTANDING BALANCE is what is still open. Each row shows the total, what is paid and the balance.', find: 'OUTSTANDING BALANCE' },
       { t: 'Pay', d: 'Press PAY → on an open invoice. Scan the QR code with your banking or e-wallet app (or open the payment link) and use the invoice number as the payment reference.', find: 'PAY →' },
+      { t: 'Use your tokens', d: 'SERVICE DISCOUNT TOKENS (SDT): 1 token = US$1 off. USE MY TOKENS → takes them off an invoice and shows what is left to pay. Use them first, then pay the rest.', find: 'SERVICE DISCOUNT TOKENS' },
       { t: 'Tell us you paid', d: 'Press I\'VE PAID → and enter the date, amount and the transaction ID from your receipt. Finance checks it and updates the invoice, usually within 1 business day.' },
     ],
     rules: ['KAM never asks for card numbers or passwords in the portal.', 'The invoice shows Paid only after Finance confirms the money arrived.'],
   },
   'portal.assets': {
-    purpose: 'Domains, hosting and accounts KAM manages for you, with renewal dates and who owns them.',
+    purpose: 'The links and files of all finished work, and the domains, hosting and accounts KAM manages for you.',
     who: 'You, the client.',
-    steps: [{ t: 'Check renewals', d: 'See each asset\'s provider, owner and renewal date.' }],
+    steps: [{ t: 'Your finished work', d: 'FINISHED WORK lists every completed piece of work with its links and files. The same buttons are on the milestone in 01 PROJECTS.', find: 'FINISHED WORK' }, { t: 'Check renewals', d: 'See each account\'s provider, owner and renewal date.' }],
     rules: ['Passwords are never shown here.'],
   },
   'portal.support': {
@@ -621,15 +634,15 @@ export const HELP = {
     rules: ['Never send passwords in a request.'],
   },
   'portal.services': {
-    purpose: 'See the KAM service packages you have, what each one includes, and other packages you could add.',
+    purpose: 'See the KAM services you have, what each one includes, and other services you could add.',
     who: 'You, the client.',
     steps: [
-      { t: 'Your packages', d: 'YOUR ACTIVE SERVICE PACKAGES lists each package on your signed contract, with what the setup and the monthly management include, your monthly fee and the date of your next monthly invoice.', find: 'YOUR ACTIVE SERVICE PACKAGES' },
+      { t: 'Your services', d: 'YOUR ACTIVE SERVICES lists each service on your signed contract, with what the setup and the monthly management include, your monthly fee and the date of your next monthly invoice.', find: 'YOUR ACTIVE SERVICES' },
       { t: 'Watch the training', d: 'KAM PACKAGE TRAINING is 6 short videos on what each package includes. Starting one pauses the others.', find: 'SERIES // KAM PACKAGE TRAINING' },
-      { t: 'Other packages', d: 'OTHER KAM PACKAGES shows what else KAM offers. ASK ABOUT THIS → sends a note to your Account Manager.', find: 'ASK ABOUT THIS' },
-      { t: 'Your referral code', d: 'MY REFERRAL CODE is your client code. When a new client gives it to KAM and pays the setup deposit of their first package, you get 5% of that deposit as credit for another package.', find: 'MY REFERRAL CODE' },
+      { t: 'Other services', d: 'OTHER KAM SERVICES shows what else KAM offers. ASK ABOUT THIS → sends a note to your Account Manager.', find: 'ASK ABOUT THIS' },
+      { t: 'Your discount tokens', d: 'MY REFERRAL CODE is your client code. When a new client gives it to KAM and pays the setup deposit of their first service, you get 5% of that deposit in Service Discount Tokens (SDT). Use them on an invoice in 04 INVOICES.', find: 'MY REFERRAL CODE' },
     ],
-    rules: ['Referral credit is a discount, never cash, and is only for the setup fee of another package.', 'Nothing is ordered or billed until you sign a contract.'],
+    rules: ['Tokens are a discount, never cash. Referral tokens are only for the setup fee of another service.', 'Nothing is ordered or billed until you sign a contract.'],
   },
   'portal.proposals': {
     purpose: 'Read the proposal and contract KAM sends you, and sign in the same place.',

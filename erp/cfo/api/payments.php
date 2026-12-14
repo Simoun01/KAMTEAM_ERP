@@ -182,7 +182,7 @@ try {
                     $sdt = sdt_balance((int) $i['CLIid1'], (int) $i['INVid1']);
                     if (dcmp($v['Amount1'], (string) $sdt['usable']) > 0) {
                         json_error("SDT USABLE ON THIS INVOICE IS {$sdt['usable']}" . (!$sdt['nextPackage'] && dcmp((string) $sdt['referral'], '0') > 0
-                            ? " // THE CLIENT REFERRAL CREDIT ({$sdt['referral']}) IS ONLY FOR THE SETUP INVOICES OF ANOTHER PACKAGE" : " // SDT ONLY UP TO THE CLIENT'S BALANCE"), 409);
+                            ? " // THE CLIENT REFERRAL TOKENS ({$sdt['referral']}) ARE ONLY FOR THE SETUP INVOICES OF ANOTHER SERVICE" : " // SDT ONLY UP TO THE CLIENT'S BALANCE"), 409);
                     }
                 }
                 $pid = db_insert('cfo_payments_tb1', ['Uid1' => me_id(), 'INVid1' => $i['INVid1'], 'Paid1' => $v['Paid1'], 'Amount1' => $v['Amount1'], 'Method1' => $v['Method1'], 'Reference1' => $v['Reference1'] ?? ($v['Method1'] === 'SDT' ? 'SDT redemption' : null)]);
@@ -193,8 +193,11 @@ try {
                 return ['PAYid1' => $pid, 'invoice' => $new, 'created' => $made];
             });
             $msg = "PAYMENT RECORDED // {$i['No1']} " . strtoupper($out['invoice']['Status1']) . ', BALANCE ' . $out['invoice']['Balance1'];
-            if ($out['invoice']['Status1'] === 'Paid') { // the client's "I'VE PAID" notice is answered by this payment
-                foreach (db_all("SELECT TSKid1 FROM tasks_tb1 WHERE Type1 = 'COLLECTION' AND ToSys1 = 'cfo' AND FromSys1 = 'portal' AND Ref1 = ? AND Status1 = 'Open'", ['cfo_invoices_tb1:' . $i['INVid1']]) as $t) {
+            if ($out['invoice']['Status1'] === 'Paid' || $v['Method1'] === 'SDT') { // the client's "I'VE PAID" notice or token request is answered by this payment
+                foreach (db_all("SELECT TSKid1, Title1 FROM tasks_tb1 WHERE Type1 = 'COLLECTION' AND ToSys1 = 'cfo' AND FromSys1 = 'portal' AND Ref1 = ? AND Status1 = 'Open'", ['cfo_invoices_tb1:' . $i['INVid1']]) as $t) {
+                    if ($out['invoice']['Status1'] !== 'Paid' && !str_starts_with((string) $t['Title1'], SDT_ASK)) {
+                        continue; // tokens cover a part: the notice about the rest stays open
+                    }
                     task_set_status((int) $t['TSKid1'], 'Done', 'Closed by RECORD PAYMENT (PAY-' . $out['PAYid1'] . ')');
                 }
             }

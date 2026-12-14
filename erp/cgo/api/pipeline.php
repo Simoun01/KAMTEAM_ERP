@@ -95,7 +95,7 @@ function check_partner(?int $ptr, ?string $referred, int $cli): void
     }
 }
 
-/** One referrer per deal: a Growth Partner (cash commission) or a client's code (service credit), never both. */
+/** One referrer per deal: a Growth Partner (cash commission) or a client's code (Service Discount Tokens), never both. */
 function one_referrer(mixed $ptr, mixed $ref): void
 {
     if ($ptr && $ref) {
@@ -236,7 +236,7 @@ function plan_row(array $r): array
         if ($partner) {
             $issues[] = 'CLIENT REFERRAL IGNORED // THE DEAL ALREADY HAS A GROWTH PARTNER';
         } elseif (!$rc || !cref_can_refer($rc)) {
-            $issues[] = "CLIENT CODE {$tags['clientCode']} NOT FOUND OR NOT ACTIVE // NO REFERRAL CREDIT";
+            $issues[] = "CLIENT CODE {$tags['clientCode']} NOT FOUND OR NOT ACTIVE // NO REFERRAL TOKENS";
         } elseif ($cli && ((int) $rc['CLIid1'] === $cli || db_val('SELECT 1 FROM vw_contracts1 WHERE CLIid1 = ? AND Signed1 IS NOT NULL LIMIT 1', [$cli]))) {
             $issues[] = 'CLIENT REFERRAL IGNORED // ONLY FOR A NEW CLIENT';
         } else {

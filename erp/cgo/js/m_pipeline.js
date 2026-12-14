@@ -235,7 +235,7 @@ export async function openDeal(id) {
           ['RECOMMENDED PACKAGE', intakePackage(intake)], ['MARKETING CONSENT', intake.consents ? (intake.consents.marketing ? 'YES // GHL MAY SEND MARKETING' : 'NO // NO MARKETING MESSAGES') : 'NOT RECORDED'],
           ['GHL REF', d.GhlRef1], ['CREATED', fmt.dt(d.DEALdate1)]]),
         d.clientReferral ? card('CLIENT REFERRAL', h('div', { class: 'row' }, flag(d.clientReferral.valid ? 'G' : 'R', d.clientReferral.label), h('span', { class: 'mono small' }, `REFERRED BY ${d.clientReferral.code} · ${fmt.date(d.Referred1)}`)),
-          h('p', { class: 'small' }, `When this client's first setup deposit is paid, ${d.clientReferral.code} gets ${d.clientReferral.pct}% of it as service credit for another package.`),
+          h('p', { class: 'small' }, `When this client's first setup deposit is paid, ${d.clientReferral.code} gets ${d.clientReferral.pct}% of it in Service Discount Tokens (SDT) for another service.`),
           h('ul', { class: 'checklist' }, d.clientReferral.rules.map((r) => h('li', {}, flag(r.ok ? 'G' : 'R', r.ok ? 'PASS' : 'FAIL'), h('span', { class: 't' }, r.rule), h('span', { class: 'small muted' }, r.detail))))) : null,
         d.attribution ? card('REFERRAL ATTRIBUTION', h('div', { class: 'row' }, attChip(d.attribution), h('span', { class: 'mono small' }, `${d.PartnerCode} ${d.PartnerName} · REFERRED ${fmt.date(d.Referred1)}${Number(d.WhiteLabel1) ? ' · WHITE-LABEL' : ''}`)),
           h('ul', { class: 'checklist' }, d.attribution.rules.map((r) => h('li', {}, flag(r.ok ? 'G' : 'R', r.ok ? 'PASS' : 'FAIL'), h('span', { class: 't' }, r.rule), h('span', { class: 'small muted' }, r.detail))))) : null) },

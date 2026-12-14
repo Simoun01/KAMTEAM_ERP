@@ -85,7 +85,7 @@ a { color: var(--ink); text-decoration-color: var(--orange); text-underline-offs
 .stat .caption { color: var(--graphite); margin-top: 4px; font-size: 11px; }
 .stat.key { background: var(--ink); color: var(--paper); border-color: var(--ink); }
 .stat.key .big { color: var(--orange); }       /* the one key number: orange on Ink is allowed */
-.stat.key .caption { color: var(--sand); }
+.stat.key .caption, .stat.key .muted { color: var(--sand); }
 .hr { border-top: var(--line); margin: 14px 0; }
 .banner { border: 1px solid var(--ink); background: var(--ink); color: var(--paper); border-radius: var(--radius); padding: 10px 14px; font-family: var(--mono); font-size: 12px; letter-spacing: .12em; text-transform: uppercase; }
 .banner.warn { background: var(--orange); color: var(--ink); border-color: var(--orange); }
@@ -336,3 +336,14 @@ button.linkish { background: none; border: 0; padding: 0; color: var(--ink); tex
 @media (max-width: 720px) { .bell-word { display: none; } }
 @media print { .bell-panel { display: none !important; } }
 .nav a.active .nav-n { background: var(--ink); color: var(--paper); }
+/* client portal 00 overview: what needs attention, most urgent first */
+.att { list-style: none; margin: 0; padding: 0; }
+.att li { display: flex; align-items: center; gap: 14px; padding: 12px 10px; border-top: var(--line); border-left: 4px solid transparent; }
+.att li:first-child { border-top: 0; }
+.att .att-1 { border-left-color: var(--rust); }
+.att .att-2 { border-left-color: var(--orange); }
+.att .att-3 { border-left-color: var(--stone); }
+.att .chip { min-width: 148px; }
+.att-text { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+@media (max-width: 720px) { .att li { flex-wrap: wrap; } .att-text { flex-basis: 100%; } }
+.nav-n { align-self: center; flex: none; margin-left: auto; }
