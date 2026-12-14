@@ -17,6 +17,8 @@
 --              and 2026-12-12_partner_main_account.sql (KAM-PTR-000, the top of the partner tree).
 --              v1.4 - Client referral code: RefCLIid1 on deals and commissions.
 --              Migration: sql/migrations/2026-12-12_client_referral.sql
+--              v1.6 - Custom package: PkgName1 and Includes1 on proposal lines.
+--              Migration (also adds the CUSTOM catalog entry): sql/migrations/2026-12-14_custom_package.sql
 --              Users + 5 Chief Pillars -> 1 CEO Funnel + 5 Pillar Systems
 -- ============================================================================
 --
@@ -625,12 +627,15 @@ CREATE TABLE IF NOT EXISTS `cgo_proposals_tb1` (
 -- Proposal lines (also the contract's scope; contracts do NOT copy lines)
 --   One package = 2 lines: Setup (SRVid1.Setup1) + Monthly (SRVid1.Monthly1)
 --   Billing1 : Setup, Monthly, Hourly, Milestone, One-time (change orders)
+--   PkgName1, Includes1 : only for a custom package (service CUSTOM): its name and, as a JSON list, what the line includes
 CREATE TABLE IF NOT EXISTS `cgo_prolines_tb1` (
     `PLIid1`       INT NOT NULL AUTO_INCREMENT PRIMARY KEY,
     `Uid1`         INT NOT NULL,
     `PROid1`       INT NOT NULL,
     `SRVid1`       INT NOT NULL,
     `Description1` VARCHAR(300)   NULL,
+    `PkgName1`     VARCHAR(100)   NULL,
+    `Includes1`    TEXT           NULL,
     `Qty1`         DECIMAL(10, 2) NOT NULL DEFAULT 1.00,
     `Rate1`        DECIMAL(18, 2) NOT NULL DEFAULT 0.00,
     `Amount1`      DECIMAL(18, 2) NOT NULL DEFAULT 0.00,

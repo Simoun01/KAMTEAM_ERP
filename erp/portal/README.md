@@ -16,4 +16,9 @@ The client portal is part of the COO Delivery Ops build. Deployment, GRANTs (`er
 - **Before real use:** fill in KAM TEAM's legal name, registration number and address in `AGREEMENT_PARTY` (`erp/cgo/api/_agreement.php`), and have the contract text reviewed by a lawyer.
 - Grants: COO README §4.
 
+**News and automatic refresh** (no schema change):
+- `api/updates.php` tells the open page what is new: proposals and contracts to sign, reviews, project start and delivery, reports, invoices and payments, support replies. `js/updates.js` asks every 15 seconds while the page is visible.
+- The page redraws itself when its data changed, but never while the client types, signs or has a window open. New items show a message with **OPEN →**, a count on the **NEWS** bell and in the browser tab; items waiting for the client are counted in the menu. Desktop messages are optional (the client allows them in NEWS).
+- This check does not count as activity: an unattended portal still signs out after the idle time.
+
 Do not upload README files to the web server.

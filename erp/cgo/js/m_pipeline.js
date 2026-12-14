@@ -3,7 +3,7 @@
 import { h, fmt, chip, card, kv, pageHead, tabset, dataTable, drawer, formModal, toast, simpleTable, rag, ragOf, modal, confirmModal, put } from '../../shared/ui/ui.js';
 import { app, get, post, rerender } from '../../shared/ui/core.js';
 import { recordPanels } from '../../shared/ui/panels.js';
-import { act, withConfirm, giveLogin, money, flag, idle, attChip, banner, saveCsv, parseCsv, pkgName, STAGES, OPEN_STAGES, SOURCES, DEAL_TYPES, LOST_REASONS, INDUSTRIES, PACKAGES, INTAKE_FIELDS, CONFIDENTIAL } from './lib.js';
+import { act, withConfirm, giveLogin, money, flag, idle, attChip, banner, saveCsv, parseCsv, pkgName, CUSTOM, pkgLabel, customFields, showCustom, takeCustom, intakePackage, STAGES, OPEN_STAGES, SOURCES, DEAL_TYPES, LOST_REASONS, INDUSTRIES, PACKAGES, INTAKE_FIELDS, CONFIDENTIAL } from './lib.js';
 import { options } from './m_clients.js';
 
 export async function pipeline(el, params) {
@@ -127,9 +127,9 @@ async function newPartnerClient(taskId) {
 async function partnerClientForm(r) {
   const build = (x) => ({ Type1: 'New', Source1: 'Partner', Title1: `${x.Company1} // Growth Partner referral`, Company1: x.Company1, Industry1: x.Industry1, ContactName: x.ContactName, Email1: x.Email1 || null, Phone1: x.Phone1 || null,
     ...(r ? { RefTask: r.TSKid1 } : { PartnerCode: x.PartnerCode, Referred1: x.Referred1 }),
-    ...(x.Package1 || r?.Note1 ? { Intake1: { recommendedPackage: x.Package1 || null, discovery: r?.Note1 ? 'From the partner: ' + r.Note1 : null } } : {}) });
+    ...(x.Package1 || r?.Note1 ? { Intake1: { recommendedPackage: x.Package1 || null, custom: x.Package1 === CUSTOM ? takeCustom(x)[1] : null, discovery: r?.Note1 ? 'From the partner: ' + r.Note1 : null } } : {}) });
   let body;
-  const res = await formModal({ title: 'NEW CLIENT (GROWTH PARTNER)', wide: true, submitLabel: 'CREATE CLIENT →',
+  const asking = formModal({ title: 'NEW CLIENT (GROWTH PARTNER)', wide: true, submitLabel: 'CREATE CLIENT →',
     intro: r ? `Sent by ${r.PartnerCode} ${r.PartnerName} on ${fmt.date(r.Referred1)}.${r.Note1 ? ' Their note: ' + r.Note1 : ''} Saving credits this partner and closes the referral task.`
       : 'The partner gets the commission when this client pays the first setup deposit. For a client sent by another client, use NEW LEAD and its referral code.',
     fields: [
@@ -137,8 +137,10 @@ async function partnerClientForm(r) {
       r ? null : { name: 'Referred1', label: 'Date the partner sent them', type: 'date', required: true, value: new Date().toLocaleDateString('en-CA') },
       { name: 'Company1', label: 'Company', required: true, value: r?.Company1 || '' }, { name: 'Industry1', label: 'Industry', type: 'select', required: true, options: INDUSTRIES, value: 'Other' },
       { name: 'ContactName', label: 'Contact name', required: true, value: r?.ContactName || '' }, { name: 'Email1', label: 'Contact email', type: 'email', value: r?.Email1 || '' }, { name: 'Phone1', label: 'Contact phone', value: r?.Phone1 || '' },
-      { name: 'Package1', label: 'Package they want', type: 'select', blankLabel: '— NOT SURE YET —', options: PACKAGES.map(([c, n]) => ({ value: c, label: `${c} ${n}` })), value: r?.Package1 || '', hint: 'You can change it later in INTAKE' },
+      { name: 'Package1', label: 'Package they want', type: 'select', blankLabel: '— NOT SURE YET —', options: PACKAGES.map(([c, n]) => ({ value: c, label: `${c} ${n}` })), value: r?.Package1 || '', hint: 'You can change it later in INTAKE' }, ...customFields(),
     ], onSubmit: (x) => { body = build(x); return post('pipeline', 'create', body); } });
+  showCustom('Package1');
+  const res = await asking;
   if (!res) return;
   const open = (d) => showDeal(d?.DEALid1);
   if (res.needsConfirm) {
@@ -167,11 +169,12 @@ function fillFromPackage(svc) {
   const fill = () => {
     const s = svc.find((x) => x.Code1 === pk.value);
     const who = client.value ? client.selectedOptions[0].textContent.replace(/^\S+ /, '') : company.value.trim();
-    put_('Value1', s ? s.Year1 : ''); put_('MRR1', s ? s.Monthly1 : '');
-    for (const n of ['Value1', 'MRR1']) { const box = at(n); if (box) box.closest('.field').style.display = s || box.value !== '' ? '' : 'none'; } // empty amounts stay out of the way
-    put_('Title1', who ? `${s ? s.Name1 : 'New inquiry'} for ${who}`.slice(0, 200) : '');
+    const own = pk.value === CUSTOM; // the server works out the value from the custom prices
+    put_('Value1', s && !own ? s.Year1 : ''); put_('MRR1', s && !own ? s.Monthly1 : '');
+    for (const n of ['Value1', 'MRR1']) { const box = at(n); if (box) box.closest('.field').style.display = !own && (s || box.value !== '') ? '' : 'none'; } // empty amounts stay out of the way
+    put_('Title1', who ? `${own ? at('cuName').value.trim() || 'Custom package' : s ? s.Name1 : 'New inquiry'} for ${who}`.slice(0, 200) : '');
   };
-  for (const box of [pk, client, company]) box.addEventListener('change', fill);
+  for (const box of [pk, client, company, at('cuName')]) box.addEventListener('change', fill);
   fill();
 }
 
@@ -184,8 +187,9 @@ async function newDeal(cliId) {
       { name: 'CLIid1', label: 'Existing client', type: 'select', blankLabel: '— NEW CLIENT —', options: cl.rows.map((c) => ({ value: c.CLIid1, label: `${c.Code1} ${c.Company1}` })), value: cliId || '' },
       { name: 'Company1', label: 'New client: company', hint: 'Only when no existing client is picked' }, { name: 'Industry1', label: 'New client: industry', type: 'select', options: INDUSTRIES, value: 'Other' },
       { name: 'ContactName', label: 'New client: contact name' }, { name: 'Email1', label: 'New client: contact email', type: 'email' },
-      { name: 'Package1', label: 'Package they want', type: 'select', full: true, blankLabel: '— NOT SURE YET —', hint: 'Optional. Pick one and its title, value and monthly fee appear below, already filled in and editable.',
-        options: svc.map((s) => ({ value: s.Code1, label: `${s.Code1} ${s.Name1} · setup ${money(s.Setup1)} · monthly ${money(s.Monthly1)}` })) },
+      { name: 'Package1', label: 'Package they want', type: 'select', full: true, blankLabel: '— NOT SURE YET —', hint: 'Optional. Pick one and its title, value and monthly fee appear below, already filled in and editable. Different price for this client? Pick CUSTOM, the last one.',
+        options: svc.map((s) => ({ value: s.Code1, label: pkgLabel(s) })) },
+      ...customFields(),
       { name: 'Title1', label: 'Deal title', required: true, full: true }, { name: 'Type1', label: 'Type', type: 'select', required: true, options: DEAL_TYPES, value: 'New' },
       { name: 'Source1', label: 'Source', type: 'select', required: true, options: SOURCES, value: 'Website' },
       { name: 'Value1', label: 'Value (setup + 12 × monthly)', type: 'money' }, { name: 'MRR1', label: 'Monthly (MRR)', type: 'money' }, { name: 'Expected1', label: 'Expected close', type: 'date' },
@@ -193,12 +197,12 @@ async function newDeal(cliId) {
       app.canAny(['cgo.partners.manage', 'cgo.pipeline.qualify']) ? { name: 'Referred1', label: 'Referral date (partner lead form)', type: 'date' } : null,
       { name: 'RefCode1', label: 'Client referral code (number)', hint: 'An existing client sent them? Type only the number: 101 for CL-0101. New clients only.' },
       app.can('cgo.pipeline.qualify') ? { name: 'OwnerUid1', label: 'Owner', type: 'select', options: o.owners.map((u) => ({ value: u.Uid1, label: u.Unamefull1 })), value: app.me.Uid1 } : null,
-    ], onSubmit: (x) => { if (!x.CLIid1 && !x.Company1) throw new Error('PICK A CLIENT OR TYPE THE NEW COMPANY'); return x; } });
-  fillFromPackage(svc);
+    ], onSubmit: (x) => { if (!x.CLIid1 && !x.Company1) throw new Error('PICK A CLIENT OR TYPE THE NEW COMPANY'); if (x.Package1 === CUSTOM && !x.cuName) throw new Error('TYPE THE CUSTOM PACKAGE NAME'); return x; } });
+  fillFromPackage(svc); showCustom('Package1');
   const v = await asking;
   if (!v) return;
-  const { Package1, ...rest } = v;
-  const body = clean(rest); if (Package1) body.Intake1 = { recommendedPackage: Package1 }; if (body.CLIid1) { delete body.Company1; delete body.Industry1; delete body.ContactName; delete body.Email1; }
+  const [{ Package1, ...rest }, custom] = takeCustom(v);
+  const body = clean(rest); if (Package1) body.Intake1 = { recommendedPackage: Package1, ...(Package1 === CUSTOM ? { custom } : {}) }; if (body.CLIid1) { delete body.Company1; delete body.Industry1; delete body.ContactName; delete body.Email1; }
   await withConfirm('pipeline', 'create', body, { title: 'DUPLICATE LEAD WARNING', after: (r) => showDeal(r?.DEALid1) });
 }
 
@@ -228,7 +232,7 @@ export async function openDeal(id) {
         open && Number(d.idleDays) >= 7 ? banner(`NO UPDATE FOR ${d.idleDays} DAYS // ADD A NOTE OR MOVE THE STAGE`, 'warn') : null,
         kv([['CLIENT', h('a', { href: '#/clients/' + d.CLIid1 }, `${d.ClientCode} ${d.Company1}`)], ['TITLE', d.Title1], ['TYPE', d.Type1], ['SOURCE', d.Source1], ['STAGE', chip(d.Stage1)], ['PROBABILITY', d.Prob1 + '%'],
           ['VALUE', money(d.Value1)], ['MRR', money(d.MRR1)], ['EXPECTED CLOSE', fmt.date(d.Expected1)], ['CLOSED', fmt.date(d.Closed1)], ['LOST REASON', d.LostReason1], ['OWNER', d.OwnerName],
-          ['RECOMMENDED PACKAGE', intake.recommendedPackage ? pkgName(intake.recommendedPackage) : null], ['MARKETING CONSENT', intake.consents ? (intake.consents.marketing ? 'YES // GHL MAY SEND MARKETING' : 'NO // NO MARKETING MESSAGES') : 'NOT RECORDED'],
+          ['RECOMMENDED PACKAGE', intakePackage(intake)], ['MARKETING CONSENT', intake.consents ? (intake.consents.marketing ? 'YES // GHL MAY SEND MARKETING' : 'NO // NO MARKETING MESSAGES') : 'NOT RECORDED'],
           ['GHL REF', d.GhlRef1], ['CREATED', fmt.dt(d.DEALdate1)]]),
         d.clientReferral ? card('CLIENT REFERRAL', h('div', { class: 'row' }, flag(d.clientReferral.valid ? 'G' : 'R', d.clientReferral.label), h('span', { class: 'mono small' }, `REFERRED BY ${d.clientReferral.code} · ${fmt.date(d.Referred1)}`)),
           h('p', { class: 'small' }, `When this client's first setup deposit is paid, ${d.clientReferral.code} gets ${d.clientReferral.pct}% of it as service credit for another package.`),
@@ -236,7 +240,7 @@ export async function openDeal(id) {
         d.attribution ? card('REFERRAL ATTRIBUTION', h('div', { class: 'row' }, attChip(d.attribution), h('span', { class: 'mono small' }, `${d.PartnerCode} ${d.PartnerName} · REFERRED ${fmt.date(d.Referred1)}${Number(d.WhiteLabel1) ? ' · WHITE-LABEL' : ''}`)),
           h('ul', { class: 'checklist' }, d.attribution.rules.map((r) => h('li', {}, flag(r.ok ? 'G' : 'R', r.ok ? 'PASS' : 'FAIL'), h('span', { class: 't' }, r.rule), h('span', { class: 'small muted' }, r.detail))))) : null) },
       { id: 'intake', label: 'INTAKE', render: (x) => x.append(kv([...INTAKE_FIELDS.map(([k, l]) => [l.toUpperCase(), Array.isArray(intake[k]) ? intake[k].join(', ') : intake[k]]),
-        ['RECOMMENDED PACKAGE', intake.recommendedPackage ? pkgName(intake.recommendedPackage) : null], ['CONSENTS', intake.consents ? `MARKETING ${intake.consents.marketing ? 'YES' : 'NO'} · PRIVACY NOTICE ${intake.consents.privacy ? 'YES' : 'NO'}` : null]])) },
+        ['RECOMMENDED PACKAGE', intakePackage(intake)], ['CONSENTS', intake.consents ? `MARKETING ${intake.consents.marketing ? 'YES' : 'NO'} · PRIVACY NOTICE ${intake.consents.privacy ? 'YES' : 'NO'}` : null]])) },
       { id: 'pro', label: `PROPOSALS (${d.proposals.length})`, render: (x) => put(x, simpleTable([{ label: 'PROPOSAL', render: (p) => h('span', { class: 'mono' }, `PRO-${p.PROid1} v${p.Version1}`) }, { key: 'Title1', label: 'TITLE' }, { label: 'STATUS', render: (p) => chip(p.Status1) }, { label: 'TOTAL', num: true, render: (p) => money(p.Total1) }],
         d.proposals, { empty: 'NO PROPOSALS YET', onRow: (p) => { dr.close(); location.hash = '#/proposals/' + p.PROid1; } }),
         d.contracts.length ? card('CONTRACTS', simpleTable([{ key: 'No1', label: 'CONTRACT', mono: true }, { label: 'STATUS', render: (c) => chip(c.Status1) }, { label: 'SIGNED', render: (c) => fmt.date(c.Signed1) }], d.contracts, { onRow: (c) => { dr.close(); location.hash = '#/contracts/' + c.CTRid1; } })) : null) },
@@ -272,11 +276,13 @@ async function editDeal(d, reopen) {
 
 async function editIntake(d, reopen) {
   const i = d.intake || {};
-  const v = await formModal({ title: `INTAKE // DEAL-${d.DEALid1}`, wide: true, intro: 'Client Service Request answers and discovery notes (KT-ONB-002). Never paste passwords or logins here.',
+  const asking = formModal({ title: `INTAKE // DEAL-${d.DEALid1}`, wide: true, intro: 'Client Service Request answers and discovery notes (KT-ONB-002). Never paste passwords or logins here.',
     fields: [...INTAKE_FIELDS.map(([k, l]) => ({ name: k, label: l, type: ['challenges', 'goals', 'discovery', 'businessProfile'].includes(k) ? 'textarea' : 'text', value: Array.isArray(i[k]) ? i[k].join(', ') : i[k] || '' })),
-      { name: 'recommendedPackage', label: 'Recommended package', type: 'select', options: PACKAGES.map(([c, n]) => ({ value: c, label: `${c} ${n}` })), value: i.recommendedPackage || '' },
+      { name: 'recommendedPackage', label: 'Recommended package', type: 'select', options: PACKAGES.map(([c, n]) => ({ value: c, label: `${c} ${n}` })), value: i.recommendedPackage || '' }, ...customFields(i.custom),
       { name: 'cMarketing', label: 'Consented to marketing messages', type: 'checkbox', value: i.consents?.marketing ? 1 : 0 }, { name: 'cPrivacy', label: 'Received the privacy notice', type: 'checkbox', value: i.consents?.privacy ? 1 : 0 }],
-    onSubmit: (x) => { const { cMarketing, cPrivacy, ...rest } = x; return post('pipeline', 'intake', { id: d.DEALid1, Intake1: { ...rest, consents: { marketing: !!cMarketing, privacy: !!cPrivacy } } }); } });
+    onSubmit: (x) => { const [{ cMarketing, cPrivacy, ...rest }, custom] = takeCustom(x); return post('pipeline', 'intake', { id: d.DEALid1, Intake1: { ...rest, ...(rest.recommendedPackage === CUSTOM ? { custom } : {}), consents: { marketing: !!cMarketing, privacy: !!cPrivacy } } }); } });
+  showCustom('recommendedPackage');
+  const v = await asking;
   if (v) { toast('INTAKE SAVED'); reopen(); }
 }
 

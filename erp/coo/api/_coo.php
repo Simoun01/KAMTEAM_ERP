@@ -11,9 +11,9 @@ const DLV_OPEN = ['Not Started', 'In Progress', 'For Review', 'Blocked', 'On Hol
 const PRJ_STATUSES = ['Onboarding', 'Active', 'On Hold', 'Handover', 'Recurring', 'Closed', 'Cancelled'];
 const PRIORITIES = ['Urgent', 'High', 'Normal', 'Low'];
 const PHASES = ['Setup', 'Monthly'];
-const PACKAGES = ['P01', 'P02', 'P03', 'P04', 'P05', 'P06'];
+const PACKAGES = ['P01', 'P02', 'P03', 'P04', 'P05', 'P06', CUSTOM_PKG];
 const DELIVERY_DIVS = ['SEARCH', 'DIGMKT', 'BIZSYS', 'SOFTWARE', 'INTSYS'];
-const PKG_DIV = ['P01' => 'SEARCH', 'P02' => 'SEARCH', 'P03' => 'BIZSYS', 'P04' => 'DIGMKT', 'P05' => 'SOFTWARE', 'P06' => 'INTSYS'];
+const PKG_DIV = ['P01' => 'SEARCH', 'P02' => 'SEARCH', 'P03' => 'BIZSYS', 'P04' => 'DIGMKT', 'P05' => 'SOFTWARE', 'P06' => 'INTSYS', CUSTOM_PKG => 'BIZSYS'];
 const CHECK_RESULTS = ['PASS', 'FAIL', 'N/A', 'HOLD', 'RETEST'];
 const TEST_RESULTS = ['Pass', 'Fail', 'N/A'];
 const SEVERITIES = ['Critical', 'Major', 'Minor', 'Observation'];
@@ -54,7 +54,7 @@ function project_get(int $id): array
 {
     [$sw, $sp] = prj_scope('p');
     $p = db_one("SELECT p.*, v.No1 AS ContractNo, v.CLIid1, v.Company1, v.AcctUid1, v.Cadence1, v.Start1 AS CtrStart1, v.End1 AS CtrEnd1, v.Status1 AS CtrStatus1, v.Activation1,
-                        c.Code1 AS ClientCode, c.Regulated1, c.AiLimit1, c.Timezone1, c.Status1 AS ClientStatus1, s.Name1 AS PackageName,
+                        c.Code1 AS ClientCode, c.Regulated1, c.AiLimit1, c.Timezone1, c.Status1 AS ClientStatus1, " . PROJECT_PKG_NAME . " AS PackageName,
                         pm.Unamefull1 AS PmName, dm.Unamefull1 AS DivName, ro.Unamefull1 AS RecurringName, am.Unamefull1 AS AcctName
                    FROM coo_projects_tb1 p JOIN vw_contracts1 v ON v.CTRid1 = p.CTRid1 JOIN cgo_clients_tb1 c ON c.CLIid1 = v.CLIid1
                    LEFT JOIN cgo_services_tb1 s ON s.Code1 = p.Package1
@@ -81,7 +81,7 @@ function dlv_get(int $id): array
     if ((int) $d['ProducerUid1'] !== me_id() || in_array($u['Utype1'], ['ACCTMGR'], true)) {
         $prj = project_get((int) $d['PRJid1']);
     }
-    $d['project'] = $prj ?? db_one('SELECT p.*, v.CLIid1, v.Company1, v.AcctUid1, c.Code1 AS ClientCode, c.AiLimit1, c.Regulated1, s.Name1 AS PackageName
+    $d['project'] = $prj ?? db_one('SELECT p.*, v.CLIid1, v.Company1, v.AcctUid1, c.Code1 AS ClientCode, c.AiLimit1, c.Regulated1, ' . PROJECT_PKG_NAME . ' AS PackageName
                                        FROM coo_projects_tb1 p JOIN vw_contracts1 v ON v.CTRid1 = p.CTRid1 JOIN cgo_clients_tb1 c ON c.CLIid1 = v.CLIid1
                                        LEFT JOIN cgo_services_tb1 s ON s.Code1 = p.Package1 WHERE p.PRJid1 = ?', [$d['PRJid1']]);
     return $d;
@@ -294,8 +294,8 @@ function next_ticket_no(): string
 /** Packages on a contract (one project per package): service codes from the proposal lines. */
 function contract_packages(int $ctrId): array
 {
-    return db_all("SELECT DISTINCT s.Code1, s.Name1, s.SRVid1 FROM cgo_contracts_tb1 ct JOIN cgo_prolines_tb1 l ON l.PROid1 = ct.PROid1
-                     JOIN cgo_services_tb1 s ON s.SRVid1 = l.SRVid1 WHERE ct.CTRid1 = ? AND s.Code1 IN ('P01','P02','P03','P04','P05','P06') ORDER BY s.Code1", [$ctrId]);
+    return db_all("SELECT DISTINCT s.Code1, COALESCE(l.PkgName1, s.Name1) AS Name1, s.SRVid1 FROM cgo_contracts_tb1 ct JOIN cgo_prolines_tb1 l ON l.PROid1 = ct.PROid1
+                     JOIN cgo_services_tb1 s ON s.SRVid1 = l.SRVid1 WHERE ct.CTRid1 = ? AND s.Code1 IN ('P01','P02','P03','P04','P05','P06','CUSTOM') AND (s.Code1 <> 'CUSTOM' OR (l.PkgName1 IS NOT NULL AND l.Qty1 > 0)) ORDER BY s.Code1", [$ctrId]);
 }
 
 /** Creates one task (deliverable) + the CTO technical gate for P05 / P06. Call inside a transaction. */

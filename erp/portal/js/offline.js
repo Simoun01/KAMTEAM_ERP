@@ -45,7 +45,7 @@ export const OFFLINE = {
     const out = inv.filter((i) => i.Status1 !== 'Paid').reduce((a, i) => a + Math.round(Number(i.Balance1) * 100), 0);
     return { invoices: inv.map((i) => ({ ...i, noticeSent: false })), outstanding: (out / 100).toFixed(2), sdt: null,
       payQr: [{ label: 'SAMPLE PAYMENT LINK', payload: 'https://pay.example.com/kamteam?amount={amount}&ref={invoice}', kind: 'link', note: 'Sample only // the CFO sets the real code in CFO 03 > PAYMENT QR.' }] }; },
-  'proposals.list': () => [SAMPLE_PRO],
+  'proposals.list': () => [{ ...SAMPLE_PRO, toSign: !!SAMPLE_PRO.contract?.canSign }],
   'proposals.get': () => SAMPLE_PRO,
   'assets.list': (db) => ({ assets: T(db, 'cto_assets_tb1'), ghl: T(db, 'cto_ghl_tb1'), note: 'Credentials are never shown here. KAM TEAM uses invitations to your platforms; any shared login is kept only in the encrypted ERP vault.' }),
   'support.list': (db) => T(db, 'coo_tickets_tb1').map((t) => ({ ...t, Project: prj(db, t.PRJid1).Code1 })).sort((a, b) => b.TKTdate1.localeCompare(a.TKTdate1)),

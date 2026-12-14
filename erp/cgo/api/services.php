@@ -1,5 +1,6 @@
 <?php
-// CGO Growth Desk - service packages (cgo_services_tb1): P01-P06 with official setup and monthly prices.
+// CGO Growth Desk - service packages (cgo_services_tb1): P01-P06 with official setup and monthly prices, and CUSTOM
+// (no list price: its name, prices and inclusions are typed per client on the lead and the proposal).
 // Changing a price never changes an existing proposal (its lines keep their own Rate1). Always show the name next to the code.
 declare(strict_types=1);
 const APP_SYSTEM = 'cgo';
@@ -18,7 +19,7 @@ try {
             json_out(db_all('SELECT s.*, ROUND(s.Setup1 * 0.5, 2) AS Deposit1, ROUND(s.Setup1 + s.Monthly1 * 12, 2) AS Year1, (SELECT COUNT(DISTINCT l.PROid1) FROM cgo_prolines_tb1 l WHERE l.SRVid1 = s.SRVid1 AND l.Qty1 > 0) AS proposals,
                                     (SELECT COUNT(*) FROM vw_contracts1 v JOIN cgo_prolines_tb1 l ON l.PROid1 = v.PROid1 AND l.Billing1 = \'Setup\' AND l.Qty1 > 0
                                       WHERE l.SRVid1 = s.SRVid1 AND v.Status1 = \'Signed\' AND (v.End1 IS NULL OR v.End1 >= CURDATE())) AS live
-                               FROM cgo_services_tb1 s ORDER BY s.Code1'));
+                               FROM cgo_services_tb1 s ORDER BY (s.Code1 = \'CUSTOM\'), s.Code1'));
 
         case 'create':
             require_perm('cgo.services.manage');
@@ -38,6 +39,9 @@ try {
         case 'update':
             require_perm('cgo.services.manage');
             $s = db_one('SELECT * FROM cgo_services_tb1 WHERE SRVid1 = ?', [req_id()]) ?? json_error('SERVICE NOT FOUND', 404);
+            if ($s['Code1'] === CUSTOM_PKG) {
+                json_error('A CUSTOM PACKAGE IS PRICED PER CLIENT // TYPE ITS NAME AND PRICES ON THE LEAD OR THE PROPOSAL', 409);
+            }
             $v = validate($in, ['Name1' => ['str', 100, false], 'Setup1' => ['money', false], 'Monthly1' => ['money', false], 'Division1' => ['enum', DIVISIONS_SRV, false], 'Active1' => ['bool'], 'Note1' => ['text', 500, false]], true);
             $why = $v['Note1'] ?? null;
             unset($v['Note1']);

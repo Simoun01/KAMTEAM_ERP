@@ -18,7 +18,7 @@ try {
             if (!client_owns_ref("coo_reports_tb1:$id")) {
                 json_error('NOT FOUND', 404);
             }
-            $r = db_one("SELECT r.REPid1, r.Type1, r.From1, r.To1, r.Timezone1, r.Version1, r.Summary1, r.Kpis1, r.Decisions1, r.Snapshot1, r.Sent1, r.PrevREPid1, r.Status1, p.Code1 AS Project, p.Package1, s.Name1 AS PackageName
+            $r = db_one("SELECT r.REPid1, r.Type1, r.From1, r.To1, r.Timezone1, r.Version1, r.Summary1, r.Kpis1, r.Decisions1, r.Snapshot1, r.Sent1, r.PrevREPid1, r.Status1, p.Code1 AS Project, p.Package1, " . PROJECT_PKG_NAME . " AS PackageName
                            FROM coo_reports_tb1 r JOIN coo_projects_tb1 p ON p.PRJid1 = r.PRJid1 LEFT JOIN cgo_services_tb1 s ON s.Code1 = p.Package1 WHERE r.REPid1 = ?", [$id]);
             $r['Kpis1'] = json_decode((string) $r['Kpis1'], true) ?: [];
             $r['Snapshot1'] = json_decode((string) $r['Snapshot1'], true) ?: ['accomplishments' => [], 'pending' => [], 'plan' => [], 'decisions' => []];

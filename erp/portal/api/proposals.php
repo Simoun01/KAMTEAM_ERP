@@ -28,7 +28,11 @@ try {
             $rows = db_all("SELECT p.* FROM cgo_proposals_tb1 p JOIN cgo_deals_tb1 d ON d.DEALid1 = p.DEALid1
                              WHERE d.CLIid1 = ? AND p.Sent1 IS NOT NULL AND p.Status1 IN ('Sent','Accepted','Declined','Expired') ORDER BY p.PROid1 DESC LIMIT 100", [cli_id()]);
             $keep = array_flip(['PROid1', 'Version1', 'Title1', 'Status1', 'Total1', 'Valid1', 'Sent1', 'Decided1']);
-            json_out(array_map(fn ($p) => array_intersect_key(sync_proposal($p), $keep), $rows));
+            json_out(array_map(function ($p) use ($keep) {
+                $p = sync_proposal($p);
+                $k = in_array($p['Status1'], ['Sent', 'Accepted'], true) ? live_contract((int) $p['PROid1']) : null;
+                return array_intersect_key($p, $keep) + ['toSign' => $k && $k['Status1'] === 'Sent' && !client_signed_file((int) $k['CTRid1'])];
+            }, $rows));
 
         case 'get':
             $p = proposal_document(my_proposal(req_id()));

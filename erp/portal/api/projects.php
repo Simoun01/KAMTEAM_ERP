@@ -25,7 +25,7 @@ try {
                 'note' => 'KAM TEAM does not guarantee search rankings, AI citations, leads, sales or revenue.']);
 
         case 'list':
-            json_out(db_all("SELECT p.PRJid1, p.Code1, p.Name1, p.Package1, s.Name1 AS PackageName, p.Status1, p.Start1, p.Due1, p.Delivered1, pm.Unamefull1 AS PmName,
+            json_out(db_all("SELECT p.PRJid1, p.Code1, p.Name1, p.Package1, " . PROJECT_PKG_NAME . " AS PackageName, p.Status1, p.Start1, p.Due1, p.Delivered1, pm.Unamefull1 AS PmName,
                                     (SELECT COUNT(*) FROM coo_deliverables_tb1 d WHERE d.PRJid1 = p.PRJid1 AND d.Status1 = 'Completed') AS completed,
                                     (SELECT COUNT(*) FROM coo_deliverables_tb1 d WHERE d.PRJid1 = p.PRJid1 AND d.Status1 IN ('Not Started','In Progress','For Review','Blocked','On Hold')) AS open
                                FROM coo_projects_tb1 p JOIN vw_contracts1 v ON v.CTRid1 = p.CTRid1 LEFT JOIN cgo_services_tb1 s ON s.Code1 = p.Package1 LEFT JOIN users_tb1 pm ON pm.Uid1 = p.PmUid1
@@ -36,7 +36,7 @@ try {
             if (!in_array($id, client_projects(), true)) {
                 json_error('NOT FOUND', 404);
             }
-            $p = db_one('SELECT p.PRJid1, p.Code1, p.Name1, p.Package1, s.Name1 AS PackageName, p.Status1, p.Start1, p.Due1, p.Delivered1, pm.Unamefull1 AS PmName
+            $p = db_one('SELECT p.PRJid1, p.Code1, p.Name1, p.Package1, ' . PROJECT_PKG_NAME . ' AS PackageName, p.Status1, p.Start1, p.Due1, p.Delivered1, pm.Unamefull1 AS PmName
                            FROM coo_projects_tb1 p LEFT JOIN cgo_services_tb1 s ON s.Code1 = p.Package1 LEFT JOIN users_tb1 pm ON pm.Uid1 = p.PmUid1 WHERE p.PRJid1 = ?', [$id]);
             $p['milestones'] = db_all('SELECT DLVid1, Title1, Due1, Status1, Completed1 FROM coo_deliverables_tb1 WHERE PRJid1 = ? AND Milestone1 = 1 AND Status1 <> \'Cancelled\' ORDER BY Due1', [$id]);
             $p['completed'] = db_all("SELECT DLVid1, Title1, Workstream1, Phase1, Completed1, ClientDecision1 FROM coo_deliverables_tb1 WHERE PRJid1 = ? AND Status1 = 'Completed' ORDER BY Completed1 DESC LIMIT 100", [$id]);

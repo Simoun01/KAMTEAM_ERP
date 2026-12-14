@@ -324,3 +324,15 @@ button.linkish { background: none; border: 0; padding: 0; color: var(--ink); tex
 .sig-check input { width: auto; flex: none; margin-top: 3px; }
 .sig-err { color: #b00020; font-weight: 700; font-size: 13px; }
 .sig-err:empty { display: none; }
+
+/* client portal: news bell, waiting counters and messages with a button */
+.toast .sm { margin-left: 12px; }
+.bell { white-space: nowrap; position: relative; }
+.bell-n, .nav-n { display: inline-block; min-width: 18px; padding: 1px 5px; margin-left: 6px; border-radius: 9px; background: var(--orange); color: var(--ink); font-family: var(--mono); font-size: 11px; font-weight: 700; text-align: center; line-height: 16px; }
+.bell-panel { position: fixed; top: 58px; right: 16px; width: min(420px, calc(100vw - 32px)); max-height: 70vh; overflow-y: auto; background: var(--paper); border: 1px solid var(--ink); border-radius: var(--radius); padding: 14px; z-index: 45; box-shadow: 0 8px 24px rgba(0, 0, 0, .18); }
+.bell-item { display: flex; flex-direction: column; gap: 4px; align-items: flex-start; width: 100%; text-align: left; background: transparent; border: 0; border-top: var(--line); border-radius: 0; padding: 10px 6px; white-space: normal; color: var(--ink); }
+.bell-item.new { border-left: 4px solid var(--orange); font-weight: 700; }
+.bell-item:hover { background: var(--sand); }
+@media (max-width: 720px) { .bell-word { display: none; } }
+@media print { .bell-panel { display: none !important; } }
+.nav a.active .nav-n { background: var(--ink); color: var(--paper); }

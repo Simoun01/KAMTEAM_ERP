@@ -49,12 +49,12 @@ function monthly_plan(string $period): array
             $row['skip'] = 'Activation not authorized (' . ($c['Activation1'] ?: 'none') . ')';
         }
         $perInvoice = $c['Frequency1'] === 'Quarterly' ? '3' : '1'; // months on one invoice
-        foreach (db_all("SELECT l.PLIid1, l.SRVid1, l.Description1, l.Qty1, l.Rate1, s.Code1, s.Name1 FROM cgo_prolines_tb1 l LEFT JOIN cgo_services_tb1 s ON s.SRVid1 = l.SRVid1
+        foreach (db_all("SELECT l.PLIid1, l.SRVid1, l.Description1, l.Qty1, l.Rate1, l.PkgName1, s.Code1, s.Name1 FROM cgo_prolines_tb1 l LEFT JOIN cgo_services_tb1 s ON s.SRVid1 = l.SRVid1
                           WHERE l.PROid1 = ? AND l.Billing1 = 'Monthly' AND l.Qty1 > 0", [$c['PROid1']]) as $l) {
             $ref = 'cgo_prolines_tb1:' . $l['PLIid1'];
             $billed = already_billed($ref, $period);
             $qty = d2('CAST(? AS DECIMAL(10,2)) * CAST(? AS DECIMAL(10,2))', [$perInvoice, $l['Qty1']]);
-            $row['lines'][] = ['Ref1' => $ref, 'SRVid1' => $l['SRVid1'], 'Description1' => trim(($l['Code1'] ? "{$l['Code1']} {$l['Name1']}" : $l['Description1']) . ' — monthly management ' . $period),
+            $row['lines'][] = ['Ref1' => $ref, 'SRVid1' => $l['SRVid1'], 'Description1' => trim(($l['PkgName1'] ?? ($l['Code1'] ? "{$l['Code1']} {$l['Name1']}" : $l['Description1'])) . ' — monthly management ' . $period),
                 'Qty1' => $qty, 'Rate1' => $l['Rate1'], 'Amount1' => d2('CAST(? AS DECIMAL(10,2)) * CAST(? AS DECIMAL(18,2))', [$qty, $l['Rate1']]), 'billed' => $billed];
         }
         $open = array_values(array_filter($row['lines'], fn ($l) => !$l['billed']));
@@ -225,7 +225,7 @@ try {
             $bl = bill_later((int) $c['CTRid1']);
             $due = $bl ? max($issue, (string) $bl['PayBy1']) : due_after($issue, (int) $c['Terms1']); // started before payment: due on the agreed date
             $inv = db_tx(fn () => invoice_create((int) $c['CTRid1'], 'Setup Deposit', substr($issue, 0, 7), $issue, $due, [[
-                'Description1' => trim(($sl['SrvCode'] ?? '') . ' ' . ($sl['SrvName'] ?? 'Setup')) . " — {$c['DownPct1']}% setup deposit", 'Qty1' => '1.00', 'Rate1' => $amt,
+                'Description1' => ($sl['PkgName1'] ?? trim(($sl['SrvCode'] ?? '') . ' ' . ($sl['SrvName'] ?? 'Setup'))) . " — {$c['DownPct1']}% setup deposit", 'Qty1' => '1.00', 'Rate1' => $amt,
                 'Source1' => 'Setup', 'Ref1' => $sl ? 'cgo_prolines_tb1:' . $sl['PLIid1'] : null, 'SRVid1' => $sl['SRVid1'] ?? null]]));
             json_out(['INVid1' => $inv['INVid1'], 'No1' => $inv['No1'], 'message' => "DEPOSIT INVOICE {$inv['No1']} DRAFTED ($amt) // " . (one_person() ? 'NOW CLICK APPROVE, THEN MARK SENT' : 'APPROVAL BY SOMEONE ELSE NEXT')]);
 
@@ -253,7 +253,7 @@ try {
             $issue = date('Y-m-d');
             $due = $c['BalanceDue1'] && $c['BalanceDue1'] > $issue ? $c['BalanceDue1'] : due_after($issue, (int) $c['Terms1']);
             $inv = db_tx(fn () => invoice_create((int) $c['CTRid1'], 'Setup Balance', substr($issue, 0, 7), $issue, $due, [[
-                'Description1' => trim(($sl['SrvCode'] ?? '') . ' ' . ($sl['SrvName'] ?? 'Setup')) . ' — setup balance', 'Qty1' => '1.00', 'Rate1' => $amt,
+                'Description1' => ($sl['PkgName1'] ?? trim(($sl['SrvCode'] ?? '') . ' ' . ($sl['SrvName'] ?? 'Setup'))) . ' — setup balance', 'Qty1' => '1.00', 'Rate1' => $amt,
                 'Source1' => 'Setup', 'Ref1' => $sl ? 'cgo_prolines_tb1:' . $sl['PLIid1'] : null, 'SRVid1' => $sl['SRVid1'] ?? null]]));
             json_out(['INVid1' => $inv['INVid1'], 'No1' => $inv['No1'], 'message' => "BALANCE INVOICE {$inv['No1']} DRAFTED ($amt)"]);
 

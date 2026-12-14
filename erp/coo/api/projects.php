@@ -114,7 +114,7 @@ try {
             require_perm('coo.projects.view');
             $pk = (string) q('package', '');
             if (!in_array($pk, PACKAGES, true)) {
-                json_error('PACKAGE MUST BE P01-P06', 422);
+                json_error('PACKAGE MUST BE P01-P06 OR CUSTOM', 422);
             }
             json_out(setting_json("coo.workstreams.$pk", ['Setup' => [], 'Monthly' => []]));
 

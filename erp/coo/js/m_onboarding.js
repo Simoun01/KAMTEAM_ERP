@@ -24,7 +24,7 @@ async function intake(el) {
   const rows = await get('onboarding', 'intake');
   el.append(simpleTable([
     { key: 'No1', label: 'CONTRACT', mono: true }, { key: 'Company1', label: 'CLIENT' },
-    { label: 'PACKAGES', render: (c) => h('span', {}, c.packages.map((p) => pkgTag(p.Code1, ''))) },
+    { label: 'PACKAGES', render: (c) => h('span', {}, c.packages.map((p) => pkgTag(p.Code1, p.Code1 === 'CUSTOM' ? p.Name1 : ''))) },
     { label: 'SIGNED', render: (c) => fmt.date(c.Signed1) }, { key: 'AcctName', label: 'ACCOUNT MANAGER' },
     { label: 'FLAGS', render: (c) => h('span', {}, Number(c.Regulated1) ? flag('A', 'REGULATED // DPA + PIA') : null, c.AiLimit1 ? flag('A', 'AI RESTRICTED') : null) },
     { label: 'ACTIVATION', render: (c) => (c.ready ? chip('Approved') : h('span', { class: 'chip r' }, '■ ' + c.waiting)) },

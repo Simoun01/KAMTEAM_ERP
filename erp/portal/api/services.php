@@ -40,7 +40,7 @@ try {
 
     if ($a === 'interest') {
         $v = validate($in, ['SRVid1' => ['int', 1, null, true], 'Note1' => ['text', 500, false]]);
-        $s = db_one('SELECT SRVid1, Code1, Name1 FROM cgo_services_tb1 WHERE SRVid1 = ? AND Active1 = 1', [$v['SRVid1']]) ?? json_error('NOT FOUND', 404);
+        $s = db_one('SELECT SRVid1, Code1, Name1 FROM cgo_services_tb1 WHERE SRVid1 = ? AND Active1 = 1 AND Code1 <> \'CUSTOM\'', [$v['SRVid1']]) ?? json_error('NOT FOUND', 404);
         $ref = 'cgo_clients_tb1:' . $c['CLIid1'];
         if (db_val("SELECT 1 FROM tasks_tb1 WHERE Type1 = 'SERVICE_INTEREST' AND Ref1 = ? AND Status1 = 'Open' AND Title1 LIKE ?", [$ref, '%' . $s['Code1'] . '%'])) {
             json_error('WE ALREADY HAVE YOUR REQUEST FOR THIS PACKAGE // YOUR ACCOUNT MANAGER WILL CONTACT YOU', 409);
@@ -50,23 +50,24 @@ try {
         json_out(['TSKid1' => $tid, 'message' => 'THANK YOU // YOUR ACCOUNT MANAGER WILL CONTACT YOU ABOUT ' . strtoupper($s['Name1'])]);
     }
 
-    $active = db_all("SELECT s.SRVid1, s.Code1, s.Name1, s.Division1, s.Includes1, MAX(l.Billing1 = 'Monthly') AS hasMonthly, SUM(IF(l.Billing1 = 'Monthly', l.Amount1, 0)) AS MonthlyFee,
-                             SUM(IF(l.Billing1 = 'Monthly', l.Amount1, 0)) * IF(ct.Frequency1 = 'Quarterly', 3, 1) AS InvoiceFee, ct.CTRid1, ct.Frequency1, ct.MonthlyStart1, v.Activation1, ct.No1 AS ContractNo, ct.Start1, ct.End1,
+    $active = db_all("SELECT s.SRVid1, s.Code1, COALESCE(MAX(l.PkgName1), s.Name1) AS Name1, s.Division1, s.Includes1, MAX(l.Billing1 = 'Monthly') AS hasMonthly, SUM(IF(l.Billing1 = 'Monthly', l.Amount1, 0)) AS MonthlyFee,
+                             SUM(IF(l.Billing1 = 'Monthly', l.Amount1, 0)) * IF(ct.Frequency1 = 'Quarterly', 3, 1) AS InvoiceFee,
+                             MAX(IF(l.Billing1 = 'Setup', l.Includes1, NULL)) AS ownSetup, MAX(IF(l.Billing1 = 'Monthly', l.Includes1, NULL)) AS ownMonthly, ct.CTRid1, ct.Frequency1, ct.MonthlyStart1, v.Activation1, ct.No1 AS ContractNo, ct.Start1, ct.End1,
                              (SELECT p.Status1 FROM coo_projects_tb1 p WHERE p.CTRid1 = ct.CTRid1 AND p.Package1 = s.Code1 ORDER BY p.PRJid1 DESC LIMIT 1) AS ProjectStatus
                         FROM cgo_contracts_tb1 ct JOIN vw_contracts1 v ON v.CTRid1 = ct.CTRid1 JOIN cgo_prolines_tb1 l ON l.PROid1 = ct.PROid1 JOIN cgo_services_tb1 s ON s.SRVid1 = l.SRVid1
                        WHERE v.CLIid1 = ? AND ct.Status1 = 'Signed' AND l.Qty1 > 0
                        GROUP BY s.SRVid1, s.Code1, s.Name1, s.Division1, s.Includes1, ct.CTRid1, ct.No1, ct.Start1, ct.End1, ct.Frequency1, ct.MonthlyStart1, v.Activation1 ORDER BY s.Code1", [$c['CLIid1']]);
     $have = array_map('intval', array_column($active, 'SRVid1'));
     foreach ($active as &$r) {
-        $r['includes'] = includes($r['Includes1']);
+        $r['includes'] = $r['Code1'] === CUSTOM_PKG ? ['setup' => line_includes($r['ownSetup']), 'monthly' => line_includes($r['ownMonthly'])] : includes($r['Includes1']);
         $next = (int) $r['hasMonthly'] ? next_monthly($r) : null;
         $r['NextMonthly'] = $next;
         $r['nextState'] = !$next ? 'none' : ($next > date('Y-m-d') ? 'date' : ($r['Activation1'] === 'Approved' ? 'preparing' : 'activation'));
-        unset($r['Includes1'], $r['CTRid1'], $r['Activation1'], $r['MonthlyStart1']);
+        unset($r['Includes1'], $r['ownSetup'], $r['ownMonthly'], $r['CTRid1'], $r['Activation1'], $r['MonthlyStart1']);
     }
     unset($r);
     $others = [];
-    foreach (db_all('SELECT SRVid1, Code1, Name1, Division1, Setup1, Monthly1, Includes1 FROM cgo_services_tb1 WHERE Active1 = 1 ORDER BY Code1') as $s) {
+    foreach (db_all('SELECT SRVid1, Code1, Name1, Division1, Setup1, Monthly1, Includes1 FROM cgo_services_tb1 WHERE Active1 = 1 AND Code1 <> \'CUSTOM\' ORDER BY Code1') as $s) {
         if (in_array((int) $s['SRVid1'], $have, true)) {
             continue;
         }

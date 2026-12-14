@@ -31,8 +31,14 @@ try {
                 $t['proposal'] = db_one("SELECT p.PROid1, p.Title1, p.Version1, p.Summary1, p.Status1, d.Title1 AS Deal, c.CLIid1, c.Company1, c.Industry1, c.Regulated1, c.AiLimit1,
                                                 (SELECT COUNT(*) FROM files_tb1 f WHERE f.Ref1 = CONCAT('cgo_clients_tb1:', c.CLIid1) AND f.Kind1 = 'PIA') AS Pia
                                            FROM cgo_proposals_tb1 p JOIN cgo_deals_tb1 d ON d.DEALid1 = p.DEALid1 JOIN cgo_clients_tb1 c ON c.CLIid1 = d.CLIid1 WHERE p.PROid1 = ?", [(int) $id]);
-                $t['lines'] = db_all('SELECT l.Description1, l.Qty1, s.Code1, s.Name1 FROM cgo_prolines_tb1 l LEFT JOIN cgo_services_tb1 s ON s.SRVid1 = l.SRVid1 WHERE l.PROid1 = ? ORDER BY l.PLIid1', [(int) $id]);
+                $t['lines'] = db_all('SELECT l.Description1, l.Qty1, l.Billing1, l.Includes1, s.Code1, COALESCE(l.PkgName1, s.Name1) AS Name1 FROM cgo_prolines_tb1 l LEFT JOIN cgo_services_tb1 s ON s.SRVid1 = l.SRVid1 WHERE l.PROid1 = ? ORDER BY l.PLIid1', [(int) $id]);
                 $codes = array_values(array_unique(array_filter(array_column($t['lines'], 'Code1'), fn ($c) => in_array($c, PACKAGES, true))));
+                $own = ['Setup' => [], 'Monthly' => []]; // a custom package: what was typed for this client
+                foreach ($t['lines'] as $l) {
+                    if ($l['Code1'] === CUSTOM_PKG && isset($own[$l['Billing1']]) && (float) $l['Qty1'] > 0) {
+                        $own[$l['Billing1']] = line_includes($l['Includes1']);
+                    }
+                }
                 $t['schedules'] = [];
                 $wk = monday_of(date('Y-m-d'));
                 foreach ($codes as $c) {
@@ -43,7 +49,7 @@ try {
                         $avail += (float) available_hours((int) $s['AccountUid1'], date('Y-m-d', strtotime("$wk +7 days")));
                     }
                     $alloc = (float) db_val('SELECT COALESCE(SUM(a.Hours1), 0) FROM coo_allocations_tb1 a JOIN chro_employees_tb1 e ON e.AccountUid1 = a.WorkerUid1 WHERE e.Division1 = ? AND a.Week1 = ?', [$div, date('Y-m-d', strtotime("$wk +7 days"))]);
-                    $t['schedules'][] = ['Code1' => $c, 'division' => $div, 'workstreams' => setting_json("coo.workstreams.$c", []), 'staff' => count($staff),
+                    $t['schedules'][] = ['Code1' => $c, 'division' => $div, 'workstreams' => $c === CUSTOM_PKG && $own['Setup'] ? $own : setting_json("coo.workstreams.$c", []), 'staff' => count($staff),
                         'nextWeekAvailable' => round($avail, 1), 'nextWeekAllocated' => round($alloc, 1), 'nextWeekPct' => $avail > 0 ? round($alloc / $avail * 100, 1) : null];
                 }
                 if ($t['proposal']) {

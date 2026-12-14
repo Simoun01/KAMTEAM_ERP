@@ -63,7 +63,7 @@ export const HELP = {
     who: 'Sales reps (their own deals), account managers (expansions and renewals) and the CGO (everything).',
     steps: [
       { t: 'Choose a view', d: 'BOARD shows deals by stage; LIST is a sortable table with OPEN ONLY and owner filters.', find: 'BOARD' },
-      { t: 'Add a lead', d: 'NEW LEAD → records a new company or a deal for an existing client. Pick the Package they want and the value and monthly fee fill in; the package then shows on the BOARD and LIST. Tick the privacy-notice and marketing-consent boxes only if the person really agreed.', find: 'NEW LEAD' },
+      { t: 'Add a lead', d: 'NEW LEAD → records a new company or a deal for an existing client. Pick the Package they want and the value and monthly fee fill in; the package then shows on the BOARD and LIST. A different price for this client? Pick CUSTOM, the last one in the list, and type its name, setup price and monthly price. Tick the privacy-notice and marketing-consent boxes only if the person really agreed.', find: 'NEW LEAD' },
       { t: 'The call went well', d: 'Open the deal and press CALL WENT WELL: MAKE CLIENT LOGIN →. The client gets a login before the proposal, and will read and sign in their portal. The password is shown once: give it by phone or video call.', find: 'CALL WENT WELL' },
       { t: 'Qualify in INTAKE', d: 'The INTAKE tab holds leads waiting for a first call. INTAKE → records the recommended package.', find: 'INTAKE' },
       { t: 'Move the stage', d: 'Drag a card to another column on the BOARD, or open the deal and use MOVE STAGE →. Both follow the same rules: Qualified needs the CGO and a recommended package, Closed Lost needs a reason, Closed Won comes from the signed contract. Value = setup + 12 × monthly.', find: 'BOARD' },
@@ -80,7 +80,7 @@ export const HELP = {
     who: 'Sales and account managers write proposals; the CGO manages PACKAGES; division leads and the CTO do scope review.',
     steps: [
       { t: 'Open or create', d: 'PROPOSALS lists every proposal with its status. Open one from the list, or start one from a deal in 02 PIPELINE.', find: 'PROPOSALS' },
-      { t: 'Add packages and lines', d: 'ADD PACKAGE → adds a catalog package (P01…); ADD EXTRA LINE → adds custom work. A price change needs a reason, which is logged.', find: 'ADD PACKAGE' },
+      { t: 'Add packages and lines', d: 'ADD PACKAGE → adds a catalog package (P01…) or a CUSTOM one with its own name, prices and list of what is included (EDIT → on its line changes it); ADD EXTRA LINE → adds custom work. A price change needs a reason, which is logged.', find: 'ADD PACKAGE' },
       { t: 'Scope review', d: 'SUBMIT FOR SCOPE REVIEW → sends it to delivery and, for technical work, the CTO. A big discount also needs approval (Pending Discount). In one-person mode the button is SUBMIT AND APPROVE → and the proposal is Ready at once.', find: 'SUBMIT' },
       { t: 'Send it to the client', d: 'When the status is Ready, SEND TO CLIENT → puts it in the client portal, tab 08 PROPOSAL & CONTRACT. In one-person mode the button is SEND TO CLIENT TO SIGN →: fill in the dates and the contract PDF goes with it, so the client reads and signs once. The ERP does not email the client: tell them it is there.', find: 'SEND TO CLIENT' },
       { t: 'The answer', d: 'The client answers in their portal and you get a task in MY QUEUE. If they answer by phone, press MARK ACCEPTED → or MARK DECLINED → (with the reason). Accepted proposals feed 04 CONTRACTS. Need changes? NEW VERSION → keeps the old one.', find: 'MARK ACCEPTED' },
@@ -141,6 +141,7 @@ export const HELP = {
     steps: [
       { t: 'Your work first', d: 'MY TASKS and MY PROJECTS show only what is yours. OVERDUE ONLY is a quick filter.', find: 'MY TASKS' },
       { t: 'Create a task', d: 'In a project, NEW TASK → sets title, producer, milestone, priority and deadline. Tick "Client acceptance required" for deliverables the client must sign off.', find: 'NEW TASK' },
+      { t: 'Add a milestone', d: 'A milestone is a task the client sees under MILESTONES in the portal. Open a task, EDIT →, tick Milestone, SAVE →; or tick it in NEW TASK →. The deadline is the target date the client sees.', find: 'MILESTONES' },
       { t: 'Work the task', d: 'START → when you begin. BLOCK → with the dependency owner if you are stuck.', find: 'START' },
       { t: 'Submit for QA', d: 'SUBMIT FOR QA → sends it to a reviewer. You cannot review your own work.', find: 'SUBMIT FOR QA' },
       { t: 'Fix defects', d: 'If QA fails, fix the defects and MARK FIXED → so QA can verify.', find: 'MARK FIXED' },

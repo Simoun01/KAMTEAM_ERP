@@ -14,7 +14,7 @@ $user = require_login();
 
 /** The package the client wants, from the deal's intake (alias d). */
 const DEAL_PACKAGE = "NULLIF(JSON_UNQUOTE(JSON_EXTRACT(d.Intake1, '\$.recommendedPackage')), 'null') AS Package1";
-const INTAKE_KEYS = ['businessProfile', 'challenges', 'goals', 'currentPlatforms', 'budgetRange', 'timeline', 'decisionMaker', 'consultation', 'consents', 'recommendedPackage', 'discovery'];
+const INTAKE_KEYS = ['businessProfile', 'challenges', 'goals', 'currentPlatforms', 'budgetRange', 'timeline', 'decisionMaker', 'consultation', 'consents', 'recommendedPackage', 'custom', 'discovery'];
 /** Cleans the Client Service Request / discovery JSON (known keys only). */
 function clean_intake($raw): string
 {
@@ -35,8 +35,16 @@ function clean_intake($raw): string
         } elseif ($k === 'recommendedPackage') {
             $val = (string) $val;
             if (!db_val('SELECT 1 FROM cgo_services_tb1 WHERE Code1 = ?', [$val])) {
-                json_error('RECOMMENDED PACKAGE MUST BE A SERVICE CODE (P01-P06)', 422);
+                json_error('RECOMMENDED PACKAGE MUST BE A SERVICE CODE (P01-P06 OR CUSTOM)', 422);
             }
+            if ($val === CUSTOM_PKG) {
+                clean_custom($j['custom'] ?? null, false);
+            }
+        } elseif ($k === 'custom') {
+            if (($j['recommendedPackage'] ?? '') !== CUSTOM_PKG) {
+                continue;
+            }
+            $val = clean_custom($val, false);
         } else {
             $val = mb_substr(trim((string) $val), 0, 2000);
         }
@@ -45,6 +53,13 @@ function clean_intake($raw): string
     $json = json_encode($out, JSON_UNESCAPED_UNICODE);
     validate(['Intake1' => $json], ['Intake1' => ['json', 20000, false]]); // secret scan
     return $json;
+}
+
+/** Deal value (setup + 12 x monthly) and MRR of the custom package in an intake, computed in SQL DECIMAL; null when there is none. */
+function custom_value(?string $intake): ?array
+{
+    $c = json_decode((string) $intake, true)['custom'] ?? null;
+    return is_array($c) ? db_one('SELECT CAST(? AS DECIMAL(18,2)) + CAST(? AS DECIMAL(18,2)) * 12 AS Value1, CAST(? AS DECIMAL(18,2)) AS MRR1', [$c['setup'], $c['monthly'], $c['monthly']]) : null;
 }
 
 function deal_rules(): array
@@ -332,7 +347,7 @@ try {
             if (q('referred') === '1') {
                 $w[] = 'd.PTRid1 IS NOT NULL';
             }
-            if (preg_match('/^P\d{2}$/', (string) q('Package1', ''))) {
+            if (preg_match('/^(P\d{2}|CUSTOM)$/', (string) q('Package1', ''))) {
                 $w[] = "JSON_UNQUOTE(JSON_EXTRACT(d.Intake1, '$.recommendedPackage')) = ?";
                 $params[] = q('Package1');
             }
@@ -416,6 +431,7 @@ try {
                 $v = ['RefCLIid1' => $ref, 'Source1' => 'Referral', 'Referred1' => $v['Referred1'] ?? date('Y-m-d')] + $v;
             }
             $intake = isset($in['Intake1']) ? clean_intake($in['Intake1']) : null;
+            $v = (custom_value($intake) ?? []) + $v;
             $warn = $cliId ? dup_warnings($cliId) : array_map(fn ($d) => "POSSIBLE DUPLICATE CLIENT // {$d['Code1']} {$d['Company1']} ({$d['Status1']}). Pick it instead of creating a new one; attribution stays with the earlier record.",
                 client_duplicates($newClient['Company1'], null, $contact['Email1'] ?? null));
             if ($warn && empty($in['Confirm'])) {
@@ -515,8 +531,10 @@ try {
                 json_error("DEAL IS {$d['Stage1']} // INTAKE IS LOCKED", 409);
             }
             $json = clean_intake($in['Intake1'] ?? []);
-            db_update('cgo_deals_tb1', 'DEALid1', (int) $d['DEALid1'], ['Intake1' => $json]);
-            audit('UPDATE', 'cgo_deals_tb1:' . $d['DEALid1'], ['Intake1' => $d['Intake1']], ['Intake1' => $json]);
+            $new = custom_value($json);
+            $upd = ['Intake1' => $json] + ($new && $new != custom_value($d['Intake1']) ? $new : []); // a new custom price also sets the deal's value
+            db_update('cgo_deals_tb1', 'DEALid1', (int) $d['DEALid1'], $upd);
+            audit('UPDATE', 'cgo_deals_tb1:' . $d['DEALid1'], array_intersect_key($d, $upd), $upd);
             json_out(['message' => 'INTAKE SAVED']);
 
         case 'stage':

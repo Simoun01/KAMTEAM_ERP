@@ -27,7 +27,7 @@ function wf_division(array $t, ?array $prj): ?string
             return $d;
         }
     }
-    $lead = ['P01' => 'SEARCH', 'P02' => 'SEARCH', 'P03' => 'BIZSYS', 'P04' => 'DIGMKT', 'P05' => 'SOFTWARE', 'P06' => 'INTSYS'];
+    $lead = ['P01' => 'SEARCH', 'P02' => 'SEARCH', 'P03' => 'BIZSYS', 'P04' => 'DIGMKT', 'P05' => 'SOFTWARE', 'P06' => 'INTSYS', CUSTOM_PKG => 'BIZSYS'];
     return $prj ? ($lead[$prj['Package1']] ?? null) : null;
 }
 
@@ -103,7 +103,7 @@ try {
 
         case 'get':
             $t = wf_task(req_id());
-            $prj = str_starts_with($t['Ref1'], 'coo_projects_tb1:') ? db_one('SELECT p.PRJid1, p.Code1, p.Name1, p.Package1, p.Start1, p.Due1, p.Status1, p.BudgetHrs1, pm.Unamefull1 AS PmName, s.Name1 AS PackageName
+            $prj = str_starts_with($t['Ref1'], 'coo_projects_tb1:') ? db_one('SELECT p.PRJid1, p.Code1, p.Name1, p.Package1, p.Start1, p.Due1, p.Status1, p.BudgetHrs1, pm.Unamefull1 AS PmName, ' . PROJECT_PKG_NAME . ' AS PackageName
                   FROM coo_projects_tb1 p JOIN users_tb1 pm ON pm.Uid1 = p.PmUid1 LEFT JOIN cgo_services_tb1 s ON s.Code1 = p.Package1 WHERE p.PRJid1 = ?', [(int) substr($t['Ref1'], 17)]) : null;
             $div = wf_division($t, $prj);
             $proposals = db_all("SELECT n.NOTid1, n.Body1, n.NOTdate1, u.Unamefull1 AS Author FROM notes_tb1 n JOIN users_tb1 u ON u.Uid1 = n.Uid1

@@ -22,7 +22,7 @@ export const PTR_TYPES = ['Growth Partner', 'Co-Growth Partner', 'Agency PTR'];
 export const PTR_STATUSES = ['Pending', 'Verified', 'Active', 'Inactive'];
 export const CURRENCIES = ['USD', 'PHP', 'AUD', 'CAD', 'GBP', 'EUR', 'SGD'];
 export const PACKAGES = [['P01', 'Complete Google SEO Setup & Optimization'], ['P02', 'Complete AI SEO, AEO & GEO Optimization'], ['P03', 'GHL Business Systems Development & Automation'],
-  ['P04', 'Full-Service Digital Marketing Package'], ['P05', 'Custom Business Operations Management System'], ['P06', 'Customized Integrated Digital & Network Marketing Business System']];
+  ['P04', 'Full-Service Digital Marketing Package'], ['P05', 'Custom Business Operations Management System'], ['P06', 'Customized Integrated Digital & Network Marketing Business System'], ['CUSTOM', 'Custom Package']];
 export const NO_GUARANTEE = 'KAM TEAM does not guarantee search rankings, AI citations, leads, sales or revenue.';
 /** Shown under proposal / partner free text (Corporate Policy 47). The server rejects such text as well. */
 export const CLAIMS_HINT = 'NO GUARANTEES, FALSE CLAIMS OR EARNINGS PROMISES // POLICY 47';
@@ -89,6 +89,35 @@ export const banner = (text, kind = 'warn') => h('div', { class: 'banner ' + kin
 export const yn = (v) => (Number(v) ? 'YES' : 'NO');
 export const idTag = (p, id) => h('span', { class: 'mono' }, `${p}-${id}`);
 export function flag(level, text) { return h('span', { class: 'chip ' + (level === 'R' ? 'r' : level === 'G' ? 'g' : 'a'), style: { marginRight: '4px' } }, (level === 'R' ? '■ ' : level === 'G' ? '● ' : '▲ ') + text); }
+/** CUSTOM: a package with its own name, prices and inclusions for one client. The boxes appear only when CUSTOM is picked (showCustom). */
+export const CUSTOM = 'CUSTOM';
+export const pkgLabel = (s) => (s.Code1 === CUSTOM ? 'CUSTOM Custom Package · you type the name and prices for this client' : `${s.Code1} ${s.Name1} · setup ${money(s.Setup1)} · monthly ${money(s.Monthly1)}`);
+export function customFields(c = {}, full = false) {
+  const later = full ? ' // PRINTED IN THE CONTRACT' : ' // CAN WAIT UNTIL THE PROPOSAL';
+  return [
+    { name: 'cuName', label: 'Custom package name *', full: true, value: c.name || '', hint: 'THE CLIENT SEES THIS NAME ON THE PROPOSAL, CONTRACT AND INVOICES' },
+    { name: 'cuSetup', label: 'Custom setup price (USD)' + (full ? ' *' : ''), type: 'money', value: c.setup || '', hint: 'ONE TIME // NUMBERS ONLY, LIKE 1600' },
+    { name: 'cuMonthly', label: 'Custom monthly price (USD)', type: 'money', value: c.monthly || '', hint: 'EMPTY OR 0 = NO MONTHLY FEE' },
+    { name: 'cuSetupItems', label: 'Included in the setup' + (full ? ' *' : ''), type: 'textarea', value: (c.setupItems || []).join('\n'), hint: 'ONE ITEM PER LINE' + later },
+    { name: 'cuMonthlyItems', label: 'Included every month', type: 'textarea', value: (c.monthlyItems || []).join('\n'), hint: 'ONE ITEM PER LINE' + later },
+  ];
+}
+/** Shows the custom boxes of the open form only while `box` (a select, or the CUSTOM checkbox) says CUSTOM. Call right after formModal(). */
+export function showCustom(boxName) {
+  const at = (n) => [...document.querySelectorAll(`.modal [name="${n}"]`)].pop();
+  const box = at(boxName); if (!box) return;
+  const draw = () => { const on = box.type === 'checkbox' ? box.checked : box.value === CUSTOM;
+    for (const n of ['cuName', 'cuSetup', 'cuMonthly', 'cuSetupItems', 'cuMonthlyItems']) { const f = at(n)?.closest('.field'); if (f) f.style.display = on ? '' : 'none'; } };
+  box.addEventListener('change', draw); draw();
+}
+/** Splits form values into [the rest, the custom package]. The server checks and cleans it. */
+export function takeCustom(x) {
+  const { cuName, cuSetup, cuMonthly, cuSetupItems, cuMonthlyItems, ...rest } = x;
+  const num = (v) => (v || '').replace(/[\s,$]/g, '');
+  return [rest, { name: cuName, setup: num(cuSetup), monthly: num(cuMonthly), setupItems: cuSetupItems, monthlyItems: cuMonthlyItems }];
+}
+/** The package of a deal in words: the client's own name for a custom one. */
+export const intakePackage = (i) => (!i?.recommendedPackage ? null : i.recommendedPackage === CUSTOM && i.custom ? `CUSTOM ${i.custom.name} · setup ${money(i.custom.setup)} · monthly ${money(i.custom.monthly)}` : pkgName(i.recommendedPackage));
 export function pkgName(code) { const p = PACKAGES.find((x) => x[0] === code); return p ? `${code} ${p[1]}` : code || '—'; }
 /** Days idle as a RAG chip: 7+ days without an update is stale. */
 export function idle(days) { const d = Number(days || 0); return flag(d >= 14 ? 'R' : d >= 7 ? 'A' : 'G', d + 'D IDLE'); }

@@ -24,10 +24,15 @@ function task_notes(int $tid): array
 /** Compliance checklist for a contract review (Client Onboarding & Contracts clause 3, Order Form). */
 function compliance(array $c): array
 {
-    $lines = db_all("SELECT l.PLIid1, l.Description1, l.Qty1, l.Rate1, l.Amount1, l.Billing1, s.Code1 AS SrvCode, s.Name1 AS SrvName, s.Setup1 AS ListSetup, s.Monthly1 AS ListMonthly
+    $lines = db_all("SELECT l.PLIid1, l.Description1, l.Qty1, l.Rate1, l.Amount1, l.Billing1, s.Code1 AS SrvCode, l.PkgName1, COALESCE(l.PkgName1, s.Name1) AS SrvName, s.Setup1 AS ListSetup, s.Monthly1 AS ListMonthly
                        FROM cgo_prolines_tb1 l LEFT JOIN cgo_services_tb1 s ON s.SRVid1 = l.SRVid1 WHERE l.PROid1 = ? AND l.Qty1 > 0 ORDER BY l.PLIid1", [$c['PROid1']]);
     $mismatch = [];
+    $custom = '';
     foreach ($lines as &$l) {
+        if ($l['PkgName1'] !== null) { // priced for this client: there is no list price to compare
+            $l['ListSetup'] = $l['ListMonthly'] = null;
+            $custom = " · custom package \"{$l['PkgName1']}\" at the price agreed with this client";
+        }
         $list = $l['Billing1'] === 'Setup' ? $l['ListSetup'] : ($l['Billing1'] === 'Monthly' ? $l['ListMonthly'] : null);
         $l['matches'] = $list === null ? null : dcmp((string) $l['Rate1'], (string) $list) === 0;
         if ($l['matches'] === false) {
@@ -40,7 +45,7 @@ function compliance(array $c): array
     $has = fn ($k) => trim((string) ($o[$k] ?? '')) !== '';
     $dp = pct_setting('cfo.downpayment_pct', '50');
     $items = [
-        ['label' => 'Fees match the official packages (or an approved discount)', 'ok' => !$mismatch, 'detail' => $mismatch ? implode('; ', $mismatch) : ('All package rates at list price' . (dcmp($disc, '0') > 0 ? " · discount $disc% on setup" : ''))],
+        ['label' => 'Fees match the official packages (or an approved discount)', 'ok' => !$mismatch, 'detail' => $mismatch ? implode('; ', $mismatch) : ('All catalog package rates at list price' . $custom . (dcmp($disc, '0') > 0 ? " · discount $disc% on setup" : ''))],
         ['label' => "$dp% setup deposit (DownPct1) and the deposit amount", 'ok' => dcmp((string) $c['DownPct1'], $dp) === 0, 'detail' => "DownPct1 {$c['DownPct1']}% · deposit " . deposit_of($c) . ' · marketing allocation ' . pct_setting('cfo.marketing_allocation_pct', '10') . '% of the deposit'],
         ['label' => 'Balance due date (BalanceDue1)', 'ok' => dcmp((string) $c['Setup1'], '0') === 0 || (bool) $c['BalanceDue1'], 'detail' => $c['BalanceDue1'] ?: 'missing'],
         ['label' => 'Monthly start date (MonthlyStart1)', 'ok' => dcmp((string) $c['MRR1'], '0') === 0 || (bool) $c['MonthlyStart1'], 'detail' => $c['MonthlyStart1'] ?: 'missing'],

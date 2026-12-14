@@ -137,6 +137,7 @@ export async function createApp(cfg) {
   renderShell(cfg);
   window.addEventListener('hashchange', route);
   route();
+  if (cfg.afterStart) cfg.afterStart(app);
   autoMonthly();
 }
 
@@ -216,6 +217,15 @@ export async function route() {
   helpAfterRoute();
 }
 export function rerender() { route(); }
+/** Redraws the open page with new data without the LOADING text and without moving the page. Nothing happens if the person moved on. */
+export async function refresh() {
+  const main = document.getElementById('main'); const m = app.current; const hash = location.hash;
+  if (!main || !m) return;
+  const el = h('div', { class: 'stack' });
+  try { await m.render(el, hash.split('/').slice(2).map(decodeURIComponent)); } catch (e) { return; }
+  if (location.hash !== hash || app.current !== m) return;
+  const y = window.scrollY; clear(main, el); window.scrollTo(0, y);
+}
 
 async function logout() {
   if (app.offline) { toast('OFFLINE PREVIEW // NOTHING TO LOG OUT', 'warn'); return; }

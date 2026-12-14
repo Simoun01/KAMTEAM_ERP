@@ -23,6 +23,7 @@ require_once __DIR__ . '/totp.php';
 require_once __DIR__ . '/positions.php';
 require_once __DIR__ . '/perms.php';
 require_once __DIR__ . '/one_person.php';
+require_once __DIR__ . '/custom_package.php';
 require_once __DIR__ . '/client_portal.php';
 require_once __DIR__ . '/partner_program.php';
 require_once __DIR__ . '/client_referral.php';
@@ -75,7 +76,9 @@ function erp_session_start(): void
             audit('LOGOUT', "users_tb1:$uid", null, ['reason' => 'timeout'], $uid);
             erp_session_reset();
         } else {
-            $_SESSION['seen'] = $now;
+            if (!defined('APP_BACKGROUND')) { // an automatic check (client portal news) is not the person using the page
+                $_SESSION['seen'] = $now;
+            }
         }
     } elseif (!empty($_SESSION['pending_uid']) && $now - (int) ($_SESSION['pending_t'] ?? 0) > LOGIN_PENDING_SECONDS) {
         erp_session_reset();

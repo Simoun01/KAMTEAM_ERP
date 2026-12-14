@@ -5,9 +5,9 @@ import { post, rerender } from '../../shared/ui/core.js';
 export const DLV_STATUSES = ['Not Started', 'In Progress', 'For Review', 'Completed', 'Blocked', 'On Hold', 'Cancelled'];
 export const PRJ_STATUSES = ['Onboarding', 'Active', 'On Hold', 'Handover', 'Recurring', 'Closed', 'Cancelled'];
 export const PRIORITIES = ['Urgent', 'High', 'Normal', 'Low'];
-export const PACKAGES = ['P01', 'P02', 'P03', 'P04', 'P05', 'P06'];
+export const PACKAGES = ['P01', 'P02', 'P03', 'P04', 'P05', 'P06', 'CUSTOM'];
 export const PKG_NAMES = { P01: 'Complete Google SEO Setup & Optimization', P02: 'Complete AI SEO, AEO & GEO Optimization', P03: 'GHL Business Systems Development & Automation',
-  P04: 'Full-Service Digital Marketing Package', P05: 'Custom Business Operations Management System', P06: 'Customized Integrated Digital & Network Marketing Business System' };
+  P04: 'Full-Service Digital Marketing Package', P05: 'Custom Business Operations Management System', P06: 'Customized Integrated Digital & Network Marketing Business System', CUSTOM: 'Custom Package' };
 export const SEVERITIES = ['Critical', 'Major', 'Minor', 'Observation'];
 export const CHECK_RESULTS = ['PASS', 'FAIL', 'N/A', 'HOLD', 'RETEST'];
 export const TKT_TYPES = ['Support', 'Complaint', 'Change Request'];

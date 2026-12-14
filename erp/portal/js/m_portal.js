@@ -272,7 +272,8 @@ export async function proposals(el, params = []) {
   const rows = await get('proposals', 'list');
   el.append(h('p', { class: 'small muted' }, 'Open it to read the proposal and the contract, and sign once at the end.'));
   el.append(simpleTable([{ label: 'PROPOSAL', render: (p) => h('span', { class: 'mono' }, `PRO-${p.PROid1} v${p.Version1}`) }, { key: 'Title1', label: 'TITLE' }, { label: 'FIRST MONTH TOTAL', num: true, render: (p) => fmt.money(p.Total1) },
-    { label: 'SENT', render: (p) => fmt.date(p.Sent1) }, { label: 'VALID UNTIL', render: (p) => fmt.date(p.Valid1) }, { label: 'STATUS', render: (p) => (p.Status1 === 'Sent' ? h('span', { class: 'chip a' }, '▲ WAITING FOR YOUR ANSWER') : chip(p.Status1)) }],
+    { label: 'SENT', render: (p) => fmt.date(p.Sent1) }, { label: 'VALID UNTIL', render: (p) => fmt.date(p.Valid1) }, { label: 'STATUS', render: (p) => (p.Status1 === 'Sent' ? h('span', { class: 'chip a' }, '▲ WAITING FOR YOUR ANSWER') : chip(p.Status1)) },
+    { label: '', render: (p) => h('a', { class: 'btn sm' + (p.toSign || p.Status1 === 'Sent' ? ' primary' : ''), href: '#/proposals/' + p.PROid1 }, p.toSign ? 'READ AND SIGN →' : 'OPEN →') }],
   rows, { onRow: (p) => { location.hash = '#/proposals/' + p.PROid1; }, empty: 'NOTHING HERE YET // WE ARE PREPARING YOUR PROPOSAL' }));
 }
 async function proposalPage(el, id) {

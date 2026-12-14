@@ -114,7 +114,7 @@ try {
             $c = contract_get(req_id());
             $id = (int) $c['CTRid1'];
             $c['order'] = json_decode((string) $c['Order1'], true) ?: new stdClass();
-            $c['lines'] = db_all('SELECT l.PLIid1, l.Description1, l.Qty1, l.Rate1, l.Amount1, l.Billing1, s.Code1 AS SrvCode, s.Name1 AS SrvName FROM cgo_prolines_tb1 l JOIN cgo_services_tb1 s ON s.SRVid1 = l.SRVid1
+            $c['lines'] = db_all('SELECT l.PLIid1, l.Description1, l.Qty1, l.Rate1, l.Amount1, l.Billing1, s.Code1 AS SrvCode, COALESCE(l.PkgName1, s.Name1) AS SrvName FROM cgo_prolines_tb1 l JOIN cgo_services_tb1 s ON s.SRVid1 = l.SRVid1
                                    WHERE l.PROid1 = ? AND l.Qty1 > 0 ORDER BY s.Code1, l.PLIid1', [$c['PROid1']]);
             $c['discountPct'] = db_val('SELECT DiscountPct1 FROM cgo_proposals_tb1 WHERE PROid1 = ?', [$c['PROid1']]);
             $c['deposit'] = (string) db_val('SELECT ROUND(CAST(? AS DECIMAL(18,2)) * CAST(? AS DECIMAL(5,2)) / 100, 2)', [$c['Setup1'], $c['DownPct1']]);

@@ -100,6 +100,13 @@ export function toast(msg, kind = 'ok') {
   toastBox.appendChild(t); setTimeout(() => t.remove(), kind === 'err' ? 7000 : 4000);
 }
 
+/** A message that stays 12 seconds and can carry one button. */
+export function notice(msg, label, onClick) {
+  if (!toastBox) { toastBox = h('div', { class: 'toasts', role: 'status', 'aria-live': 'polite' }); document.body.appendChild(toastBox); }
+  const t = h('div', { class: 'toast warn' }, msg, label ? h('button', { class: 'sm', type: 'button', on: { click: () => { t.remove(); onClick(); } } }, label) : null);
+  toastBox.appendChild(t); setTimeout(() => t.remove(), 12000);
+}
+
 // ---------------- modal / confirm / form ----------------
 const focusables = 'button, [href], input, select, textarea, [tabindex]:not([tabindex="-1"])';
 function trapFocus(box, onEsc) {

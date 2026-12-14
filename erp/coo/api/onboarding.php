@@ -55,6 +55,10 @@ function start_fails(array $p, array $checks): array
 function plan_first_tasks(array $p, int $producer, string $contractNo, ?string $target): void
 {
     $list = setting_json('coo.workstreams.' . $p['Package1'], [])['Setup'] ?? [];
+    if ($p['Package1'] === CUSTOM_PKG) { // the tasks are what was agreed with this client
+        $own = db_val("SELECT l.Includes1 FROM cgo_prolines_tb1 l JOIN cgo_contracts_tb1 ct ON ct.PROid1 = l.PROid1 WHERE ct.No1 = ? AND l.PkgName1 IS NOT NULL AND l.Billing1 = 'Setup' AND l.Qty1 > 0 LIMIT 1", [$contractNo]);
+        $list = line_includes($own === null ? null : (string) $own) ?: $list;
+    }
     $days = $target ? (int) round((strtotime($target) - strtotime(date('Y-m-d'))) / 86400) : 30;
     foreach ($list as $i => $ws) {
         $ws = (string) $ws;
@@ -147,7 +151,7 @@ try {
             }
             $pkgs = contract_packages((int) $v['CTRid1']);
             if (!$pkgs) {
-                json_error('NO PACKAGE (P01-P06) ON THIS CONTRACT\'S PROPOSAL', 409);
+                json_error('NO PACKAGE ON THIS CONTRACT\'S PROPOSAL', 409);
             }
             $items = setting_json('coo.checklist.client_onboard', []);
             $waitDocs = false;
@@ -155,7 +159,7 @@ try {
                 $out = [];
                 foreach ($pkgs as $pk) {
                     $code = next_project_code();
-                    $row = ['Uid1' => me_id(), 'CTRid1' => $v['CTRid1'], 'Code1' => $code, 'Name1' => mb_substr($c['Company1'] . ' — ' . $pk['Code1'], 0, 200), 'Package1' => $pk['Code1'],
+                    $row = ['Uid1' => me_id(), 'CTRid1' => $v['CTRid1'], 'Code1' => $code, 'Name1' => mb_substr($c['Company1'] . ' — ' . ($pk['Code1'] === CUSTOM_PKG ? $pk['Name1'] : $pk['Code1']), 0, 200), 'Package1' => $pk['Code1'],
                         'PmUid1' => $v['PmUid1'], 'DivUid1' => $v['DivUid1'] ?? null, 'RecurringUid1' => $v['RecurringUid1'], 'Start1' => date('Y-m-d'), 'Due1' => $v['Due1'] ?? null,
                         'Status1' => 'Onboarding', 'Health1' => 'G'];
                     $pid = db_insert('coo_projects_tb1', $row);

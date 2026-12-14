@@ -5,7 +5,7 @@ import { h, fmt, chip, card, kv, pageHead, tabset, dataTable, drawer, formModal,
 import { app, get, post } from '../../shared/ui/core.js';
 import { recordPanels } from '../../shared/ui/panels.js';
 import { proposalDoc } from '../../shared/ui/client-docs.js';
-import { act, withReason, giveLogin, money, banner, pkgName, PRO_STATUSES, CUSTOM_BILLING, CLAIMS_HINT, NO_GUARANTEE } from './lib.js';
+import { act, withReason, giveLogin, money, banner, pkgName, CUSTOM, pkgLabel, customFields, showCustom, takeCustom, PRO_STATUSES, CUSTOM_BILLING, CLAIMS_HINT, NO_GUARANTEE } from './lib.js';
 
 export async function proposals(el, params) {
   el.append(pageHead('CGO // 03 // PROPOSALS', 'Proposals', 'and packages', []));
@@ -26,18 +26,20 @@ export async function proposals(el, params) {
 async function newProposal(dealId) {
   const d = await get('pipeline', 'get', { id: dealId });
   const svc = (await get('services', 'list')).filter((s) => Number(s.Active1));
-  const rec = d.intake?.recommendedPackage;
-  const v = await formModal({ title: `NEW PROPOSAL // DEAL-${d.DEALid1} ${d.Company1}`, wide: true, intro: `Each package adds two lines at the official price: one-time setup and monthly management. ${CLAIMS_HINT}.`,
-    fields: [{ name: 'Title1', label: 'Title', required: true, value: rec ? `${pkgName(rec).slice(4)} for ${d.Company1}` : `Proposal for ${d.Company1}`, full: true },
+  const rec = d.intake?.recommendedPackage; const own = rec === CUSTOM ? d.intake.custom : null;
+  const asking = formModal({ title: `NEW PROPOSAL // DEAL-${d.DEALid1} ${d.Company1}`, wide: true, intro: `Each package adds two lines at the official price: one-time setup and monthly management. ${CLAIMS_HINT}.`,
+    fields: [{ name: 'Title1', label: 'Title', required: true, value: rec ? `${own ? own.name : pkgName(rec).replace(/^\S+ /, '')} for ${d.Company1}` : `Proposal for ${d.Company1}`, full: true },
       { name: 'Summary1', label: 'Summary (scope in plain words)', type: 'textarea', hint: CLAIMS_HINT },
       { name: 'Valid1', label: 'Valid until', type: 'date', value: new Date(Date.now() + 30 * 864e5).toISOString().slice(0, 10) },
       { name: 'DiscountPct1', label: 'Discount on setup %', type: 'money', value: '0', hint: 'ABOVE THE THRESHOLD A CFO DISCOUNT APPROVAL IS NEEDED' },
-      ...svc.map((s) => ({ name: 'pk_' + s.Code1, label: `${s.Code1} ${s.Name1} · setup ${money(s.Setup1)} · monthly ${money(s.Monthly1)}`, type: 'checkbox', value: s.Code1 === rec ? 1 : 0, full: true }))],
+      ...svc.map((s) => ({ name: 'pk_' + s.Code1, label: pkgLabel(s), type: 'checkbox', value: s.Code1 === rec ? 1 : 0, full: true })), ...customFields(own || {}, true)],
     onSubmit: (x) => {
       const packages = Object.keys(x).filter((k) => k.startsWith('pk_') && x[k]).map((k) => k.slice(3));
-      const body = { DEALid1: d.DEALid1, Title1: x.Title1, Summary1: x.Summary1 || null, Valid1: x.Valid1 || null, DiscountPct1: x.DiscountPct1 || '0', packages };
+      const body = { DEALid1: d.DEALid1, Title1: x.Title1, Summary1: x.Summary1 || null, Valid1: x.Valid1 || null, DiscountPct1: x.DiscountPct1 || '0', packages, ...(x['pk_' + CUSTOM] ? { custom: takeCustom(x)[1] } : {}) };
       return post('proposals', 'create', body);
     } });
+  showCustom('pk_' + CUSTOM);
+  const v = await asking;
   if (v) { toast(v.message || 'CREATED'); location.hash = '#/proposals/' + v.PROid1; }
 }
 
@@ -64,7 +66,7 @@ export async function openProposal(id) {
   const lineCols = [{ label: 'PACKAGE', render: (l) => h('span', { class: 'chip ink' }, l.SrvCode) }, { key: 'Description1', label: 'DESCRIPTION' }, { key: 'Billing1', label: 'BILLING' },
     { label: 'QTY', num: true, render: (l) => fmt.num(l.Qty1, 2) }, { label: 'RATE', num: true, render: (l) => money(l.Rate1) }, { label: 'AMOUNT', num: true, render: (l) => money(l.Amount1) },
     edit && draft ? { label: '', render: (l) => (Number(l.Qty1) > 0 ? h('div', { class: 'row' },
-      h('button', { class: 'sm', on: { click: () => editLine(l, reopen) } }, 'EDIT →'),
+      h('button', { class: 'sm', on: { click: () => (l.SrvCode === CUSTOM && ['Setup', 'Monthly'].includes(l.Billing1) ? editCustom(p, reopen) : editLine(l, reopen)) } }, 'EDIT →'),
       h('button', { class: 'sm', on: { click: () => act('proposals', 'remove_line', { id: l.PLIid1 }, 'REMOVED', reopen) } }, ['Setup', 'Monthly'].includes(l.Billing1) ? 'REMOVE PACKAGE →' : 'REMOVE →')) : h('span', { class: 'small muted' }, 'REMOVED')) } : null].filter(Boolean);
   const review = (t, who) => (t ? h('div', { class: 'row' }, chip(t.Status1), h('span', { class: 'mono small' }, `${who} · ${t.DoneBy || 'WAITING'} · ${t.Done1 ? fmt.dt(t.Done1) : 'DUE ' + fmt.dt(t.Due1)}`), t.Note1 ? h('div', { class: 'small', style: { whiteSpace: 'pre-wrap', width: '100%' } }, t.Note1) : null) : h('span', { class: 'chip grey' }, `${who} // NOT REQUESTED YET`));
   const d = drawer({
@@ -78,7 +80,7 @@ export async function openProposal(id) {
           ['SUMMARY', p.Summary1], ['VALID UNTIL', fmt.date(p.Valid1)], ['SETUP (BEFORE DISCOUNT)', money(p.money.setup)], ['DISCOUNT ON SETUP', fmt.pct(p.DiscountPct1, 2)], ['SETUP AFTER DISCOUNT', money(p.setupAfterDiscount)],
           ['MONTHLY', money(p.money.mrr)], ['EXTRAS', money(p.money.other)], ['SUBTOTAL', money(p.Subtotal1)], ['TOTAL (SETUP + FIRST MONTH + EXTRAS)', money(p.Total1)], ['50% SETUP DEPOSIT', money(p.deposit)],
           ['SENT', fmt.date(p.Sent1)], ['DECIDED', fmt.date(p.Decided1)], ['CONTRACT', p.contract ? h('a', { href: '#/contracts/' + p.contract.CTRid1 }, `${p.contract.No1} (${p.contract.Status1})`) : null]])) },
-      { id: 'lines', label: 'LINES', render: (x) => x.append(simpleTable(lineCols, p.lines, { empty: 'NO LINES // ADD A PACKAGE' }), h('p', { class: 'small muted' }, 'Package lines keep the official price; a lower price is a discount (CFO approval above the threshold). Removed lines stay at quantity 0 for the record.')) },
+      { id: 'lines', label: 'LINES', render: (x) => x.append(simpleTable(lineCols, p.lines, { empty: 'NO LINES // ADD A PACKAGE' }), h('p', { class: 'small muted' }, 'Package lines keep the official price; a lower price is a discount (CFO approval above the threshold). A custom package has its own name and prices: EDIT → changes them. Removed lines stay at quantity 0 for the record.')) },
       { id: 'rev', label: 'REVIEWS', render: (x) => x.append(card('SCOPE // COO', review(r.scope.coo, 'COO')), card('SCOPE // CTO', review(r.scope.cto, 'CTO')),
         card('DISCOUNT // CFO', p.needsDiscountApproval ? review(r.discount, 'CFO') : h('span', { class: 'chip grey' }, `NOT NEEDED (≤ ${p.discountThreshold}%)`)),
         h('p', { class: 'small muted' }, 'The proposal is sent only when both scope reviews are approved (and the discount, when needed). A rejection returns it to Draft with the reviewer’s note.')) },
@@ -120,9 +122,22 @@ async function editProposal(p, reopen) {
 
 async function addPackage(p, reopen) {
   const svc = (await get('services', 'list')).filter((s) => Number(s.Active1));
-  const v = await formModal({ title: 'ADD PACKAGE', fields: [{ name: 'Code1', label: 'Package', type: 'select', required: true, options: svc.map((s) => ({ value: s.Code1, label: `${s.Code1} ${s.Name1} · setup ${money(s.Setup1)} · monthly ${money(s.Monthly1)}` })) }],
-    onSubmit: (x) => post('proposals', 'add_package', { id: p.PROid1, Code1: x.Code1 }) });
+  const asking = formModal({ title: 'ADD PACKAGE', fields: [{ name: 'Code1', label: 'Package', type: 'select', required: true, full: true, options: svc.map((s) => ({ value: s.Code1, label: pkgLabel(s) })) }, ...customFields({}, true)],
+    onSubmit: (x) => post('proposals', 'add_package', { id: p.PROid1, Code1: x.Code1, ...(x.Code1 === CUSTOM ? { custom: takeCustom(x)[1] } : {}) }) });
+  showCustom('Code1');
+  const v = await asking;
   if (v) { toast(v.message || 'ADDED'); reopen(); }
+}
+
+/** A custom package is edited as a whole: name, both prices and what is included. */
+async function editCustom(p, reopen) {
+  const line = (b) => p.lines.find((l) => l.SrvCode === CUSTOM && l.Billing1 === b && Number(l.Qty1) > 0) || {};
+  const items = (l) => { try { return JSON.parse(l.Includes1) || []; } catch { return []; } };
+  const s = line('Setup'); const m = line('Monthly');
+  const v = await formModal({ title: 'EDIT CUSTOM PACKAGE', wide: true, intro: 'Only for this client. ' + CLAIMS_HINT + '.',
+    fields: customFields({ name: s.PkgName1, setup: s.Rate1, monthly: m.Rate1, setupItems: items(s), monthlyItems: items(m) }, true),
+    onSubmit: (x) => post('proposals', 'update_custom', { id: p.PROid1, custom: takeCustom(x)[1] }) });
+  if (v) { toast(v.message || 'SAVED'); reopen(); }
 }
 
 async function addLine(p, reopen) {
@@ -160,9 +175,9 @@ async function packages(x) {
     if (v) { toast('PACKAGE ADDED'); reload(); }
   } } }, 'NEW PACKAGE →')));
   x.append(simpleTable([{ label: 'PACKAGE', render: (s) => h('span', {}, h('span', { class: 'chip ink' }, s.Code1), ' ', s.Name1) }, { key: 'Division1', label: 'DIVISION' },
-    { label: 'SETUP', num: true, render: (s) => money(s.Setup1) }, { label: '50% DEPOSIT', num: true, render: (s) => money(s.Deposit1) }, { label: 'MONTHLY', num: true, render: (s) => money(s.Monthly1) },
+    { label: 'SETUP', num: true, render: (s) => (s.Code1 === CUSTOM ? 'PER CLIENT' : money(s.Setup1)) }, { label: '50% DEPOSIT', num: true, render: (s) => (s.Code1 === CUSTOM ? '—' : money(s.Deposit1)) }, { label: 'MONTHLY', num: true, render: (s) => (s.Code1 === CUSTOM ? 'PER CLIENT' : money(s.Monthly1)) },
     { label: 'ACTIVE', render: (s) => (Number(s.Active1) ? chip('Active') : chip('Inactive')) }, { key: 'proposals', label: 'PROPOSALS', num: true }, { key: 'live', label: 'LIVE CONTRACTS', num: true },
-    manage ? { label: '', render: (s) => h('button', { class: 'sm', on: { click: async () => {
+    manage ? { label: '', render: (s) => s.Code1 === CUSTOM ? h('span', { class: 'small muted' }, 'TYPED ON EACH LEAD / PROPOSAL') : h('button', { class: 'sm', on: { click: async () => {
       const v = await formModal({ title: `EDIT ${s.Code1}`, intro: 'A price change never changes an existing proposal (each line keeps its own rate).', fields: [{ name: 'Name1', label: 'Name', required: true, value: s.Name1, full: true },
         { name: 'Setup1', label: 'Setup', type: 'money', required: true, value: s.Setup1 }, { name: 'Monthly1', label: 'Monthly', type: 'money', required: true, value: s.Monthly1 },
         { name: 'Active1', label: 'Active (offered in new proposals)', type: 'checkbox', value: s.Active1 }, { name: 'Note1', label: 'Reason for a price change (audit log)', type: 'textarea' }],

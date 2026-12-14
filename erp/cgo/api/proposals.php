@@ -1,6 +1,7 @@
 <?php
 // CGO Growth Desk - 03 // PROPOSALS (cgo_proposals_tb1 + cgo_prolines_tb1).
-// Each package adds two lines (Setup = cgo_services_tb1.Setup1, Monthly = Monthly1); custom lines (One-time,
+// Each package adds two lines (Setup = cgo_services_tb1.Setup1, Monthly = Monthly1); a custom package (service CUSTOM) has the
+// name, prices and inclusions typed for that client (save_custom in _cgo.php); custom lines (One-time,
 // Hourly, Milestone) for agreed extras. SUBMIT FOR SCOPE REVIEW -> two SCOPE tasks (coo + cto); a discount above
 // cgo.discount_approval_pct -> DISCOUNT task to the CFO. Status follows those tasks (see sync_proposal). Lines and
 // prices are edited only in Draft. Printable proposal with the 50% deposit and the no-guarantee line (Policy 47).
@@ -25,8 +26,15 @@ function require_draft(array $p): void
 }
 
 /** Adds the two package lines (Setup + Monthly) at the official prices. */
-function add_package(int $proId, string $code): void
+function add_package(int $proId, string $code, mixed $custom = null): void
 {
+    if ($code === CUSTOM_PKG) {
+        if (db_val("SELECT 1 FROM cgo_prolines_tb1 WHERE PROid1 = ? AND PkgName1 IS NOT NULL AND Qty1 > 0", [$proId])) {
+            json_error('THIS PROPOSAL ALREADY HAS A CUSTOM PACKAGE // USE EDIT → ON ITS LINE', 409);
+        }
+        save_custom($proId, clean_custom($custom, true));
+        return;
+    }
     $s = db_one('SELECT * FROM cgo_services_tb1 WHERE Code1 = ? AND Active1 = 1', [$code]) ?? json_error("PACKAGE $code IS NOT AN ACTIVE SERVICE", 422);
     if (db_val("SELECT 1 FROM cgo_prolines_tb1 WHERE PROid1 = ? AND SRVid1 = ? AND Billing1 IN ('Setup','Monthly') AND Qty1 > 0", [$proId, $s['SRVid1']])) {
         json_error("{$s['Code1']} {$s['Name1']} IS ALREADY ON THIS PROPOSAL", 409);
@@ -44,7 +52,7 @@ function amount(string $qty, string $rate): string
 }
 
 try {
-    $a = action(['list', 'get', 'print'], ['create', 'update', 'add_package', 'add_line', 'update_line', 'remove_line', 'submit_scope', 'send', 'send_agreement', 'decide', 'new_version']);
+    $a = action(['list', 'get', 'print'], ['create', 'update', 'add_package', 'update_custom', 'add_line', 'update_line', 'remove_line', 'submit_scope', 'send', 'send_agreement', 'decide', 'new_version']);
     $in = input();
 
     switch ($a) {
@@ -112,13 +120,14 @@ try {
                 json_error('VALID UNTIL CANNOT BE IN THE PAST', 422);
             }
             $packages = array_values(array_unique(array_filter((array) ($in['packages'] ?? []), 'is_string')));
-            $id = db_tx(function () use ($v, $d, $packages) {
+            $custom = $in['custom'] ?? null;
+            $id = db_tx(function () use ($v, $d, $packages, $custom) {
                 $row = $v + ['Uid1' => me_id(), 'DEALid1' => (int) $d['DEALid1'], 'Version1' => (int) db_val('SELECT COALESCE(MAX(Version1), 0) + 1 FROM cgo_proposals_tb1 WHERE DEALid1 = ?', [$d['DEALid1']]),
                     'DiscountPct1' => $v['DiscountPct1'] ?? '0.00', 'Subtotal1' => '0.00', 'Total1' => '0.00', 'Status1' => 'Draft'];
                 $id = db_insert('cgo_proposals_tb1', $row);
                 audit('CREATE', "cgo_proposals_tb1:$id", null, $row);
                 foreach ($packages as $code) {
-                    add_package($id, $code);
+                    add_package($id, $code, $custom);
                 }
                 recalc_proposal($id);
                 return $id;
@@ -146,11 +155,26 @@ try {
             $p = proposal_get(req_id());
             require_draft($p);
             $code = (string) ($in['Code1'] ?? '');
-            db_tx(function () use ($p, $code) {
-                add_package((int) $p['PROid1'], $code);
+            $custom = $in['custom'] ?? null;
+            db_tx(function () use ($p, $code, $custom) {
+                add_package((int) $p['PROid1'], $code, $custom);
                 recalc_proposal((int) $p['PROid1']);
             });
             json_out(['message' => "$code ADDED (SETUP + MONTHLY)"]);
+
+        case 'update_custom':
+            require_perm('cgo.proposals.manage');
+            $p = proposal_get(req_id());
+            require_draft($p);
+            if (!db_val('SELECT 1 FROM cgo_prolines_tb1 WHERE PROid1 = ? AND PkgName1 IS NOT NULL AND Qty1 > 0', [$p['PROid1']])) {
+                json_error('THIS PROPOSAL HAS NO CUSTOM PACKAGE // USE ADD PACKAGE →', 409);
+            }
+            $custom = clean_custom($in['custom'] ?? null, true);
+            db_tx(function () use ($p, $custom) {
+                save_custom((int) $p['PROid1'], $custom);
+                recalc_proposal((int) $p['PROid1']);
+            });
+            json_out(['message' => 'CUSTOM PACKAGE SAVED']);
 
         case 'add_line':
             require_perm('cgo.proposals.manage');
@@ -365,8 +389,8 @@ try {
                 close_reply((int) $p['PROid1'], "Answered with version $ver");
                 withdraw_contract((int) $p['PROid1'], "Replaced by proposal v$ver");
                 foreach (lines_of((int) $p['PROid1']) as $l) {
-                    $lr = ['Uid1' => me_id(), 'PROid1' => $id, 'SRVid1' => (int) $l['SRVid1'], 'Description1' => $l['Description1'], 'Qty1' => $l['Qty1'], 'Rate1' => $l['Rate1'], 'Amount1' => $l['Amount1'], 'Billing1' => $l['Billing1']];
-                    if (in_array($l['Billing1'], ['Setup', 'Monthly'], true)) { // package lines at today's official price
+                    $lr = ['Uid1' => me_id(), 'PROid1' => $id, 'SRVid1' => (int) $l['SRVid1'], 'Description1' => $l['Description1'], 'PkgName1' => $l['PkgName1'], 'Includes1' => $l['Includes1'], 'Qty1' => $l['Qty1'], 'Rate1' => $l['Rate1'], 'Amount1' => $l['Amount1'], 'Billing1' => $l['Billing1']];
+                    if ($l['SrvCode'] !== CUSTOM_PKG && in_array($l['Billing1'], ['Setup', 'Monthly'], true)) { // package lines at today's official price; a custom package keeps its own
                         $rate = db_val('SELECT IF(? = \'Setup\', Setup1, Monthly1) FROM cgo_services_tb1 WHERE SRVid1 = ?', [$l['Billing1'], $l['SRVid1']]);
                         $lr['Rate1'] = $rate;
                         $lr['Amount1'] = amount($l['Qty1'], (string) $rate);

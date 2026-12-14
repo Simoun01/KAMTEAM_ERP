@@ -3,6 +3,7 @@
 import { createApp } from '../../shared/ui/core.js';
 import { projects, reviews, reports, invoices, assets, support, services, proposals } from './m_portal.js';
 import { OFFLINE } from './offline.js';
+import { startUpdates } from './updates.js';
 
 createApp({
   system: 'portal',
@@ -19,4 +20,5 @@ createApp({
     { id: 'proposals', code: '08', label: 'PROPOSAL & CONTRACT', perm: 'portal.access', render: proposals },
   ],
   offline: OFFLINE,
+  afterStart: startUpdates,
 });

@@ -471,7 +471,7 @@ function next_code(string $table, string $col, string $prefix, int $pad): string
 // ---------------------------------------------------------------- proposals: shared by CGO 03 and the client portal (08 PROPOSALS)
 function lines_of(int $proId, bool $all = false): array
 {
-    return db_all('SELECT l.*, s.Code1 AS SrvCode, s.Name1 AS SrvName FROM cgo_prolines_tb1 l JOIN cgo_services_tb1 s ON s.SRVid1 = l.SRVid1 WHERE l.PROid1 = ?' . ($all ? '' : ' AND l.Qty1 > 0') . '
+    return db_all('SELECT l.*, s.Code1 AS SrvCode, COALESCE(l.PkgName1, s.Name1) AS SrvName FROM cgo_prolines_tb1 l JOIN cgo_services_tb1 s ON s.SRVid1 = l.SRVid1 WHERE l.PROid1 = ?' . ($all ? '' : ' AND l.Qty1 > 0') . '
                      ORDER BY s.Code1, FIELD(l.Billing1, \'Setup\', \'Monthly\', \'One-time\', \'Milestone\', \'Hourly\'), l.PLIid1', [$proId]);
 }
 
@@ -491,8 +491,78 @@ function proposal_amounts(array $p, bool $allLines = false): array
 function proposal_schedules(int $proId): array
 {
     $sched = setting_json('cgo.package_schedules', []);
-    $codes = array_values(array_unique(array_column(array_filter(lines_of($proId), fn ($l) => in_array($l['Billing1'], ['Setup', 'Monthly'], true)), 'SrvCode')));
-    return array_map(fn ($c) => ['code' => $c, 'name' => db_val('SELECT Name1 FROM cgo_services_tb1 WHERE Code1 = ?', [$c]), 'setup' => $sched[$c]['setup'] ?? [], 'monthly' => $sched[$c]['monthly'] ?? []], $codes);
+    $out = [];
+    foreach (lines_of($proId) as $l) {
+        if (!in_array($l['Billing1'], ['Setup', 'Monthly'], true)) {
+            continue;
+        }
+        $c = $l['SrvCode'];
+        $out[$c] ??= ['code' => $c, 'name' => $l['SrvName'], 'setup' => $sched[$c]['setup'] ?? [], 'monthly' => $sched[$c]['monthly'] ?? []];
+        if ($c === CUSTOM_PKG) { // what was typed for this client
+            $out[$c][$l['Billing1'] === 'Setup' ? 'setup' : 'monthly'] = line_includes($l['Includes1']);
+        }
+    }
+    return array_values($out);
+}
+
+/**
+ * A custom package typed for one client: name, setup and monthly price, and what each includes (a list, or one item per line).
+ * On a lead only the name is needed ($full = false); a proposal needs the prices and the inclusions, because they become the contract.
+ */
+function clean_custom(mixed $raw, bool $full): array
+{
+    if (!is_array($raw)) {
+        json_error('TYPE THE NAME AND PRICES OF THE CUSTOM PACKAGE', 422);
+    }
+    $v = validate(['Package_name' => $raw['name'] ?? null, 'Setup_price' => $raw['setup'] ?? null, 'Monthly_price' => $raw['monthly'] ?? null],
+        ['Package_name' => ['str', 100, true], 'Setup_price' => ['money', $full], 'Monthly_price' => ['money', false]]);
+    $price = fn (?string $x) => (string) db_val('SELECT CAST(? AS DECIMAL(18,2))', [$x ?? '0']);
+    $out = ['name' => $v['Package_name'], 'setup' => $price($v['Setup_price'] ?? null), 'monthly' => $price($v['Monthly_price'] ?? null)];
+    if (str_starts_with($out['setup'], '-') || str_starts_with($out['monthly'], '-')) {
+        json_error('A PRICE CANNOT BE NEGATIVE', 422);
+    }
+    foreach (['setupItems' => 'SETUP', 'monthlyItems' => 'MONTHLY'] as $k => $label) {
+        $list = is_array($raw[$k] ?? null) ? $raw[$k] : preg_split('/\R/u', is_string($raw[$k] ?? null) ? $raw[$k] : '');
+        $list = array_values(array_filter(array_map(fn ($x) => is_string($x) ? trim(preg_replace('/^[\s\-*•]+/u', '', $x)) : '', $list), fn ($x) => $x !== ''));
+        if (count($list) > 40) {
+            json_error("INCLUDED IN $label: 40 ITEMS AT MOST", 422);
+        }
+        foreach ($list as $i => $x) {
+            validate(['Included_in_' . strtolower($label) => $x], ['Included_in_' . strtolower($label) => ['str', 200, true]]); // also the password / key scan
+        }
+        $out[$k] = $list;
+    }
+    claims_guard(['Package name' => $out['name'], 'What is included' => implode("\n", array_merge($out['setupItems'], $out['monthlyItems']))]);
+    if ($full) {
+        if ($out['setup'] === '0.00') {
+            json_error('A CUSTOM PACKAGE NEEDS A SETUP PRICE // WORK STARTS AFTER THE SETUP DEPOSIT', 422);
+        }
+        if (!$out['setupItems'] || ($out['monthly'] !== '0.00' && !$out['monthlyItems'])) {
+            json_error('LIST WHAT IS INCLUDED IN THE ' . (!$out['setupItems'] ? 'SETUP' : 'MONTHLY FEE') . ' // IT IS PRINTED IN THE CONTRACT', 422);
+        }
+    }
+    return $out;
+}
+
+/** Puts a custom package on a Draft proposal, or changes the one that is there. Call inside a transaction, then recalc_proposal(). */
+function save_custom(int $proId, array $c): void
+{
+    $srv = (int) (db_val('SELECT SRVid1 FROM cgo_services_tb1 WHERE Code1 = ? AND Active1 = 1', [CUSTOM_PKG]) ?? json_error('CUSTOM PACKAGES ARE NOT SET UP // RUN THE custom_package SQL FILE FIRST', 409));
+    foreach ([['Setup', $c['setup'], $c['setupItems'], 'one-time setup'], ['Monthly', $c['monthly'], $c['monthlyItems'], 'monthly management']] as [$billing, $rate, $items, $label]) {
+        $old = db_one('SELECT * FROM cgo_prolines_tb1 WHERE PROid1 = ? AND SRVid1 = ? AND Billing1 = ? ORDER BY PLIid1 DESC LIMIT 1', [$proId, $srv, $billing]);
+        $on = $billing === 'Setup' || $rate !== '0.00'; // no monthly price: no monthly line
+        if (!$old && !$on) {
+            continue;
+        }
+        $row = ['Description1' => "{$c['name']} — $label", 'PkgName1' => $c['name'], 'Includes1' => json_encode($items, JSON_UNESCAPED_UNICODE), 'Qty1' => $on ? '1.00' : '0.00', 'Rate1' => $rate, 'Amount1' => $on ? $rate : '0.00'];
+        if ($old) {
+            db_update('cgo_prolines_tb1', 'PLIid1', (int) $old['PLIid1'], $row);
+            audit('LINE', "cgo_proposals_tb1:$proId", array_intersect_key($old, $row) + ['PLIid1' => $old['PLIid1']], $row);
+        } else {
+            $row += ['Uid1' => me_id(), 'PROid1' => $proId, 'SRVid1' => $srv, 'Billing1' => $billing];
+            audit('LINE', "cgo_proposals_tb1:$proId", null, $row + ['PLIid1' => db_insert('cgo_prolines_tb1', $row)]);
+        }
+    }
 }
 
 /** Everything the printable proposal shows. */

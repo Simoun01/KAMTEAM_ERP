@@ -14,7 +14,7 @@ const r1 = (n) => Math.round(n * 10) / 10;
 const sumH = (rows) => rows.reduce((a, r) => a + Number(r.Hours1 || 0), 0);
 const setting = (db, k, d) => { const s = T(db, 'settings_tb1').find((x) => x.Key1 === k); if (!s) return d; try { return JSON.parse(s.Value1); } catch (e) { return s.Value1 ?? d; } };
 const OPEN = ['Not Started', 'In Progress', 'For Review', 'Blocked', 'On Hold'];
-const PKG_DIV = { P01: 'SEARCH', P02: 'SEARCH', P03: 'BIZSYS', P04: 'DIGMKT', P05: 'SOFTWARE', P06: 'INTSYS' };
+const PKG_DIV = { P01: 'SEARCH', P02: 'SEARCH', P03: 'BIZSYS', P04: 'DIGMKT', P05: 'SOFTWARE', P06: 'INTSYS', CUSTOM: 'BIZSYS' };
 const DELIVERY = ['SEARCH', 'DIGMKT', 'BIZSYS', 'SOFTWARE', 'INTSYS'];
 
 // ---------- context ----------

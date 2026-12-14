@@ -43,7 +43,7 @@ Open **02 PIPELINE** and click **NEW LEAD →**.
 
 ![New lead button](img/omt/03-pipeline.png)
 
-Fill in the company, industry, contact name, contact email and the **Package they want**, then click **SAVE →**. The deal title and amounts fill in by themselves, and you can edit them. Not sure of the package yet? Leave it empty. The email matters: the client's login is made from it.
+Fill in the company, industry, contact name, contact email and the **Package they want**, then click **SAVE →**. The deal title and amounts fill in by themselves, and you can edit them. Not sure of the package yet? Leave it empty. **Different price for this client?** Pick **CUSTOM**, the last package, and type its name, setup price and monthly price; what is included can wait until the proposal. The email matters: the client's login is made from it.
 
 If a Growth Partner sent the client, click **NEW CLIENT (GROWTH PARTNER) →** instead, so the partner gets the credit.
 

@@ -194,7 +194,7 @@ function contract_invoice(int $ctrId, string $type): ?array
 
 function setup_line(int $proId): ?array
 {
-    return db_one("SELECT l.*, s.Code1 AS SrvCode, s.Name1 AS SrvName FROM cgo_prolines_tb1 l LEFT JOIN cgo_services_tb1 s ON s.SRVid1 = l.SRVid1
+    return db_one("SELECT l.*, s.Code1 AS SrvCode, COALESCE(l.PkgName1, s.Name1) AS SrvName FROM cgo_prolines_tb1 l LEFT JOIN cgo_services_tb1 s ON s.SRVid1 = l.SRVid1
                     WHERE l.PROid1 = ? AND l.Billing1 = 'Setup' AND l.Qty1 > 0 ORDER BY l.PLIid1 LIMIT 1", [$proId]);
 }
 
