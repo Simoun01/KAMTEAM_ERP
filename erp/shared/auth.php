@@ -28,6 +28,7 @@ require_once __DIR__ . '/client_portal.php';
 require_once __DIR__ . '/partner_program.php';
 require_once __DIR__ . '/client_referral.php';
 require_once __DIR__ . '/bill_later.php';
+require_once __DIR__ . '/biweekly.php';
 require_once __DIR__ . '/validate.php';
 require_once __DIR__ . '/password_policy.php';
 require_once __DIR__ . '/files.php';

@@ -365,7 +365,7 @@ try {
             unset($pp);
             $d['contracts'] = db_all('SELECT CTRid1, No1, Status1, Signed1, Start1, End1, Activation1 FROM vw_contracts1 WHERE DEALid1 = ? ORDER BY CTRid1 DESC', [$d['DEALid1']]);
             $d['attribution'] = attribution($d);
-            $d['clientReferral'] = ($cr = cref_rules($d, (int) db_val("SELECT i.INVid1 FROM cfo_invoices_tb1 i JOIN vw_contracts1 v ON v.CTRid1 = i.CTRid1 WHERE v.DEALid1 = ? AND i.Type1 = 'Setup Deposit' ORDER BY i.INVid1 LIMIT 1", [$d['DEALid1']])))
+            $d['clientReferral'] = ($cr = cref_rules($d, (int) db_val("SELECT i.INVid1 FROM cfo_invoices_tb1 i JOIN vw_contracts1 v ON v.CTRid1 = i.CTRid1 WHERE v.DEALid1 = ? AND (i.Type1 = 'Setup Deposit' OR EXISTS (SELECT 1 FROM cfo_commissions_tb1 m WHERE m.INVid1 = i.INVid1 AND m.Type1 = 'Client Referral')) ORDER BY i.INVid1 LIMIT 1", [$d['DEALid1']])))
                 ? array_diff_key($cr, ['client' => 1]) + ['code' => $d['RefClientCode'], 'pct' => cref_pct()] : null;
             $d['duplicates'] = recent_deals((int) $d['CLIid1'], (int) $d['DEALid1'], $d['DEALdate1']);
             $d['contacts'] = db_all('SELECT CNTid1, Name1, Title1, Email1, Phone1, Channel1, Primary1, Decision1, Billing1 FROM cgo_contacts_tb1 WHERE CLIid1 = ? ORDER BY Primary1 DESC', [$d['CLIid1']]);

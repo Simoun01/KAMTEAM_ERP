@@ -601,6 +601,8 @@ CREATE TABLE IF NOT EXISTS "cgo_proposals_tb1" (
     "Status1"             VARCHAR(20) NOT NULL DEFAULT 'Draft',
     "Sent1"               DATE NULL,
     "Decided1"            DATE NULL,
+    "Frequency1"          VARCHAR(20) NULL,                      -- Monthly (or NULL), Biweekly = 2 invoices a month
+    "SetupParts1"         INTEGER NULL,                          -- no setup deposit: setup fee over the first N biweekly invoices
     "PROdate1"            TIMESTAMP(0) NOT NULL DEFAULT (now() AT TIME ZONE 'Asia/Manila'),
     CONSTRAINT "fk_pro_user" FOREIGN KEY ("Uid1") REFERENCES "users_tb1"("Uid1"),
     CONSTRAINT "fk_pro_deal" FOREIGN KEY ("DEALid1") REFERENCES "cgo_deals_tb1"("DEALid1")
@@ -631,7 +633,8 @@ CREATE INDEX IF NOT EXISTS "fx_pli_pro" ON "cgo_prolines_tb1" ("PROid1");
 CREATE INDEX IF NOT EXISTS "fx_pli_srv" ON "cgo_prolines_tb1" ("SRVid1");
 
 -- Contracts = Master Service Agreement + Order Form. Client comes from the proposal's deal.
---   Frequency1 : Monthly, Quarterly, Milestone, One-time
+--   Frequency1 : Monthly, Biweekly, Quarterly, Milestone, One-time
+--   Biweekly with DownPct1 = 0 : no setup deposit; BalanceDue1 = first biweekly invoice, Order1.setupParts = over how many
 --   Cadence1   : client reporting cadence from the order form: Weekly, Monthly, Milestone
 --   Order1     : JSON of the order-form terms (acceptance criteria, review period, revision
 --                limits, support hours, response targets, renewal, cancellation, refund,

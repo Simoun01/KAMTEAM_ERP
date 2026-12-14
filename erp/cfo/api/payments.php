@@ -34,7 +34,16 @@ function reconciliation(int $ctrId): array
     $c = contract_get($ctrId);
     $open = db_all("SELECT INVid1, No1, Type1, Period1, Due1, Total1, Balance1, Status1 FROM cfo_invoices_tb1 WHERE CTRid1 = ? AND Status1 IN ('Draft','Approved','Sent','Partially Paid') ORDER BY Due1", [$ctrId]);
     $unbilled = [];
-    if (dcmp((string) $c['Setup1'], '0') > 0) {
+    if ($c['Frequency1'] === BIWEEKLY) { // half months up to today, and every part of the setup fee that is left
+        foreach (biweekly_invoices($c, '2000-01-01', max(date('Y-m-d'), $c['BalanceDue1'] && no_deposit($c) ? biweekly_day((string) $c['BalanceDue1'], setup_parts($c)) : '')) as $b) {
+            foreach ($b['lines'] as $l) {
+                if (!$l['billed'] && ($l['Source1'] === 'Setup' || $b['day'] <= date('Y-m-d'))) {
+                    $unbilled[] = ['item' => $l['Description1'], 'amount' => $l['Amount1']];
+                }
+            }
+        }
+    }
+    if (dcmp((string) $c['Setup1'], '0') > 0 && !no_deposit($c)) {
         if (!contract_invoice($ctrId, 'Setup Deposit')) {
             $unbilled[] = ['item' => 'Setup deposit', 'amount' => deposit_of($c)];
         }
@@ -189,7 +198,7 @@ try {
                 $new = invoice_apply_payments((int) $i['INVid1']);
                 audit('PAYMENT', 'cfo_invoices_tb1:' . $i['INVid1'], ['Paid1' => $i['Paid1'], 'Balance1' => $i['Balance1'], 'Status1' => $i['Status1']],
                     ['PAYid1' => $pid, 'Amount1' => $v['Amount1'], 'Method1' => $v['Method1'], 'Paid1' => $new['Paid1'], 'Balance1' => $new['Balance1'], 'Status1' => $new['Status1']] + same_person_mark((int) $i['Uid1']));
-                $made = ($new['Status1'] === 'Paid' && $i['Type1'] === 'Setup Deposit') ? on_deposit_paid($new) : [];
+                $made = $new['Status1'] !== 'Paid' ? [] : ($i['Type1'] === 'Setup Deposit' ? on_deposit_paid($new) : on_setup_share_paid($new));
                 return ['PAYid1' => $pid, 'invoice' => $new, 'created' => $made];
             });
             $msg = "PAYMENT RECORDED // {$i['No1']} " . strtoupper($out['invoice']['Status1']) . ', BALANCE ' . $out['invoice']['Balance1'];
@@ -206,7 +215,7 @@ try {
                 }
             }
             if ($out['created']) {
-                $msg .= ' // DEPOSIT VERIFIED: ' . implode(', ', $out['created']);
+                $msg .= ($i['Type1'] === BIWEEKLY ? ' // HALF OF THE SETUP FEE PAID: ' : ' // DEPOSIT VERIFIED: ') . implode(', ', $out['created']);
             }
             json_out($out + ['message' => $msg]);
 

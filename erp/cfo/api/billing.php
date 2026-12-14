@@ -2,6 +2,7 @@
 // CFO Finance Desk - 02 // BILLING (Billing Officer). cfo_invoices_tb1 + cfo_invlines_tb1; the client comes from the contract.
 //  Setup Deposit  : DownPct1 % of Setup1, right after MARK SIGNED.        Setup Balance : Setup1 - deposit, due BalanceDue1.
 //  Monthly        : from MonthlyStart1, built from the proposal's Monthly lines (Quarterly contracts every 3rd month, x3).
+//  Biweekly       : two invoices a month with half of the monthly fee each, plus a part of the setup fee when there is no deposit (shared/biweekly.php).
 //                   Drafted automatically once a day when a cfo.billing.manage user opens any ERP system (auto_monthly), or by hand.
 //  Milestone      : Completed milestone deliverables (coo_deliverables_tb1.Milestone1 = 1).  Change Order : One-time lines.
 //  A source row already on a non-void invoice line is never billed twice (Monthly: once per period).
@@ -36,7 +37,7 @@ function monthly_plan(string $period): array
     [$from, $to] = period_bounds($period);
     $ctrs = db_all("SELECT v.CTRid1, v.No1, v.Company1, v.PROid1, v.MonthlyStart1, v.End1, v.Terms1, v.Frequency1, v.Status1, v.Activation1, v.MRR1
                       FROM vw_contracts1 v
-                     WHERE v.Status1 IN ('Signed', 'Ended') AND v.MRR1 > 0 AND v.MonthlyStart1 IS NOT NULL AND v.MonthlyStart1 <= ? AND (v.End1 IS NULL OR v.End1 >= ?)
+                     WHERE v.Status1 IN ('Signed', 'Ended') AND v.Frequency1 <> 'Biweekly' AND v.MRR1 > 0 AND v.MonthlyStart1 IS NOT NULL AND v.MonthlyStart1 <= ? AND (v.End1 IS NULL OR v.End1 >= ?)
                      ORDER BY v.Company1", [$to, $from]);
     $plan = [];
     foreach ($ctrs as $c) {
@@ -70,6 +71,15 @@ function monthly_plan(string $period): array
         $row['due'] = due_after($row['issue'], (int) $c['Terms1']);
         $plan[] = $row;
     }
+    $today = date('Y-m-d');
+    foreach (biweekly_contracts("v.Status1 IN ('Signed', 'Ended')") as $c) {
+        foreach (biweekly_invoices($c, $from, $to) as $b) { // an invoice is made on its day, never before
+            $row = ['CTRid1' => $c['CTRid1'], 'No1' => $c['No1'], 'Company1' => $c['Company1'], 'Frequency1' => BIWEEKLY, 'Type1' => BIWEEKLY, 'lines' => $b['lines'], 'total' => $b['total'],
+                'skip' => dcmp($b['total'], '0') <= 0 ? 'Already billed (' . ($b['lines'][0]['billed'] ?? '—') . ')' : ($c['Activation1'] !== 'Approved' ? 'Activation not authorized (' . ($c['Activation1'] ?: 'none') . ')'
+                    : ($b['day'] > $today ? 'Not due yet: this invoice is made on ' . date('j M Y', strtotime($b['day'])) : null))];
+            $plan[] = $row + ['issue' => $b['day'], 'terms' => (int) $c['Terms1'], 'due' => due_after($b['day'], (int) $c['Terms1'])];
+        }
+    }
     return $plan;
 }
 
@@ -79,21 +89,21 @@ function monthly_handled(string $ref, string $period): bool
     return (bool) db_val('SELECT 1 FROM cfo_invlines_tb1 l JOIN cfo_invoices_tb1 i ON i.INVid1 = l.INVid1 WHERE l.Ref1 = ? AND i.Period1 = ? LIMIT 1', [$ref, $period]);
 }
 
-/** Drafts the month's invoices (never approves or sends). One run at a time, so two open screens cannot bill a month twice. */
-function monthly_draft(string $period, bool $auto): array
+/** Drafts the month's invoices (never approves or sends). One run at a time, so two open screens cannot bill a month twice. $only = one Frequency1. */
+function monthly_draft(string $period, bool $auto, ?string $only = null): array
 {
     $lock = 'kam_monthly_' . (db_is_pg() ? 'erp' : db_val('SELECT DATABASE()'));
-    $out = db_tx_locked($lock, function () use ($period, $auto) {
+    $out = db_tx_locked($lock, function () use ($period, $auto, $only) {
         $out = [];
         $today = date('Y-m-d');
         foreach (monthly_plan($period) as $r) {
             $lines = array_values(array_filter($r['lines'], fn ($l) => !$l['billed'] && dcmp($l['Amount1'], '0') > 0 && !($auto && monthly_handled($l['Ref1'], $period))));
-            if ($r['skip'] || !$lines) {
+            if ($r['skip'] || !$lines || ($only && $r['Frequency1'] !== $only)) {
                 continue;
             }
             // a draft made later in the month must not reach the client already overdue
             $due = $auto && $r['due'] < $today ? due_after($today, $r['terms']) : $r['due'];
-            $out[] = invoice_create((int) $r['CTRid1'], 'Monthly', $period, $r['issue'], $due, array_map(fn ($l) => $l + ['Source1' => 'Monthly'], $lines), $auto ? ['auto' => true] : [])['No1'];
+            $out[] = invoice_create((int) $r['CTRid1'], $r['Type1'] ?? 'Monthly', $period, $r['issue'], $due, array_map(fn ($l) => $l + ['Source1' => 'Monthly'], $lines), $auto ? ['auto' => true] : [])['No1'];
         }
         return $out;
     });
@@ -187,7 +197,7 @@ try {
             require_perm('cfo.billing.view');
             $today = date('Y-m-d');
             $deposits = db_all("SELECT v.CTRid1, v.No1, v.Company1, v.Setup1, v.DownPct1, v.Signed1, v.Terms1, DATEDIFF(CURDATE(), v.Signed1) AS days
-                                  FROM vw_contracts1 v WHERE v.Status1 = 'Signed' AND v.Setup1 > 0
+                                  FROM vw_contracts1 v WHERE v.Status1 = 'Signed' AND v.Setup1 > 0 AND v.DownPct1 > 0
                                    AND NOT EXISTS (SELECT 1 FROM cfo_invoices_tb1 i WHERE i.CTRid1 = v.CTRid1 AND i.Type1 = 'Setup Deposit' AND i.Status1 <> 'Void') ORDER BY v.Signed1");
             foreach ($deposits as &$d) {
                 $d['amount'] = deposit_of($d);
@@ -227,6 +237,9 @@ try {
             if ($c['Status1'] !== 'Signed') {
                 json_error("CONTRACT IS {$c['Status1']} // THE DEPOSIT INVOICE IS ISSUED RIGHT AFTER MARK SIGNED", 409);
             }
+            if (no_deposit($c)) {
+                json_error('THIS CONTRACT HAS NO SETUP DEPOSIT // THE SETUP FEE IS ON ITS BIWEEKLY INVOICES', 409);
+            }
             if ($x = contract_invoice((int) $c['CTRid1'], 'Setup Deposit')) {
                 json_error("DEPOSIT ALREADY INVOICED ({$x['No1']}) // NEVER BILLED TWICE", 409);
             }
@@ -245,6 +258,9 @@ try {
             $c = contract_get(validate($in, ['CTRid1' => ['int', 1, null, true]])['CTRid1']);
             if (!in_array($c['Status1'], ['Signed', 'Ended'], true)) {
                 json_error("CONTRACT IS {$c['Status1']}", 409);
+            }
+            if (no_deposit($c)) {
+                json_error('THIS CONTRACT HAS NO SETUP BALANCE // THE SETUP FEE IS ON ITS BIWEEKLY INVOICES', 409);
             }
             if (!contract_invoice((int) $c['CTRid1'], 'Setup Deposit')) {
                 json_error('ISSUE THE SETUP DEPOSIT INVOICE FIRST', 409);
@@ -277,14 +293,16 @@ try {
             if (!$made) {
                 json_error("NOTHING TO BILL FOR $per", 409);
             }
-            json_out(['created' => $made, 'message' => count($made) . " MONTHLY INVOICES DRAFTED FOR $per // APPROVE → THEN MARK SENT →"]);
+            json_out(['created' => $made, 'message' => count($made) . " INVOICE(S) DRAFTED FOR $per // APPROVE → THEN MARK SENT →"]);
 
         case 'auto_monthly':
-            // Sent by the ERP screens (shared/ui/core.js) once a day for the person who drafts invoices. This month only; nothing to do is not an error.
+            // Sent by the ERP screens (shared/ui/core.js) once a day for the person who drafts invoices; nothing to do is not an error.
+            // This month only, plus biweekly invoices of last month whose day passed while nobody opened the ERP.
             require_perm('cfo.billing.manage');
             $per = date('Y-m');
-            $made = is_locked($per) ? [] : monthly_draft($per, true);
-            json_out(['created' => $made, 'period' => $per, 'message' => count($made) . " MONTHLY INVOICE(S) DRAFTED FOR $per // " . (one_person() ? 'APPROVE THEM' : 'SOMEONE ELSE APPROVES THEM') . ' IN CFO 02 BILLING']);
+            $before = date('Y-m', strtotime("$per-01 -1 month"));
+            $made = array_merge(is_locked($before) ? [] : monthly_draft($before, true, BIWEEKLY), is_locked($per) ? [] : monthly_draft($per, true));
+            json_out(['created' => $made, 'period' => $per, 'message' => count($made) . " INVOICE(S) DRAFTED FOR $per // " . (one_person() ? 'APPROVE THEM' : 'SOMEONE ELSE APPROVES THEM') . ' IN CFO 02 BILLING']);
 
         case 'create_milestone':
             require_perm('cfo.billing.manage');

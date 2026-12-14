@@ -3,7 +3,7 @@
 // Every money value is a DECIMAL string computed by MariaDB (dsql); PHP never does float arithmetic on money.
 declare(strict_types=1);
 
-const INV_TYPES = ['Setup Deposit', 'Setup Balance', 'Monthly', 'Milestone', 'Change Order'];
+const INV_TYPES = ['Setup Deposit', 'Setup Balance', 'Monthly', 'Biweekly', 'Milestone', 'Change Order'];
 const INV_STATUSES = ['Draft', 'Approved', 'Sent', 'Partially Paid', 'Paid', 'Void'];
 const INV_OPEN = ['Approved', 'Sent', 'Partially Paid'];          // receivables (AR)
 const LINE_SOURCES = ['Setup', 'Monthly', 'Hours', 'Milestone', 'Change Order'];
@@ -198,6 +198,50 @@ function setup_line(int $proId): ?array
                     WHERE l.PROid1 = ? AND l.Billing1 = 'Setup' AND l.Qty1 > 0 ORDER BY l.PLIid1 LIMIT 1", [$proId]);
 }
 
+// ---------------------------------------------------------------- biweekly invoices (schedule and rules: shared/biweekly.php)
+/** Contracts billed biweekly, with what biweekly_invoices() needs. $where filters v.* (vw_contracts1). */
+function biweekly_contracts(string $where, array $params = []): array
+{
+    return db_all("SELECT v.CTRid1, v.No1, v.Company1, v.PROid1, v.Setup1, v.DownPct1, v.BalanceDue1, v.MRR1, v.MonthlyStart1, v.End1, v.Terms1, v.Frequency1, v.Status1, v.Activation1, ct.Order1
+                     FROM vw_contracts1 v JOIN cgo_contracts_tb1 ct ON ct.CTRid1 = v.CTRid1 WHERE v.Frequency1 = ? AND $where ORDER BY v.Company1", array_merge([BIWEEKLY], $params));
+}
+
+/** The biweekly invoices of a contract dated $from to $until, with their lines. Each line has its own Ref1 (#s1 = setup part 1, #b1 = first half month), so nothing is billed twice. */
+function biweekly_invoices(array $c, string $from, string $until): array
+{
+    $slots = array_values(array_filter(biweekly_slots($c, $until), fn ($s) => $s['day'] >= $from));
+    if (!$slots) {
+        return [];
+    }
+    $fees = db_all("SELECT l.PLIid1, l.SRVid1, l.Description1, l.Qty1, l.Rate1, l.PkgName1, s.Code1, s.Name1 FROM cgo_prolines_tb1 l LEFT JOIN cgo_services_tb1 s ON s.SRVid1 = l.SRVid1
+                      WHERE l.PROid1 = ? AND l.Billing1 = 'Monthly' AND l.Qty1 > 0", [$c['PROid1']]);
+    $sl = setup_line((int) $c['PROid1']);
+    $parts = setup_parts($c);
+    $pay = plan_money((string) $c['Setup1'], (string) $c['MRR1'], $parts);
+    $day = fn (string $d) => date('j M Y', strtotime($d));
+    foreach ($slots as &$s) {
+        $s['lines'] = [];
+        if ($s['setup']) {
+            $s['lines'][] = ['Ref1' => 'cgo_prolines_tb1:' . ($sl['PLIid1'] ?? 'setup-' . $c['CTRid1']) . '#s' . $s['setup'], 'SRVid1' => $sl['SRVid1'] ?? null, 'Source1' => 'Setup',
+                'Description1' => ($sl['PkgName1'] ?? trim(($sl['SrvCode'] ?? '') . ' ' . ($sl['SrvName'] ?? ''))) . " — setup fee, part {$s['setup']} of $parts", 'Rate1' => $s['setup'] === $parts ? $pay['lastPart'] : $pay['part']];
+        }
+        foreach ($s['half'] ? $fees : [] as $l) {
+            $half = d2('CAST(? AS DECIMAL(10,2)) * CAST(? AS DECIMAL(18,2)) / 2', [$l['Qty1'], $l['Rate1']]);
+            $s['lines'][] = ['Ref1' => "cgo_prolines_tb1:{$l['PLIid1']}#b{$s['half']}", 'SRVid1' => $l['SRVid1'], 'Source1' => 'Monthly',
+                'Description1' => trim($l['PkgName1'] ?? ($l['Code1'] ? "{$l['Code1']} {$l['Name1']}" : $l['Description1'])) . ' — monthly management, half month ' . $day($s['day']) . ' to ' . $day($s['to']),
+                'Rate1' => $s['half'] % 2 ? $half : d2('CAST(? AS DECIMAL(10,2)) * CAST(? AS DECIMAL(18,2)) - CAST(? AS DECIMAL(18,2))', [$l['Qty1'], $l['Rate1'], $half])];
+        }
+        $s['total'] = '0.00';                                    // what is not billed yet
+        foreach ($s['lines'] as &$l) {
+            $l += ['Qty1' => '1.00', 'Amount1' => $l['Rate1'], 'billed' => already_billed($l['Ref1'])];
+            $s['total'] = $l['billed'] ? $s['total'] : dadd($s['total'], $l['Amount1']);
+        }
+        unset($l);
+    }
+    unset($s);
+    return $slots;
+}
+
 // ---------------------------------------------------------------- attribution (same rules as the CGO system)
 function attribution(array $deal): ?array
 {
@@ -233,16 +277,18 @@ function attribution(array $deal): ?array
  *  - Client Referral credit (SDT) for the existing client whose code brought this new client;
  *  - Staff commission for the deal owner if cfo.staff_commission_pct > 0.
  * Idempotent: a type already recorded for the invoice is not created twice.
+ * $base = the amount it is calculated on when the contract has no deposit (on_setup_share_paid).
  */
-function on_deposit_paid(array $inv): array
+function on_deposit_paid(array $inv, ?string $base = null): array
 {
     $made = [];
+    $of = $base === null ? 'setup deposit' : 'first half of the setup fee (no deposit)';
     $has = fn (string $type) => (bool) db_val("SELECT 1 FROM cfo_commissions_tb1 WHERE INVid1 = ? AND Type1 = ? AND Status1 <> 'Rejected'", [$inv['INVid1'], $type]);
-    $deposit = (string) $inv['Total1'];
+    $deposit = $base ?? (string) $inv['Total1'];
     if (!$has('Marketing Allocation')) {
         $amt = dpct($deposit, pct_setting('cfo.marketing_allocation_pct', '10'));
         $id = db_insert('cfo_commissions_tb1', ['Uid1' => me_id(), 'INVid1' => $inv['INVid1'], 'Type1' => 'Marketing Allocation', 'Amount1' => $amt, 'PayAs1' => 'Cash', 'Status1' => 'Approved',
-            'Reason1' => 'Marketing allocation ' . pct_setting('cfo.marketing_allocation_pct', '10') . '% of the verified setup deposit']);
+            'Reason1' => 'Marketing allocation ' . pct_setting('cfo.marketing_allocation_pct', '10') . '% of the verified ' . $of]);
         audit('CREATE', "cfo_commissions_tb1:$id", null, ['Type1' => 'Marketing Allocation', 'Amount1' => $amt, 'auto' => 'deposit paid']);
         $made[] = 'MARKETING ALLOCATION ' . $amt;
     }
@@ -257,7 +303,7 @@ function on_deposit_paid(array $inv): array
         $status = $terminated ? 'Rejected' : ($att['valid'] ? 'Eligible' : 'Pending');
         $out = dpct($deposit, pct_setting('cfo.outright_pct', '10'));
         $why = $terminated ? 'NO COMMISSION // PARTNER TERM ENDED (TERMINATED AFTER GRACE)'
-            : ($att['valid'] ? 'Outright ' . pct_setting('cfo.outright_pct', '10') . '% of qualifying setup deposit' : mb_substr($att['label'], 0, 200));
+            : ($att['valid'] ? 'Outright ' . pct_setting('cfo.outright_pct', '10') . '% of qualifying ' . $of : mb_substr($att['label'], 0, 200));
         $id = db_insert('cfo_commissions_tb1', ['Uid1' => me_id(), 'INVid1' => $inv['INVid1'], 'Type1' => 'Outright', 'PTRid1' => $ptr['PTRid1'], 'Amount1' => $out,
             'PayAs1' => $ptr['CLIid1'] ? 'SDT' : 'Cash', 'Status1' => $status, 'Reason1' => $why]);
         audit('CREATE', "cfo_commissions_tb1:$id", null, ['Type1' => 'Outright', 'Amount1' => $out, 'Status1' => $status]);
@@ -288,7 +334,7 @@ function on_deposit_paid(array $inv): array
         $amt = dpct($deposit, cref_pct());
         $status = $cr['valid'] ? 'Eligible' : 'Pending';
         $id = db_insert('cfo_commissions_tb1', ['Uid1' => me_id(), 'INVid1' => $inv['INVid1'], 'Type1' => CREF_TYPE, 'RefCLIid1' => $deal['RefCLIid1'], 'Amount1' => $amt, 'PayAs1' => 'SDT', 'Status1' => $status,
-            'Reason1' => $cr['valid'] ? 'Client referral tokens (SDT) ' . cref_pct() . "% of the new client's setup deposit" : mb_substr($cr['label'], 0, 200)]);
+            'Reason1' => $cr['valid'] ? 'Client referral tokens (SDT) ' . cref_pct() . "% of the new client's $of" : mb_substr($cr['label'], 0, 200)]);
         audit('CREATE', "cfo_commissions_tb1:$id", null, ['Type1' => CREF_TYPE, 'RefCLIid1' => $deal['RefCLIid1'], 'Amount1' => $amt, 'Status1' => $status]);
         $made[] = "CLIENT REFERRAL TOKENS (SDT) $amt ($status)";
     }
@@ -296,11 +342,30 @@ function on_deposit_paid(array $inv): array
     if ($deal && dcmp($staffPct, '0') > 0 && !$has('Staff')) {
         $amt = dpct($deposit, $staffPct);
         $id = db_insert('cfo_commissions_tb1', ['Uid1' => me_id(), 'INVid1' => $inv['INVid1'], 'Type1' => 'Staff', 'PayeeUid1' => $deal['OwnerUid1'], 'Amount1' => $amt, 'PayAs1' => 'Cash',
-            'Status1' => 'Eligible', 'Reason1' => "Staff commission $staffPct% of the setup deposit"]);
+            'Status1' => 'Eligible', 'Reason1' => "Staff commission $staffPct% of the $of"]);
         audit('CREATE', "cfo_commissions_tb1:$id", null, ['Type1' => 'Staff', 'Amount1' => $amt]);
         $made[] = "STAFF $amt";
     }
     return $made;
+}
+
+/**
+ * No setup deposit: the same allocation and commissions, on the same amount (50% of the setup fee), once the client has paid that
+ * much of the setup fee with biweekly invoices. One time per contract, on the invoice that reached it.
+ */
+function on_setup_share_paid(array $inv): array
+{
+    $c = db_one('SELECT CTRid1, Setup1, DownPct1 FROM vw_contracts1 WHERE CTRid1 = ?', [$inv['CTRid1']]);
+    if ($inv['Type1'] !== BIWEEKLY || $inv['Status1'] !== 'Paid' || !no_deposit($c) || dcmp((string) $c['Setup1'], '0') <= 0) {
+        return [];
+    }
+    $first = db_val("SELECT m.INVid1 FROM cfo_commissions_tb1 m JOIN cfo_invoices_tb1 i ON i.INVid1 = m.INVid1 WHERE i.CTRid1 = ? AND m.Type1 = 'Marketing Allocation' AND m.Status1 <> 'Rejected' LIMIT 1", [$c['CTRid1']]);
+    if ($first !== null && (int) $first !== (int) $inv['INVid1']) {
+        return [];
+    }
+    $base = dpct((string) $c['Setup1'], pct_setting('cfo.downpayment_pct', '50'));
+    $paid = dsql("SELECT COALESCE(SUM(l.Amount1), 0) FROM cfo_invlines_tb1 l JOIN cfo_invoices_tb1 i ON i.INVid1 = l.INVid1 WHERE i.CTRid1 = ? AND i.Status1 = 'Paid' AND l.Source1 = 'Setup'", [$c['CTRid1']]);
+    return dcmp($paid, $base) >= 0 ? on_deposit_paid($inv, $base) : [];
 }
 
 // SDT (Service Discount Tokens; 1 SDT = US$1): sdt_balance() / sdt_for() are in shared/client_referral.php
@@ -313,12 +378,19 @@ function activation_checks(int $ctrId): array
     $ref = "cgo_contracts_tb1:$ctrId";
     $review = task_latest('CONTRACT_REVIEW', $ref);
     $signed = (bool) db_val("SELECT 1 FROM files_tb1 WHERE Ref1 = ? AND Kind1 = 'Contract' LIMIT 1", [$ref]);
-    $dep = contract_invoice($ctrId, 'Setup Deposit');
+    $none = no_deposit($c);
+    $dep = $none ? null : contract_invoice($ctrId, 'Setup Deposit');
     $need = deposit_of($c);
     $checks = [];
     $checks[] = ['key' => 'contract', 'label' => '1 CONTRACT // CONTRACT_REVIEW Approved and the signed contract file exists',
         'ok' => ($review['Status1'] ?? '') === 'Approved' && $signed && $c['Status1'] === 'Signed',
         'detail' => 'Review: ' . ($review['Status1'] ?? 'none') . ' · signed file: ' . ($signed ? 'yes' : 'NO') . ' · contract: ' . $c['Status1']];
+    if ($none) { // the signed contract says: nothing is paid before work starts
+        $gap = plan_gap($c) ?? ($c['Frequency1'] !== BIWEEKLY ? 'Billing is ' . $c['Frequency1'] : (biweekly_slots($c, (string) ($c['End1'] ?: '9999-12-31')) ? null : 'No first invoice date'));
+        $checks[] = ['key' => 'plan', 'label' => '2 PAYMENT PLAN // no setup deposit: the setup fee is on the first biweekly invoices', 'ok' => !$gap,
+            'detail' => $gap ?? 'Setup ' . $c['Setup1'] . ' over ' . setup_parts($c) . ' invoice(s) · first invoice ' . ((float) $c['Setup1'] > 0 ? $c['BalanceDue1'] : $c['MonthlyStart1'])];
+        return ['contract' => $c, 'deposit' => null, 'required' => '0.00', 'noDeposit' => true, 'checks' => $checks, 'allOk' => !array_filter($checks, fn ($x) => !$x['ok'])];
+    }
     $checks[] = ['key' => 'invoice', 'label' => '2 INVOICE // Setup Deposit invoice = Setup1 x DownPct1 / 100',
         'ok' => $dep && $dep['Status1'] !== 'Draft' && dcmp((string) $dep['Total1'], $need) === 0,
         'detail' => $dep ? "{$dep['No1']} {$dep['Status1']} · amount {$dep['Total1']} vs required $need" : "No deposit invoice (required $need)"];
@@ -377,8 +449,10 @@ function forecast_params(): array
 function forecast12(string $asOf): array
 {
     $mrr = mrr_at($asOf);
-    $setupDue = dsql("SELECT COALESCE(SUM(v.Setup1 - ROUND(v.Setup1 * v.DownPct1 / 100, 2)), 0) FROM vw_contracts1 v WHERE v.Status1 = 'Signed' AND v.BalanceDue1 > ?
+    $setupDue = dsql("SELECT COALESCE(SUM(v.Setup1 - ROUND(v.Setup1 * v.DownPct1 / 100, 2)), 0) FROM vw_contracts1 v WHERE v.Status1 = 'Signed' AND v.DownPct1 > 0 AND v.BalanceDue1 > ?
                         AND NOT EXISTS (SELECT 1 FROM cfo_invoices_tb1 i WHERE i.CTRid1 = v.CTRid1 AND i.Type1 = 'Setup Balance' AND i.Status1 <> 'Void')", [$asOf]);
+    $setupDue = dadd($setupDue, dsql("SELECT COALESCE(SUM(v.Setup1 - COALESCE((SELECT SUM(l.Amount1) FROM cfo_invlines_tb1 l JOIN cfo_invoices_tb1 i ON i.INVid1 = l.INVid1
+                        WHERE i.CTRid1 = v.CTRid1 AND l.Source1 = 'Setup' AND i.Status1 <> 'Void'), 0)), 0) FROM vw_contracts1 v WHERE v.Status1 = 'Signed' AND v.DownPct1 = 0")); // no deposit: parts not billed yet
     $months = [];
     $first = date('Y-m', strtotime(substr($asOf, 0, 7) . '-01 +1 month'));
     for ($k = 0; $k < 12; $k++) {

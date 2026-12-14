@@ -38,7 +38,7 @@ try {
             $p = proposal_document(my_proposal(req_id()));
             // client-facing fields only: no owner ids, deal stage or internal review notes
             $out = array_intersect_key($p, array_flip(['PROid1', 'Version1', 'Title1', 'Summary1', 'Valid1', 'Status1', 'Sent1', 'Decided1', 'DiscountPct1', 'Subtotal1', 'Total1', 'Company1', 'Legal1', 'Country1', 'Currency1', 'AiLimit1',
-                'money', 'deposit', 'setupAfterDiscount', 'discountAmount', 'noGuarantee', 'schedules', 'preparedBy']));
+                'money', 'deposit', 'plan', 'setupAfterDiscount', 'discountAmount', 'noGuarantee', 'schedules', 'preparedBy']));
             $out['lines'] = array_map(fn ($l) => array_intersect_key($l, array_flip(['SrvCode', 'SrvName', 'Description1', 'Qty1', 'Rate1', 'Amount1', 'Billing1'])), $p['lines']);
             $out['contact'] = $c['ContactName'];
             $out['contract'] = null;

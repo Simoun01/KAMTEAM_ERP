@@ -153,7 +153,7 @@ try {
                 foreach (db_all("SELECT * FROM vw_contracts1 WHERE Status1 = 'Compliance Review'") as $cr) {
                     sync_contract($cr);
                 }
-                $out['contracts'] = db_all("SELECT v.CTRid1, v.No1, v.Company1, v.Status1, v.Signed1, v.Activation1,
+                $out['contracts'] = db_all("SELECT v.CTRid1, v.No1, v.Company1, v.Status1, v.Signed1, v.Activation1, v.DownPct1,
                                                    (SELECT t.Status1 FROM tasks_tb1 t WHERE t.Type1 = 'CONTRACT_REVIEW' AND t.Ref1 = CONCAT('cgo_contracts_tb1:', v.CTRid1) ORDER BY t.TSKid1 DESC LIMIT 1) AS Review
                                               FROM vw_contracts1 v WHERE (v.Status1 IN ('Draft','Compliance Review','Sent') OR (v.Status1 = 'Signed' AND COALESCE(v.Activation1, '') <> 'Approved')) AND $cs ORDER BY v.CTRid1", $cp);
                 $out['renewals'] = db_all("SELECT v.CTRid1, v.No1, v.Company1, v.End1, v.MRR1, DATEDIFF(v.End1, CURDATE()) AS daysLeft,

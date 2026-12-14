@@ -17,6 +17,15 @@ function includes(?string $j): array
 /** Date of the client's next monthly invoice (same rules as CFO monthly_plan), or null when no more are due. */
 function next_monthly(array $r): ?string
 {
+    if ($r['Frequency1'] === BIWEEKLY) { // the first biweekly invoice that was not sent yet
+        $sent = array_map(fn ($x) => (string) strrchr($x, '#'), array_column(db_all("SELECT l.Ref1 FROM cfo_invlines_tb1 l JOIN cfo_invoices_tb1 i ON i.INVid1 = l.INVid1 WHERE i.CTRid1 = ? AND i.Type1 = 'Biweekly' AND i.Status1 IN ('Sent','Partially Paid','Paid')", [$r['CTRid1']]), 'Ref1'));
+        foreach (biweekly_slots($r, (string) ($r['End1'] ?: date('Y-m-d', strtotime('+2 months')))) as $s) {
+            if (!in_array($s['setup'] ? "#s{$s['setup']}" : "#b{$s['half']}", $sent, true)) {
+                return $s['day'];
+            }
+        }
+        return null;
+    }
     $step = ['Monthly' => 1, 'Quarterly' => 3][$r['Frequency1']] ?? 0;
     if (!$step || !$r['MonthlyStart1']) {
         return null;
@@ -51,19 +60,20 @@ try {
     }
 
     $active = db_all("SELECT s.SRVid1, s.Code1, COALESCE(MAX(l.PkgName1), s.Name1) AS Name1, s.Division1, s.Includes1, MAX(l.Billing1 = 'Monthly') AS hasMonthly, SUM(IF(l.Billing1 = 'Monthly', l.Amount1, 0)) AS MonthlyFee,
-                             SUM(IF(l.Billing1 = 'Monthly', l.Amount1, 0)) * IF(ct.Frequency1 = 'Quarterly', 3, 1) AS InvoiceFee,
-                             MAX(IF(l.Billing1 = 'Setup', l.Includes1, NULL)) AS ownSetup, MAX(IF(l.Billing1 = 'Monthly', l.Includes1, NULL)) AS ownMonthly, ct.CTRid1, ct.Frequency1, ct.MonthlyStart1, v.Activation1, ct.No1 AS ContractNo, ct.Start1, ct.End1,
+                             SUM(IF(l.Billing1 = 'Monthly', l.Amount1, 0)) * IF(ct.Frequency1 = 'Quarterly', 3, IF(ct.Frequency1 = 'Biweekly', 0.5, 1)) AS InvoiceFee,
+                             MAX(IF(l.Billing1 = 'Setup', l.Includes1, NULL)) AS ownSetup, MAX(IF(l.Billing1 = 'Monthly', l.Includes1, NULL)) AS ownMonthly, ct.CTRid1, ct.Frequency1, ct.MonthlyStart1, ct.BalanceDue1, ct.Setup1, ct.MRR1, ct.DownPct1, ct.Order1, v.Activation1, ct.No1 AS ContractNo, ct.Start1, ct.End1,
                              (SELECT p.Status1 FROM coo_projects_tb1 p WHERE p.CTRid1 = ct.CTRid1 AND p.Package1 = s.Code1 ORDER BY p.PRJid1 DESC LIMIT 1) AS ProjectStatus
                         FROM cgo_contracts_tb1 ct JOIN vw_contracts1 v ON v.CTRid1 = ct.CTRid1 JOIN cgo_prolines_tb1 l ON l.PROid1 = ct.PROid1 JOIN cgo_services_tb1 s ON s.SRVid1 = l.SRVid1
                        WHERE v.CLIid1 = ? AND ct.Status1 = 'Signed' AND l.Qty1 > 0
-                       GROUP BY s.SRVid1, s.Code1, s.Name1, s.Division1, s.Includes1, ct.CTRid1, ct.No1, ct.Start1, ct.End1, ct.Frequency1, ct.MonthlyStart1, v.Activation1 ORDER BY s.Code1", [$c['CLIid1']]);
+                       GROUP BY s.SRVid1, s.Code1, s.Name1, s.Division1, s.Includes1, ct.CTRid1, ct.No1, ct.Start1, ct.End1, ct.Frequency1, ct.MonthlyStart1, ct.BalanceDue1, ct.Setup1, ct.MRR1, ct.DownPct1, ct.Order1, v.Activation1 ORDER BY s.Code1", [$c['CLIid1']]);
     $have = array_map('intval', array_column($active, 'SRVid1'));
     foreach ($active as &$r) {
         $r['includes'] = $r['Code1'] === CUSTOM_PKG ? ['setup' => line_includes($r['ownSetup']), 'monthly' => line_includes($r['ownMonthly'])] : includes($r['Includes1']);
-        $next = (int) $r['hasMonthly'] ? next_monthly($r) : null;
+        $r['biweekly'] = $r['Frequency1'] === BIWEEKLY;
+        $next = (int) $r['hasMonthly'] || $r['biweekly'] ? next_monthly($r) : null;
         $r['NextMonthly'] = $next;
         $r['nextState'] = !$next ? 'none' : ($next > date('Y-m-d') ? 'date' : ($r['Activation1'] === 'Approved' ? 'preparing' : 'activation'));
-        unset($r['Includes1'], $r['ownSetup'], $r['ownMonthly'], $r['CTRid1'], $r['Activation1'], $r['MonthlyStart1']);
+        unset($r['Includes1'], $r['ownSetup'], $r['ownMonthly'], $r['CTRid1'], $r['Activation1'], $r['MonthlyStart1'], $r['BalanceDue1'], $r['Setup1'], $r['MRR1'], $r['DownPct1'], $r['Order1']);
     }
     unset($r);
     $bal = sdt_balance((int) $c['CLIid1']); // Service Discount Tokens

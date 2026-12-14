@@ -49,13 +49,13 @@ export async function openApproval(id) {
   const decide = (decision) => withReason(`${decision === 'Approved' ? 'APPROVE' : 'REJECT'} // TSK-${t.TSKid1} ${t.Type1}`, 'approvals', 'decide', { id: t.TSKid1, Decision1: decision },
     { label: decision === 'Approved' ? 'Decision note (optional, kept with the task)' : 'Reason for rejection (sent back to the requester)', required: decision !== 'Approved', danger: decision !== 'Approved',
       confirmLabel: decision === 'Approved' ? (t.Type1 === 'ACTIVATION' ? 'AUTHORIZE ACTIVATION →' : 'APPROVE →') : 'REJECT →', after: reopen,
-      text: t.Type1 === 'ACTIVATION' && decision === 'Approved' ? 'All five checks pass. Authorizing activation lets the COO start the project.' : t.Type1 === 'ACTIVATION' ? 'The Collection Officer receives an ISSUE to follow up.' : '' });
+      text: t.Type1 === 'ACTIVATION' && decision === 'Approved' ? 'All checks pass. Authorizing activation lets the COO start the project.' : t.Type1 === 'ACTIVATION' ? 'The Collection Officer receives an ISSUE to follow up.' : '' });
   const actions = open ? [
     t.decideIn ? h('a', { class: 'btn sm primary', href: `#/expenses/${t.Type1 === 'PAYROLL' ? 'payroll' : 'finalpay'}/${t.TSKid1}` }, 'OPEN IN 05 // PAYROLL →') : null,
     t.canRecommend ? h('button', { class: 'sm', on: { click: () => recommend(t, reopen) } }, 'RECORD RECOMMENDATION →') : null,
     t.canDecide && !t.decideIn ? h('button', { class: 'sm primary', disabled: !gateOk, title: !gateOk ? 'Every gate check must pass' : '', on: { click: () => decide('Approved') } },
       t.Type1 === 'ACTIVATION' ? 'AUTHORIZE ACTIVATION →' : 'APPROVE →') : null,
-    t.canDecide && t.Type1 === 'ACTIVATION' && !gateOk ? h('button', { class: 'sm', on: { click: () => startNow(t, reopen) } }, 'START NOW, BILL LATER →') : null,
+    t.canDecide && t.Type1 === 'ACTIVATION' && !gateOk && !t.gate?.noDeposit ? h('button', { class: 'sm', on: { click: () => startNow(t, reopen) } }, 'START NOW, BILL LATER →') : null,
     t.canDecide && !t.decideIn ? h('button', { class: 'sm', on: { click: () => decide('Rejected') } }, 'REJECT →') : null,
     t.Type1 === 'ACTIVATION' && app.canAny(['cfo.approvals.decide', 'cfo.payments.verify']) ? h('button', { class: 'sm', on: { click: () => withReason(`HOLD // TSK-${t.TSKid1}`, 'approvals', 'hold', { id: t.TSKid1 }, { label: 'What is missing (the Collection Officer follows up)', confirmLabel: 'PUT ON HOLD →', after: reopen }) } }, 'HOLD →') : null,
   ] : [];
@@ -102,7 +102,7 @@ function discount(t) {
       h('div', { class: 'card stat' }, h('div', { class: 'big' }, money(m.discountAmount)), h('div', { class: 'caption mono' }, `DISCOUNT ${fmt.pct(m.discountPct, 2)} ON SETUP ${money(m.setup)}`)),
       h('div', { class: 'card stat' }, h('div', { class: 'big' }, money(m.setupAfter)), h('div', { class: 'caption mono' }, 'SETUP AFTER DISCOUNT')),
       h('div', { class: 'card stat key' }, h('div', { class: 'big' }, `${fmt.pct(m.grossMarginPct, 2)} → ${fmt.pct(m.grossMarginAfterPct, 2)}`), h('div', { class: 'caption mono' }, 'GROSS MARGIN ON SETUP (BEFORE → AFTER)')),
-      h('div', { class: 'card stat' }, h('div', { class: 'big' }, money(m.deposit)), h('div', { class: 'caption mono' }, '50% DEPOSIT AFTER DISCOUNT'))),
+      h('div', { class: 'card stat' }, h('div', { class: 'big' }, money(m.deposit)), h('div', { class: 'caption mono' }, Number(p.SetupParts1) ? 'NO SETUP DEPOSIT // BIWEEKLY' : '50% DEPOSIT AFTER DISCOUNT'))),
     card('PROPOSAL', kv([['PROPOSAL', `PRO-${p.PROid1} v${p.Version1}`], ['CLIENT', p.Company1], ['DEAL', p.DealTitle], ['OWNER', p.OwnerName], ['SUBTOTAL', money(p.Subtotal1)], ['TOTAL', money(p.Total1)], ['VALID UNTIL', fmt.date(p.Valid1)]])),
     card('LINES', simpleTable([{ label: 'PACKAGE', render: (l) => h('span', { class: 'chip ink' }, l.SrvCode || '—') }, { key: 'Description1', label: 'LINE' }, { key: 'Billing1', label: 'BILLING' }, { label: 'AMOUNT', num: true, render: (l) => money(l.Amount1) }], p.lines)),
     h('div', { class: 'small muted' }, `GROSS PROFIT LOST ${money(m.grossProfitLost)} // MARGIN USES THE LATEST PUBLISHED GROSS MARGIN`));
@@ -120,9 +120,9 @@ function toolCost(t) {
 function activation(t) {
   const g = t.gate; const c = g.contract;
   return h('div', { class: 'stack' },
-    g.allOk ? banner('● ALL FIVE CHECKS PASS // THE CFO MAY AUTHORIZE ACTIVATION', '') : banner('■ ACTIVATION BLOCKED // NO PROJECT STARTS BEFORE THE 50% DEPOSIT IS VERIFIED AND THE CFO AUTHORIZES', 'red'),
+    g.allOk ? banner(`● ALL ${g.noDeposit ? '' : 'FIVE '}CHECKS PASS // THE CFO MAY AUTHORIZE ACTIVATION`, '') : banner(g.noDeposit ? '■ ACTIVATION BLOCKED // SEE THE CHECK THAT FAILS BELOW' : '■ ACTIVATION BLOCKED // NO PROJECT STARTS BEFORE THE 50% DEPOSIT IS VERIFIED AND THE CFO AUTHORIZES', 'red'),
     card('ACTIVATION GATE', checklist(g.checks)),
-    card('CONTRACT', kv([['CONTRACT', c.No1], ['CLIENT', `${c.ClientCode} ${c.Company1}`], ['SIGNED', fmt.date(c.Signed1)], ['SETUP', money(c.Setup1)], ['REQUIRED DEPOSIT', money(g.required)],
+    card('CONTRACT', kv([['CONTRACT', c.No1], ['CLIENT', `${c.ClientCode} ${c.Company1}`], ['SIGNED', fmt.date(c.Signed1)], ['SETUP', money(c.Setup1)], ['REQUIRED DEPOSIT', g.noDeposit ? 'NONE // THE SETUP FEE IS ON THE BIWEEKLY INVOICES' : money(g.required)],
       ['DEPOSIT INVOICE', g.deposit ? h('a', { href: '#/billing/' + g.deposit.INVid1 }, `${g.deposit.No1} (${g.deposit.Status1})`) : 'NONE'], ['PAID', g.deposit ? money(g.deposit.Paid1) : '—'], ['START', fmt.date(c.Start1)]])));
 }
 

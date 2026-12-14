@@ -23,7 +23,7 @@ const LOST_REASONS = ['Budget', 'Timing', 'Chose competitor', 'No decision', 'Sc
 const PRO_STATUSES = ['Draft', 'Scope Review', 'Pending Discount', 'Ready', 'Sent', 'Accepted', 'Declined', 'Expired'];
 const LINE_BILLING = ['Setup', 'Monthly', 'Hourly', 'Milestone', 'One-time'];
 const CUSTOM_BILLING = ['One-time', 'Hourly', 'Milestone'];
-const FREQUENCIES = ['Monthly', 'Quarterly', 'Milestone', 'One-time'];
+const FREQUENCIES = ['Monthly', 'Biweekly', 'Quarterly', 'Milestone', 'One-time'];
 const CADENCES = ['Weekly', 'Monthly', 'Milestone'];
 const CTR_STATUSES = ['Draft', 'Compliance Review', 'Sent', 'Signed', 'Ended', 'Cancelled'];
 const END_REASONS = ['Completed', 'Churned', 'Replaced'];
@@ -312,10 +312,11 @@ function contract_total(int $proId, string $start, string $end): array
     return $row + ['months' => $months];
 }
 
-/** Default order form (KT Contract Pack); the no-guarantee line is always present. */
-function order_defaults(): array
+/** Default order form (KT Contract Pack); the no-guarantee line is always present. $p = the proposal, for its payment plan. */
+function order_defaults(array $p = []): array
 {
-    return [
+    $plan = empty($p['SetupParts1']) ? [] : ['refund' => 'Setup fee non-refundable once work starts', 'setupParts' => (int) $p['SetupParts1']]; // no setup deposit
+    return $plan + [
         'acceptance' => 'Client reviews each deliverable within 5 business days; silence is not acceptance',
         'revisions' => '2 revision rounds per deliverable', 'supportHours' => 'Mon–Fri 9:00–18:00 client time', 'responseTarget' => '1 business day',
         'initialTerm' => '12 months', 'renewal' => 'Renewal review 90 days before end', 'cancellation' => '30 days written notice',
@@ -484,7 +485,102 @@ function proposal_amounts(array $p, bool $allLines = false): array
     $p['setupAfterDiscount'] = (string) db_val('SELECT CAST(? AS DECIMAL(18,2)) - ROUND(CAST(? AS DECIMAL(18,2)) * CAST(? AS DECIMAL(5,2)) / 100, 2)', [$p['money']['setup'], $p['money']['setup'], $p['DiscountPct1']]);
     $p['discountAmount'] = (string) db_val('SELECT CAST(? AS DECIMAL(18,2)) - CAST(? AS DECIMAL(18,2))', [$p['Subtotal1'], $p['Total1']]);
     $p['noGuarantee'] = NO_GUARANTEE;
+    $p['plan'] = proposal_plan($p);
     return $p;
+}
+
+/** How the client pays, when it is not the normal plan (50% deposit, then monthly); null = the normal plan. */
+function proposal_plan(array $p): ?array
+{
+    if (($p['Frequency1'] ?? null) !== BIWEEKLY) {
+        return null;
+    }
+    $parts = (int) ($p['SetupParts1'] ?? 0); // 0 = with the 50% deposit
+    return ['parts' => $parts] + plan_money((string) $p['setupAfterDiscount'], (string) $p['money']['mrr'], $parts);
+}
+
+/** The payment plan chosen on a proposal form -> its two columns, or [] when the database does not have them yet. */
+function clean_plan(array $in): array
+{
+    if (!array_key_exists('Frequency1', $in)) {
+        return [];
+    }
+    if (($in['SetupParts1'] ?? null) !== null && ((int) $in['SetupParts1'] < 1 || (int) $in['SetupParts1'] > SETUP_PARTS_MAX)) {
+        json_error('SPLIT THE SETUP FEE OVER 1 TO ' . SETUP_PARTS_MAX . ' BIWEEKLY INVOICES', 422);
+    }
+    $v = validate($in, ['Frequency1' => ['enum', ['Monthly', BIWEEKLY], true], 'SetupParts1' => ['int', 1, SETUP_PARTS_MAX, false]]);
+    $plan = ['Frequency1' => $v['Frequency1'], 'SetupParts1' => $v['Frequency1'] === BIWEEKLY && !empty($v['SetupParts1']) ? (int) $v['SetupParts1'] : null];
+    try {
+        db_one('SELECT SetupParts1 FROM cgo_proposals_tb1 LIMIT 1');
+    } catch (PDOException $e) { // the SQL file was not run: the normal plan still works
+        return $plan['Frequency1'] === 'Monthly' ? [] : json_error('BIWEEKLY IS NOT SET UP IN THE DATABASE YET // RUN THE biweekly SQL FILE FIRST', 409);
+    }
+    return $plan;
+}
+
+/** Is this package or included item marketing work? */
+const MARKETING_WORDS = '/market|social media|campaign|advert|\bads?\b|\bSEO\b|search engine|google business|content|branding|brand kit|newsletter|email blast|influencer/iu';
+
+/** The marketing on a proposal in one sentence, or null when nothing on it is marketing. */
+function marketing_note(int $proId): ?string
+{
+    $division = array_column(db_all("SELECT DISTINCT s.Code1, s.Division1 FROM cgo_prolines_tb1 l JOIN cgo_services_tb1 s ON s.SRVid1 = l.SRVid1 WHERE l.PROid1 = ? AND l.Qty1 > 0", [$proId]), 'Division1', 'Code1');
+    $names = [];
+    $items = [];
+    foreach (proposal_schedules($proId) as $s) {
+        $found = array_filter(array_merge($s['setup'], $s['monthly']), fn ($x) => preg_match(MARKETING_WORDS, $x));
+        if ($s['code'] !== CUSTOM_PKG && in_array($division[$s['code']] ?? '', ['SEARCH', 'DIGMKT'], true)) {
+            $names[] = $s['name'];
+        }
+        $items = array_merge($items, $found ?: []);
+    }
+    $items = array_slice(array_values(array_unique($items)), 0, 8);
+    if (!$names && !$items) {
+        return null;
+    }
+    return 'Marketing is included' . ($names ? ' (' . implode(', ', $names) . ')' : '') . ($items ? ': ' . implode('; ', array_map('summary_item', $items)) : '') . '.';
+}
+
+/** An included item inside a sentence: no full stop at its end. */
+function summary_item(string $x): string
+{
+    return rtrim(trim($x), '.;,');
+}
+
+/** The summary in plain words, written from the packages: what is set up, what is done every month, and the marketing. */
+function auto_summary(int $proId): ?string
+{
+    $s = proposal_schedules($proId);
+    if (!$s) {
+        return null;
+    }
+    $join = fn (array $x) => count($x) > 1 ? implode(', ', array_slice($x, 0, -1)) . ' and ' . end($x) : ($x[0] ?? '');
+    $all = fn (string $k) => array_values(array_unique(array_map('summary_item', array_merge(...array_column($s, $k)))));
+    $monthly = $all('monthly');
+    $text = ['KAM TEAM will set up ' . $join(array_column($s, 'name')) . ' for ' . db_val('SELECT c.Company1 FROM cgo_proposals_tb1 p JOIN cgo_deals_tb1 d ON d.DEALid1 = p.DEALid1 JOIN cgo_clients_tb1 c ON c.CLIid1 = d.CLIid1 WHERE p.PROid1 = ?', [$proId])
+        . ($monthly ? ' and look after it every month.' : '.')];
+    if ($x = $all('setup')) {
+        $text[] = 'One-time setup: ' . implode('; ', $x) . '.';
+    }
+    if ($monthly) {
+        $text[] = 'Every month: ' . implode('; ', $monthly) . '.';
+    }
+    if ($m = marketing_note($proId)) {
+        $text[] = $m;
+    }
+    return mb_substr(implode("\n\n", $text), 0, 5000);
+}
+
+/** Changes the packages of a Draft, and rewrites the summary when it is empty or still the one the ERP wrote. */
+function with_summary(array $p, callable $change): void
+{
+    $own = trim((string) $p['Summary1']) !== '' && $p['Summary1'] !== auto_summary((int) $p['PROid1']);
+    $change();
+    recalc_proposal((int) $p['PROid1']);
+    if (!$own && ($new = auto_summary((int) $p['PROid1'])) !== $p['Summary1']) {
+        db_update('cgo_proposals_tb1', 'PROid1', (int) $p['PROid1'], ['Summary1' => $new]);
+        audit('UPDATE', 'cgo_proposals_tb1:' . $p['PROid1'], ['Summary1' => $p['Summary1']], ['Summary1' => $new, 'auto' => 'written from the packages']);
+    }
 }
 
 /** What each package on a proposal includes: [{code, name, setup: [], monthly: []}]. */
@@ -582,8 +678,8 @@ function create_contract(array $p, int $uid): array
     $m = contract_total((int) $p['PROid1'], $start, $end);
     $row = [
         'Uid1' => $uid, 'PROid1' => (int) $p['PROid1'], 'No1' => next_code('cgo_contracts_tb1', 'No1', 'KAM-C-' . date('Y') . '-', 3), 'Start1' => $start, 'End1' => $end,
-        'AutoRenew1' => 0, 'NoticeDays1' => 30, 'Setup1' => $m['setup'], 'DownPct1' => '50.00', 'BalanceDue1' => null, 'MRR1' => $m['mrr'], 'MonthlyStart1' => null, 'Total1' => $m['total'],
-        'Frequency1' => 'Monthly', 'Terms1' => 15, 'Cadence1' => 'Monthly', 'Order1' => json_encode(order_defaults(), JSON_UNESCAPED_UNICODE), 'Status1' => 'Draft',
+        'AutoRenew1' => 0, 'NoticeDays1' => 30, 'Setup1' => $m['setup'], 'DownPct1' => empty($p['SetupParts1']) ? '50.00' : '0.00', 'BalanceDue1' => null, 'MRR1' => $m['mrr'], 'MonthlyStart1' => null, 'Total1' => $m['total'],
+        'Frequency1' => $p['Frequency1'] ?? 'Monthly', 'Terms1' => 15, 'Cadence1' => 'Monthly', 'Order1' => json_encode(order_defaults($p), JSON_UNESCAPED_UNICODE), 'Status1' => 'Draft',
     ];
     $id = db_insert('cgo_contracts_tb1', $row);
     audit('CREATE', "cgo_contracts_tb1:$id", null, $row);

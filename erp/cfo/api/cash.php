@@ -49,7 +49,7 @@ function cash13(): array
         }
     }
     // contracted setup balances not yet invoiced
-    foreach (db_all("SELECT v.CTRid1, v.Setup1, v.DownPct1, v.BalanceDue1 FROM vw_contracts1 v WHERE v.Status1 = 'Signed' AND v.BalanceDue1 IS NOT NULL AND v.Setup1 > 0
+    foreach (db_all("SELECT v.CTRid1, v.Setup1, v.DownPct1, v.BalanceDue1 FROM vw_contracts1 v WHERE v.Status1 = 'Signed' AND v.BalanceDue1 IS NOT NULL AND v.Setup1 > 0 AND v.DownPct1 > 0
                        AND NOT EXISTS (SELECT 1 FROM cfo_invoices_tb1 i WHERE i.CTRid1 = v.CTRid1 AND i.Type1 = 'Setup Balance' AND i.Status1 <> 'Void')") as $r) {
         if (($k = $idx($r['BalanceDue1'])) !== null) {
             $weeks[$k]['setup'] = dadd($weeks[$k]['setup'], dpct(dsub((string) $r['Setup1'], deposit_of($r)), $coll));
@@ -69,6 +69,16 @@ function cash13(): array
             $due = date('Y-m-d', strtotime("$issue +" . (int) $c['Terms1'] . ' days'));
             if ($due >= $today && ($k = $idx($due)) !== null) {
                 $weeks[$k]['monthly'] = dadd($weeks[$k]['monthly'], dpct((string) $c['MRR1'], $coll));
+            }
+        }
+    }
+    // biweekly invoices not made yet: due Terms1 days after their day
+    foreach (biweekly_contracts("v.Status1 = 'Signed'") as $c) {
+        foreach (biweekly_invoices($c, date('Y-m-d', strtotime("$today -" . (int) $c['Terms1'] . ' days')), $last) as $b) {
+            $k = $idx(date('Y-m-d', strtotime("{$b['day']} +" . (int) $c['Terms1'] . ' days')));
+            foreach ($k === null ? [] : $b['lines'] as $l) {
+                $in = $l['Source1'] === 'Setup' ? 'setup' : 'monthly';
+                $weeks[$k][$in] = $l['billed'] ? $weeks[$k][$in] : dadd($weeks[$k][$in], dpct($l['Amount1'], $coll));
             }
         }
     }

@@ -34,12 +34,19 @@ function order_gaps(array $c): array
         $gaps[] = 'End date (initial term)';
     }
     if ((float) $c['Setup1'] > 0 && !$c['BalanceDue1']) {
-        $gaps[] = 'Remaining setup balance due date (BalanceDue1)';
+        $gaps[] = no_deposit($c) ? 'Date of the first biweekly invoice (BalanceDue1)' : 'Remaining setup balance due date (BalanceDue1)';
     }
     if ((float) $c['MRR1'] > 0 && !$c['MonthlyStart1']) {
         $gaps[] = 'Monthly billing start (MonthlyStart1)';
     }
-    if ((string) $c['DownPct1'] !== '50.00') {
+    if (no_deposit($c)) { // agreed on the proposal
+        if ($c['Frequency1'] !== BIWEEKLY) {
+            $gaps[] = 'Billing frequency must be Biweekly: this contract has no setup deposit';
+        }
+        if ($gap = plan_gap($c)) {
+            $gaps[] = $gap;
+        }
+    } elseif ((string) $c['DownPct1'] !== '50.00') {
         $gaps[] = '50% setup deposit (DownPct1 must be 50)';
     }
     return $gaps;
@@ -68,8 +75,9 @@ function final_check(array $c): array
         ['label' => 'Setup fee', 'value' => (string) $c['Setup1'], 'money' => true, 'warn' => null],
         ['label' => 'Monthly fee', 'value' => (string) $c['MRR1'], 'money' => true, 'warn' => null],
         ['label' => 'Total for the whole term', 'value' => (string) $c['Total1'], 'money' => true, 'warn' => (float) $c['Total1'] <= 0 ? 'The total is zero' : null],
-        ['label' => 'Second half of setup due', 'value' => (string) ($c['BalanceDue1'] ?? 'none'), 'warn' => $late($c['BalanceDue1'])],
+        ['label' => no_deposit($c) ? 'First biweekly invoice (no setup deposit)' : 'Second half of setup due', 'value' => (string) ($c['BalanceDue1'] ?? 'none'), 'warn' => $late($c['BalanceDue1'])],
         ['label' => 'Monthly billing starts', 'value' => (string) ($c['MonthlyStart1'] ?? 'none'), 'warn' => $late($c['MonthlyStart1'])],
+        ['label' => 'Billing', 'value' => $c['Frequency1'] . (no_deposit($c) ? ', setup fee over the first ' . setup_parts($c) . ' invoices' : ''), 'warn' => null],
         ['label' => 'Notice days', 'value' => (string) $c['NoticeDays1'],
             'warn' => $notice !== null && $notice !== (int) $c['NoticeDays1'] ? "The Cancellation notice text says \"{$o['cancellation']}\". Change one of them." : null],
         ['label' => 'Client reports', 'value' => (string) $c['Cadence1'], 'warn' => null],
@@ -105,7 +113,7 @@ try {
             foreach (db_all("SELECT * FROM vw_contracts1 WHERE Status1 = 'Compliance Review'") as $cr) {
                 sync_contract($cr);
             }
-            json_out(paged("v.CTRid1, v.No1, v.PROid1, v.DEALid1, v.CLIid1, v.Company1, v.Status1, v.Start1, v.End1, v.Setup1, v.MRR1, v.Total1, v.Signed1, v.EndReason1, v.Activation1, v.Cadence1,
+            json_out(paged("v.CTRid1, v.No1, v.PROid1, v.DEALid1, v.CLIid1, v.Company1, v.Status1, v.Start1, v.End1, v.Setup1, v.MRR1, v.Total1, v.Signed1, v.EndReason1, v.Activation1, v.Cadence1, v.DownPct1,
                             DATEDIFF(v.End1, CURDATE()) AS daysLeft, a.Unamefull1 AS AcctName",
                 'FROM vw_contracts1 v LEFT JOIN users_tb1 a ON a.Uid1 = v.AcctUid1 WHERE ' . implode(' AND ', $w), $params, $p));
 
@@ -118,6 +126,9 @@ try {
                                    WHERE l.PROid1 = ? AND l.Qty1 > 0 ORDER BY s.Code1, l.PLIid1', [$c['PROid1']]);
             $c['discountPct'] = db_val('SELECT DiscountPct1 FROM cgo_proposals_tb1 WHERE PROid1 = ?', [$c['PROid1']]);
             $c['deposit'] = (string) db_val('SELECT ROUND(CAST(? AS DECIMAL(18,2)) * CAST(? AS DECIMAL(5,2)) / 100, 2)', [$c['Setup1'], $c['DownPct1']]);
+            $c['noDeposit'] = no_deposit($c);
+            $c['parts'] = no_deposit($c) ? setup_parts($c) : 0;
+            $c['plan'] = $c['Frequency1'] === BIWEEKLY ? plan_money((string) $c['Setup1'], (string) $c['MRR1'], setup_parts($c)) : null;
             $c['review'] = task_latest('CONTRACT_REVIEW', "cgo_contracts_tb1:$id");
             $c['activation'] = task_latest('ACTIVATION', "cgo_contracts_tb1:$id");
             $c['files'] = ctr_files($id);
@@ -159,6 +170,9 @@ try {
                 'Start1' => ['date', false], 'End1' => ['date', false], 'AutoRenew1' => ['bool'], 'NoticeDays1' => ['int', 0, 365, false], 'BalanceDue1' => ['date', false],
                 'MonthlyStart1' => ['date', false], 'Frequency1' => ['enum', FREQUENCIES, false], 'Terms1' => ['int', 0, 90, false], 'Cadence1' => ['enum', CADENCES, false], 'Order1' => ['json', 20000, false],
             ], true);
+            if (no_deposit($c) && isset($v['Frequency1']) && $v['Frequency1'] !== BIWEEKLY) {
+                json_error('THIS CONTRACT HAS NO SETUP DEPOSIT, SO IT IS BILLED BIWEEKLY // TO CHANGE IT, MAKE A NEW VERSION OF THE PROPOSAL', 409);
+            }
             if (isset($v['Order1'])) {
                 $o = json_decode($v['Order1'], true);
                 if (!is_array($o)) {
@@ -170,7 +184,7 @@ try {
                 }
                 $o['noGuarantee'] = rtrim(NO_GUARANTEE, '.'); // always present, never edited
                 claims_guard(array_diff_key($o, ['noGuarantee' => 1]));
-                $v['Order1'] = json_encode($o, JSON_UNESCAPED_UNICODE);
+                $v['Order1'] = json_encode($o + array_intersect_key(json_decode((string) $c['Order1'], true) ?: [], ['setupParts' => 1, 'special' => 1]), JSON_UNESCAPED_UNICODE);
             }
             $start = $v['Start1'] ?? $c['Start1'];
             $end = array_key_exists('End1', $v) ? $v['End1'] : $c['End1'];
@@ -213,7 +227,7 @@ try {
             $tid = db_tx(function () use ($c, $ref, $warn) {
                 close_reply((int) $c['PROid1'], 'Order form checked; contract sent on');
                 $tid = task_create('CONTRACT_REVIEW', 'cfo', $ref, "CONTRACT REVIEW // {$c['No1']} {$c['Company1']}", null, 'Compliance Officer', add_business_days(date('Y-m-d H:i:s'), 2), null,
-                    "Setup {$c['Setup1']} (50% deposit), MRR {$c['MRR1']}, total {$c['Total1']}, {$c['Start1']} to {$c['End1']}." . ((int) $c['Regulated1'] ? ' REGULATED CLIENT: DPA / HIPAA BAA required at signing.' : ''));
+                    "Setup {$c['Setup1']} (" . (no_deposit($c) ? 'no deposit, over the first ' . setup_parts($c) . ' biweekly invoices' : '50% deposit') . "), MRR {$c['MRR1']}, total {$c['Total1']}, {$c['Start1']} to {$c['End1']}." . ((int) $c['Regulated1'] ? ' REGULATED CLIENT: DPA / HIPAA BAA required at signing.' : ''));
                 db_update('cgo_contracts_tb1', 'CTRid1', (int) $c['CTRid1'], ['Status1' => 'Compliance Review']);
                 audit('STATUS', $ref, ['Status1' => 'Draft'], ['Status1' => 'Compliance Review', 'task' => $tid] + ($warn ? ['sentWithWarnings' => $warn] : []));
                 if (one_person_approve($tid, 'CONTRACT CHECKED AND APPROVED WHEN SENT')) { // one-person mode: straight to signature
@@ -287,10 +301,10 @@ try {
                 }
                 $pk = implode(', ', array_column(db_all("SELECT DISTINCT s.Code1 FROM cgo_prolines_tb1 l JOIN cgo_services_tb1 s ON s.SRVid1 = l.SRVid1 WHERE l.PROid1 = ? AND l.Qty1 > 0", [$c['PROid1']]), 'Code1'));
                 $tid = task_create('ACTIVATION', 'cfo', $ref, "ACTIVATION // {$c['No1']} {$c['Company1']} ($pk)", null, 'CFO', add_business_days(date('Y-m-d H:i:s'), 5), null,
-                    "Signed $signed. Setup {$c['Setup1']}: 50% deposit " . db_val('SELECT ROUND(CAST(? AS DECIMAL(18,2)) * CAST(? AS DECIMAL(5,2)) / 100, 2)', [$c['Setup1'], $c['DownPct1']]) . " before activation. MRR {$c['MRR1']} from " . ($c['MonthlyStart1'] ?? '—') . '.');
+                    "Signed $signed. Setup {$c['Setup1']}: " . (no_deposit($c) ? 'no deposit, over the first ' . setup_parts($c) . ' biweekly invoices' : '50% deposit ' . db_val('SELECT ROUND(CAST(? AS DECIMAL(18,2)) * CAST(? AS DECIMAL(5,2)) / 100, 2)', [$c['Setup1'], $c['DownPct1']]) . ' before activation') . ". MRR {$c['MRR1']} from " . ($c['MonthlyStart1'] ?? '—') . '.');
                 return ['TSKid1' => $tid];
             });
-            json_out($out + ['message' => one_person() ? 'SIGNED // NEXT: CLICK START CLIENT' : 'SIGNED // DEAL CLOSED WON // ACTIVATION SENT TO THE CFO: AWAITING 50% DEPOSIT + CFO AUTHORIZATION']);
+            json_out($out + ['message' => one_person() ? 'SIGNED // NEXT: CLICK START CLIENT' : 'SIGNED // DEAL CLOSED WON // ACTIVATION SENT TO THE CFO: AWAITING ' . (no_deposit($c) ? '' : '50% DEPOSIT + ') . 'CFO AUTHORIZATION']);
 
         case 'cancel':
             require_perm('cgo.contracts.manage');

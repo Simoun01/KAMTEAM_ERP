@@ -4,7 +4,7 @@
 import { h, fmt, confirmModal, chip, card, kv, pageHead, tabset, dataTable, drawer, formModal, toast, simpleTable, checklist, put } from '../../shared/ui/ui.js';
 import { app, get, post } from '../../shared/ui/core.js';
 import { recordPanels } from '../../shared/ui/panels.js';
-import { act, withReason, money, flag, banner, CTR_STATUSES, FREQUENCIES, CADENCES, END_REASONS, ORDER_FIELDS, NO_GUARANTEE } from './lib.js';
+import { act, withReason, money, flag, banner, CTR_STATUSES, FREQUENCIES, CADENCES, END_REASONS, ORDER_FIELDS, NO_GUARANTEE, partsText } from './lib.js';
 
 export async function contracts(el, params) {
   el.append(pageHead('CGO // 04 // CONTRACTS', 'Contracts', 'and renewals', []));
@@ -12,7 +12,7 @@ export async function contracts(el, params) {
     { id: 'list', label: 'CONTRACTS', render: (x) => x.append(dataTable({
       columns: [{ key: 'No1', label: 'CONTRACT', mono: true, sort: 'no' }, { key: 'Company1', label: 'CLIENT', sort: 'company' }, { label: 'STATUS', sort: 'status', render: (c) => chip(c.Status1) },
         { label: 'TERM', sort: 'start', render: (c) => `${fmt.date(c.Start1)} → ${fmt.date(c.End1)}` }, { label: 'SETUP', num: true, render: (c) => money(c.Setup1) }, { label: 'MRR', num: true, sort: 'mrr', render: (c) => money(c.MRR1) },
-        { label: 'TOTAL', num: true, sort: 'total', render: (c) => money(c.Total1) }, { label: 'ACTIVATION', render: (c) => (c.Status1 === 'Signed' ? (c.Activation1 === 'Approved' ? chip('Approved') : flag('A', 'AWAITING DEPOSIT + CFO')) : '—') }, { key: 'AcctName', label: 'ACCOUNT MANAGER' }],
+        { label: 'TOTAL', num: true, sort: 'total', render: (c) => money(c.Total1) }, { label: 'ACTIVATION', render: (c) => (c.Status1 === 'Signed' ? (c.Activation1 === 'Approved' ? chip('Approved') : flag('A', Number(c.DownPct1) === 0 ? 'AWAITING CFO' : 'AWAITING DEPOSIT + CFO')) : '—') }, { key: 'AcctName', label: 'ACCOUNT MANAGER' }],
       filters: [{ name: 'Status1', label: 'STATUS', options: [{ value: 'live', label: 'LIVE (SIGNED, NOT ENDED)' }, { value: 'pipeline', label: 'BEFORE SIGNATURE' }, { value: 'awaiting', label: 'AWAITING ACTIVATION' }, ...CTR_STATUSES] }],
       sort: '-no', load: (p) => get('contracts', 'list', p), onRow: (c) => openContract(c.CTRid1),
     })) },
@@ -51,7 +51,7 @@ export async function openContract(id) {
   const d = drawer({
     title: `${c.No1} // ${c.Company1}`, subtitle: `${c.Status1} · ${fmt.date(c.Start1)} → ${fmt.date(c.End1)}`, actions,
     tabs: [
-      { id: 'ov', label: 'ORDER FORM', render: (x) => put(x, c.awaiting ? banner('AWAITING 50% DEPOSIT + CFO AUTHORIZATION', 'warn') : null,
+      { id: 'ov', label: 'ORDER FORM', render: (x) => put(x, c.awaiting ? banner(c.noDeposit ? 'AWAITING CFO AUTHORIZATION // NO SETUP DEPOSIT ON THIS CONTRACT' : 'AWAITING 50% DEPOSIT + CFO AUTHORIZATION', 'warn') : null,
         c.syncNote ? banner(c.syncNote.toUpperCase(), 'red') : null,
         c.clientSigned && c.Status1 === 'Sent' ? banner(`THE CLIENT SIGNED IN THE PORTAL ON ${fmt.date(c.clientSigned.FILdate1)} // THE SIGNED PDF IS IN FILES. CLICK MARK SIGNED →`) : null,
         c.Status1 === 'Sent' && !c.files.includes('Contract') ? banner(c.inPortal ? 'WAITING FOR THE CLIENT TO SIGN IN THE PORTAL (08) // SIGNED ON PAPER INSTEAD? UPLOAD THE COPY IN FILES · NOTES · HISTORY' : 'THE CLIENT HAS NO LOGIN OR NO PORTAL COPY OF THIS CONTRACT // UPLOAD THE SIGNED COPY IN FILES · NOTES · HISTORY', 'warn') : null,
@@ -59,8 +59,8 @@ export async function openContract(id) {
         c.AiLimit1 ? banner('AI LIMIT // ' + c.AiLimit1, '') : null,
         ['Signed', 'Ended'].includes(c.Status1) ? h('p', { class: 'small muted' }, 'VALUES ARE LOCKED AFTER SIGNING // A CHANGE IS A CHANGE ORDER: A NEW PROPOSAL AND CONTRACT') : null,
         kv([['CLIENT', h('a', { href: '#/clients/' + c.CLIid1 }, `${c.ClientCode} ${c.Company1}`)], ['PROPOSAL', h('a', { href: '#/proposals/' + c.PROid1 }, `PRO-${c.PROid1} v${c.ProVersion} (${c.ProStatus})`)], ['OWNER', c.OwnerName],
-          ['SETUP', money(c.Setup1)], ['DOWN PAYMENT', `${fmt.num(c.DownPct1, 2)}% = ${money(c.deposit)}`], ['SETUP BALANCE DUE', fmt.date(c.BalanceDue1)], ['MONTHLY FEE', money(c.MRR1)], ['MONTHLY BILLING START', fmt.date(c.MonthlyStart1)],
-          ['CONTRACT TOTAL', money(c.Total1)], ['BILLING FREQUENCY', c.Frequency1], ['PAYMENT TERMS', c.Terms1 + ' DAYS'], ['REPORTING CADENCE', c.Cadence1], ['AUTO-RENEW', Number(c.AutoRenew1) ? `YES (${c.NoticeDays1} DAYS NOTICE)` : 'NO'],
+          ['SETUP', money(c.Setup1)], ...(c.noDeposit ? [['SETUP DEPOSIT', 'NONE'], ['SETUP FEE IS PAID', `${partsText(c.parts, c.plan)} // ON THE FIRST ${c.parts} BIWEEKLY INVOICES`], ['FIRST BIWEEKLY INVOICE', fmt.date(c.BalanceDue1)]] : [['DOWN PAYMENT', `${fmt.num(c.DownPct1, 2)}% = ${money(c.deposit)}`], ['SETUP BALANCE DUE', fmt.date(c.BalanceDue1)]]), ['MONTHLY FEE', money(c.MRR1)], ['MONTHLY BILLING START', fmt.date(c.MonthlyStart1)],
+          ['CONTRACT TOTAL', money(c.Total1)], ['BILLING FREQUENCY', c.plan && Number(c.MRR1) ? `${c.Frequency1} // ${money(c.plan.half)} TWICE A MONTH` : c.Frequency1], ['PAYMENT TERMS', c.Terms1 + ' DAYS'], ['REPORTING CADENCE', c.Cadence1], ['AUTO-RENEW', Number(c.AutoRenew1) ? `YES (${c.NoticeDays1} DAYS NOTICE)` : 'NO'],
           ['SIGNED', fmt.date(c.Signed1)], ['END REASON', c.EndReason1], ['DAYS LEFT', c.daysLeft ?? '—']]),
         card('PACKAGES (FROM THE PROPOSAL LINES)', simpleTable([{ label: 'PACKAGE', render: (l) => h('span', { class: 'chip ink' }, l.SrvCode) }, { key: 'Description1', label: 'ITEM' }, { key: 'Billing1', label: 'BILLING' }, { label: 'AMOUNT', num: true, render: (l) => money(l.Amount1) }], c.lines)),
         card('TERMS (ORDER1)', kv([...ORDER_FIELDS.map(([k, l]) => [l.toUpperCase(), o[k]]), ['NO GUARANTEE', o.noGuarantee || NO_GUARANTEE]]))) },
@@ -92,8 +92,8 @@ async function editOrder(c, reopen) {
   const v = await formModal({ title: `ORDER FORM // ${c.No1}`, wide: true, intro: 'Setup, monthly fee and total come from the proposal lines and the term (computed by the server). The no-guarantee clause is always included.',
     fields: [
       { name: 'Start1', label: 'Start', type: 'date', required: true, value: c.Start1 }, { name: 'End1', label: 'End (initial term)', type: 'date', required: true, value: c.End1 },
-      { name: 'BalanceDue1', label: 'Remaining setup balance due', type: 'date', value: c.BalanceDue1 }, { name: 'MonthlyStart1', label: 'Monthly billing start', type: 'date', value: c.MonthlyStart1 },
-      { name: 'Frequency1', label: 'Billing frequency', type: 'select', required: true, options: FREQUENCIES, value: c.Frequency1 }, { name: 'Terms1', label: 'Payment terms (days)', type: 'number', required: true, value: c.Terms1 },
+      { name: 'BalanceDue1', label: c.noDeposit ? 'First biweekly invoice' : 'Remaining setup balance due', type: 'date', value: c.BalanceDue1 }, { name: 'MonthlyStart1', label: 'Monthly billing start', type: 'date', value: c.MonthlyStart1 },
+      { name: 'Frequency1', label: 'Billing frequency', type: 'select', required: true, options: c.noDeposit ? ['Biweekly'] : FREQUENCIES, value: c.Frequency1, hint: c.noDeposit ? 'NO SETUP DEPOSIT: AGREED ON THE PROPOSAL' : 'BIWEEKLY = 2 INVOICES A MONTH, HALF OF THE MONTHLY FEE EACH' }, { name: 'Terms1', label: 'Payment terms (days)', type: 'number', required: true, value: c.Terms1 },
       { name: 'Cadence1', label: 'Reporting cadence', type: 'select', required: true, options: CADENCES, value: c.Cadence1 }, { name: 'NoticeDays1', label: 'Notice days', type: 'number', value: c.NoticeDays1 },
       { name: 'AutoRenew1', label: 'Auto-renew', type: 'checkbox', value: c.AutoRenew1 },
       ...ORDER_FIELDS.map(([k, l]) => ({ name: 'o_' + k, label: l, type: 'textarea', rows: 2, value: o[k] || '', required: true })),

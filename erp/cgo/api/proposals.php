@@ -5,6 +5,8 @@
 // Hourly, Milestone) for agreed extras. SUBMIT FOR SCOPE REVIEW -> two SCOPE tasks (coo + cto); a discount above
 // cgo.discount_approval_pct -> DISCOUNT task to the CFO. Status follows those tasks (see sync_proposal). Lines and
 // prices are edited only in Draft. Printable proposal with the 50% deposit and the no-guarantee line (Policy 47).
+// Payment plan: 50% deposit then monthly (normal), or biweekly, with or without a setup deposit (shared/biweekly.php).
+// An empty summary is written from the packages, and it names the marketing when a package includes it (auto_summary).
 // SEND TO CLIENT puts it in the client portal (08 PROPOSAL & CONTRACT); the client answers there, or staff record the answer.
 // SEND TO CLIENT TO SIGN (one-person mode) sends the contract PDF with it: the client signs once, in the portal.
 // ACCEPTED -> the Draft contract (its scope and prices stay the proposal's lines).
@@ -97,6 +99,7 @@ try {
             $p = proposal_amounts($p, true);
             $p['contact'] = client_portal_contact((int) $p['CLIid1']);
             $p['reviews'] = proposal_reviews((int) $p['PROid1']);
+            $p['marketingNote'] = $p['Status1'] === 'Draft' && !preg_match('/market/i', (string) $p['Summary1']) ? marketing_note((int) $p['PROid1']) : null; // the summary does not say it yet
             $p['discountThreshold'] = setting('cgo.discount_approval_pct', '15');
             $p['needsDiscountApproval'] = discount_needs_approval((string) $p['DiscountPct1']);
             $p['contract'] = db_one('SELECT CTRid1, No1, Status1 FROM cgo_contracts_tb1 WHERE PROid1 = ? ORDER BY CTRid1 DESC LIMIT 1', [$p['PROid1']]);
@@ -119,6 +122,7 @@ try {
             if ($v['Valid1'] < date('Y-m-d')) {
                 json_error('VALID UNTIL CANNOT BE IN THE PAST', 422);
             }
+            $v = clean_plan($in) + $v;
             $packages = array_values(array_unique(array_filter((array) ($in['packages'] ?? []), 'is_string')));
             $custom = $in['custom'] ?? null;
             $id = db_tx(function () use ($v, $d, $packages, $custom) {
@@ -130,6 +134,10 @@ try {
                     add_package($id, $code, $custom);
                 }
                 recalc_proposal($id);
+                if (empty($v['Summary1']) && ($auto = auto_summary($id))) {
+                    db_update('cgo_proposals_tb1', 'PROid1', $id, ['Summary1' => $auto]);
+                    audit('UPDATE', "cgo_proposals_tb1:$id", null, ['Summary1' => $auto, 'auto' => 'written from the packages']);
+                }
                 return $id;
             });
             json_out(['PROid1' => $id, 'message' => 'PROPOSAL CREATED']);
@@ -142,6 +150,10 @@ try {
             claims_guard(['Title' => $v['Title1'] ?? null, 'Summary' => $v['Summary1'] ?? null]);
             if (isset($v['Valid1']) && $v['Valid1'] < date('Y-m-d')) {
                 json_error('VALID UNTIL CANNOT BE IN THE PAST', 422);
+            }
+            $v = clean_plan($in) + $v;
+            if (array_key_exists('Summary1', $v) && trim((string) $v['Summary1']) === '') {
+                $v['Summary1'] = auto_summary((int) $p['PROid1']); // emptied: the ERP writes it again from the packages
             }
             db_tx(function () use ($v, $p) {
                 db_update('cgo_proposals_tb1', 'PROid1', (int) $p['PROid1'], $v);
@@ -156,10 +168,7 @@ try {
             require_draft($p);
             $code = (string) ($in['Code1'] ?? '');
             $custom = $in['custom'] ?? null;
-            db_tx(function () use ($p, $code, $custom) {
-                add_package((int) $p['PROid1'], $code, $custom);
-                recalc_proposal((int) $p['PROid1']);
-            });
+            db_tx(fn () => with_summary($p, fn () => add_package((int) $p['PROid1'], $code, $custom)));
             json_out(['message' => "$code ADDED (SETUP + MONTHLY)"]);
 
         case 'update_custom':
@@ -170,10 +179,7 @@ try {
                 json_error('THIS PROPOSAL HAS NO CUSTOM PACKAGE // USE ADD PACKAGE →', 409);
             }
             $custom = clean_custom($in['custom'] ?? null, true);
-            db_tx(function () use ($p, $custom) {
-                save_custom((int) $p['PROid1'], $custom);
-                recalc_proposal((int) $p['PROid1']);
-            });
+            db_tx(fn () => with_summary($p, fn () => save_custom((int) $p['PROid1'], $custom)));
             json_out(['message' => 'CUSTOM PACKAGE SAVED']);
 
         case 'add_line':
@@ -225,7 +231,7 @@ try {
             $l = db_one('SELECT * FROM cgo_prolines_tb1 WHERE PLIid1 = ?', [req_id()]) ?? json_error('LINE NOT FOUND', 404);
             $p = proposal_get((int) $l['PROid1']);
             require_draft($p);
-            db_tx(function () use ($l, $p) {
+            db_tx(fn () => with_summary($p, function () use ($l, $p) {
                 $ids = [(int) $l['PLIid1']];
                 if (in_array($l['Billing1'], ['Setup', 'Monthly'], true)) { // a package goes as a pair
                     $ids = array_map('intval', array_column(db_all("SELECT PLIid1 FROM cgo_prolines_tb1 WHERE PROid1 = ? AND SRVid1 = ? AND Billing1 IN ('Setup','Monthly') AND Qty1 > 0", [$p['PROid1'], $l['SRVid1']]), 'PLIid1'));
@@ -234,8 +240,7 @@ try {
                     db_update('cgo_prolines_tb1', 'PLIid1', $id, ['Qty1' => '0.00', 'Amount1' => '0.00']);
                     audit('LINE', 'cgo_proposals_tb1:' . $p['PROid1'], ['PLIid1' => $id], ['PLIid1' => $id, 'Qty1' => '0.00', 'removed' => true]);
                 }
-                recalc_proposal((int) $p['PROid1']);
-            });
+            }));
             json_out(['message' => 'LINE REMOVED']);
 
         case 'submit_scope':
@@ -317,13 +322,14 @@ try {
             if ($p['Valid1'] && $p['Valid1'] < date('Y-m-d')) {
                 json_error('VALID UNTIL HAS PASSED // MAKE A NEW VERSION', 409);
             }
+            $parts = (int) ($p['SetupParts1'] ?? 0); // no setup deposit: BalanceDue1 is the first biweekly invoice
             $v = validate($in, ['Start1' => ['date', true], 'Months1' => ['int', 1, 60, true], 'BalanceDue1' => ['date', true], 'MonthlyStart1' => ['date', true], 'Special1' => ['text', 1000, false]]);
             claims_guard(['Agreed with this client' => $v['Special1'] ?? null]);
             $end = (string) db_val('SELECT DATE_SUB(DATE_ADD(?, INTERVAL ? MONTH), INTERVAL 1 DAY)', [$v['Start1'], $v['Months1']]);
             if ($v['Start1'] < date('Y-m-d')) {
                 json_error('THE START DATE CANNOT BE IN THE PAST', 422);
             }
-            foreach (['BalanceDue1' => 'REST OF THE SETUP FEE', 'MonthlyStart1' => 'MONTHLY FEE'] as $f => $l) {
+            foreach (['BalanceDue1' => $parts ? 'FIRST BIWEEKLY INVOICE' : 'REST OF THE SETUP FEE', 'MonthlyStart1' => 'MONTHLY FEE'] as $f => $l) {
                 if ($v[$f] < $v['Start1'] || $v[$f] > $end) {
                     json_error("THE $l DATE MUST BE INSIDE THE CONTRACT ({$v['Start1']} TO $end)", 422);
                 }
@@ -331,11 +337,11 @@ try {
             if (db_val("SELECT 1 FROM cgo_proposals_tb1 x JOIN cgo_contracts_tb1 t ON t.PROid1 = x.PROid1 WHERE x.DEALid1 = ? AND x.Status1 = 'Accepted' AND t.Status1 NOT IN ('Cancelled','Ended') LIMIT 1", [$p['DEALid1']])) {
                 json_error('THIS DEAL ALREADY HAS AN ACCEPTED PROPOSAL WITH A LIVE CONTRACT // A CHANGE IS A NEW DEAL', 409);
             }
-            $out = db_tx(function () use ($p, $v, $end) {
+            $out = db_tx(function () use ($p, $v, $end, $parts) {
                 $c = create_contract($p, me_id());
                 $ref = 'cgo_contracts_tb1:' . $c['CTRid1'];
                 $m = contract_total((int) $p['PROid1'], $v['Start1'], $end);
-                $o = ['initialTerm' => $v['Months1'] . ' month' . ((int) $v['Months1'] === 1 ? '' : 's')] + order_defaults();
+                $o = ['initialTerm' => $v['Months1'] . ' month' . ((int) $v['Months1'] === 1 ? '' : 's')] + order_defaults($p);
                 if ((int) $v['Months1'] < 4) { // too short for a review 90 days before the end
                     $o['renewal'] = 'Renewal review before the end date';
                 }
@@ -344,6 +350,9 @@ try {
                 }
                 $upd = ['Start1' => $v['Start1'], 'End1' => $end, 'BalanceDue1' => $v['BalanceDue1'], 'MonthlyStart1' => $v['MonthlyStart1'], 'Setup1' => $m['setup'], 'MRR1' => $m['mrr'], 'Total1' => $m['total'],
                     'Order1' => json_encode($o, JSON_UNESCAPED_UNICODE)];
+                if ($gap = plan_gap($upd + ['DownPct1' => $parts ? '0.00' : '50.00'])) {
+                    json_error(strtoupper($gap), 422);
+                }
                 db_update('cgo_contracts_tb1', 'CTRid1', $c['CTRid1'], $upd);
                 audit('UPDATE', $ref, null, $upd);
                 $tid = task_create('CONTRACT_REVIEW', 'cfo', $ref, "CONTRACT REVIEW // {$c['No1']} {$p['Company1']}", null, 'Compliance Officer', add_business_days(date('Y-m-d H:i:s'), 2), null,
@@ -383,7 +392,8 @@ try {
             $out = db_tx(function () use ($p) {
                 $ver = (int) db_val('SELECT MAX(Version1) + 1 FROM cgo_proposals_tb1 WHERE DEALid1 = ?', [$p['DEALid1']]);
                 $row = ['Uid1' => me_id(), 'DEALid1' => (int) $p['DEALid1'], 'Version1' => $ver, 'Title1' => $p['Title1'], 'Summary1' => $p['Summary1'], 'Valid1' => date('Y-m-d', strtotime('+30 days')),
-                    'DiscountPct1' => $p['DiscountPct1'], 'Subtotal1' => '0.00', 'Total1' => '0.00', 'Status1' => 'Draft'];
+                    'DiscountPct1' => $p['DiscountPct1'], 'Subtotal1' => '0.00', 'Total1' => '0.00', 'Status1' => 'Draft']
+                    + array_filter(['Frequency1' => $p['Frequency1'] ?? null, 'SetupParts1' => $p['SetupParts1'] ?? null]); // the same payment plan
                 $id = db_insert('cgo_proposals_tb1', $row);
                 audit('CREATE', "cgo_proposals_tb1:$id", null, $row + ['copiedFrom' => (int) $p['PROid1']]);
                 close_reply((int) $p['PROid1'], "Answered with version $ver");

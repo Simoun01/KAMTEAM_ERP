@@ -18,7 +18,7 @@ $user = require_login();
 
 function com_get(int $id): array
 {
-    return db_one('SELECT m.*, i.No1 AS InvoiceNo, i.Type1 AS InvoiceType, i.Status1 AS InvoiceStatus, i.Total1 AS Deposit, i.CTRid1, v.Company1, v.CLIid1, v.DEALid1, v.No1 AS ContractNo,
+    return db_one('SELECT m.*, i.No1 AS InvoiceNo, i.Type1 AS InvoiceType, i.Status1 AS InvoiceStatus, CASE WHEN v.DownPct1 = 0 THEN ROUND(v.Setup1 / 2, 2) ELSE i.Total1 END AS Deposit, v.DownPct1, i.CTRid1, v.Company1, v.CLIid1, v.DEALid1, v.No1 AS ContractNo,
                           p.Code1 AS PartnerCode, p.Name1 AS PartnerName, p.Type1 AS PartnerType, p.Status1 AS PartnerStatus, p.CLIid1 AS PartnerClient,
                           rc.Code1 AS RefClientCode, rc.Company1 AS RefClientName,
                           pu.Unamefull1 AS PayeeName, u.Unamefull1 AS CreatedBy, a.Unamefull1 AS ApprovedBy
@@ -38,7 +38,7 @@ function payout(array $m): void
 function eligibility(array $m): array
 {
     $why = [];
-    if ($m['InvoiceType'] !== 'Setup Deposit') {
+    if ($m['InvoiceType'] !== 'Setup Deposit' && !($m['InvoiceType'] === BIWEEKLY && no_deposit($m))) { // no deposit: the invoice that completed half of the setup fee
         $why[] = 'Only Setup Deposit invoices earn commissions';
     }
     if ($m['InvoiceStatus'] !== 'Paid') {
@@ -313,10 +313,10 @@ try {
         case 'generate':
             require_perm('cfo.commissions.prepare');
             $inv = db_one('SELECT * FROM cfo_invoices_tb1 WHERE INVid1 = ?', [validate($in, ['INVid1' => ['int', 1, null, true]])['INVid1']]) ?? json_error('INVOICE NOT FOUND', 404);
-            if ($inv['Type1'] !== 'Setup Deposit' || $inv['Status1'] !== 'Paid') {
+            if (!in_array($inv['Type1'], ['Setup Deposit', BIWEEKLY], true) || $inv['Status1'] !== 'Paid') {
                 json_error('ONLY A FULLY PAID SETUP DEPOSIT EARNS AN ALLOCATION OR COMMISSIONS', 409);
             }
-            $made = db_tx(fn () => on_deposit_paid($inv));
+            $made = db_tx(fn () => $inv['Type1'] === BIWEEKLY ? on_setup_share_paid($inv) : on_deposit_paid($inv));
             json_out(['created' => $made, 'message' => $made ? 'RECORDED // ' . implode(', ', $made) : 'NOTHING NEW // ALREADY RECORDED']);
     }
 } catch (Throwable $e) {

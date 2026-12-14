@@ -3,7 +3,7 @@
 import { h, toast, confirmModal, fmt } from '../../shared/ui/ui.js';
 import { post, rerender } from '../../shared/ui/core.js';
 
-export const INV_TYPES = ['Setup Deposit', 'Setup Balance', 'Monthly', 'Milestone', 'Change Order'];
+export const INV_TYPES = ['Setup Deposit', 'Setup Balance', 'Monthly', 'Biweekly', 'Milestone', 'Change Order'];
 export const INV_STATUSES = ['Draft', 'Approved', 'Sent', 'Partially Paid', 'Paid', 'Void'];
 export const LINE_SOURCES = ['Setup', 'Monthly', 'Hours', 'Milestone', 'Change Order'];
 /** The QR text or link of one payment method, with the amount and the invoice number filled in on links. */

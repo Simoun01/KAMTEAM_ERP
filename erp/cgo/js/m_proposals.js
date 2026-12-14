@@ -5,7 +5,7 @@ import { h, fmt, chip, card, kv, pageHead, tabset, dataTable, drawer, formModal,
 import { app, get, post } from '../../shared/ui/core.js';
 import { recordPanels } from '../../shared/ui/panels.js';
 import { proposalDoc } from '../../shared/ui/client-docs.js';
-import { act, withReason, giveLogin, money, banner, pkgName, CUSTOM, pkgLabel, customFields, showCustom, takeCustom, PRO_STATUSES, CUSTOM_BILLING, CLAIMS_HINT, NO_GUARANTEE } from './lib.js';
+import { act, withReason, giveLogin, money, banner, pkgName, CUSTOM, pkgLabel, customFields, showCustom, takeCustom, planFields, showPlan, takePlan, partsText, PRO_STATUSES, CUSTOM_BILLING, CLAIMS_HINT, NO_GUARANTEE } from './lib.js';
 
 export async function proposals(el, params) {
   el.append(pageHead('CGO // 03 // PROPOSALS', 'Proposals', 'and packages', []));
@@ -29,16 +29,17 @@ async function newProposal(dealId) {
   const rec = d.intake?.recommendedPackage; const own = rec === CUSTOM ? d.intake.custom : null;
   const asking = formModal({ title: `NEW PROPOSAL // DEAL-${d.DEALid1} ${d.Company1}`, wide: true, intro: `Each package adds two lines at the official price: one-time setup and monthly management. ${CLAIMS_HINT}.`,
     fields: [{ name: 'Title1', label: 'Title', required: true, value: rec ? `${own ? own.name : pkgName(rec).replace(/^\S+ /, '')} for ${d.Company1}` : `Proposal for ${d.Company1}`, full: true },
-      { name: 'Summary1', label: 'Summary (scope in plain words)', type: 'textarea', hint: CLAIMS_HINT },
+      { name: 'Summary1', label: 'Summary (scope in plain words)', type: 'textarea', hint: 'LEAVE IT EMPTY: THE ERP WRITES IT FROM THE PACKAGES, WITH THE MARKETING // ' + CLAIMS_HINT },
       { name: 'Valid1', label: 'Valid until', type: 'date', value: new Date(Date.now() + 30 * 864e5).toISOString().slice(0, 10) },
       { name: 'DiscountPct1', label: 'Discount on setup %', type: 'money', value: '0', hint: 'ABOVE THE THRESHOLD A CFO DISCOUNT APPROVAL IS NEEDED' },
+      ...planFields(),
       ...svc.map((s) => ({ name: 'pk_' + s.Code1, label: pkgLabel(s), type: 'checkbox', value: s.Code1 === rec ? 1 : 0, full: true })), ...customFields(own || {}, true)],
     onSubmit: (x) => {
       const packages = Object.keys(x).filter((k) => k.startsWith('pk_') && x[k]).map((k) => k.slice(3));
-      const body = { DEALid1: d.DEALid1, Title1: x.Title1, Summary1: x.Summary1 || null, Valid1: x.Valid1 || null, DiscountPct1: x.DiscountPct1 || '0', packages, ...(x['pk_' + CUSTOM] ? { custom: takeCustom(x)[1] } : {}) };
+      const body = { DEALid1: d.DEALid1, Title1: x.Title1, Summary1: x.Summary1 || null, Valid1: x.Valid1 || null, DiscountPct1: x.DiscountPct1 || '0', ...takePlan(x), packages, ...(x['pk_' + CUSTOM] ? { custom: takeCustom(x)[1] } : {}) };
       return post('proposals', 'create', body);
     } });
-  showCustom('pk_' + CUSTOM);
+  showCustom('pk_' + CUSTOM); showPlan();
   const v = await asking;
   if (v) { toast(v.message || 'CREATED'); location.hash = '#/proposals/' + v.PROid1; }
 }
@@ -75,10 +76,11 @@ export async function openProposal(id) {
       { id: 'ov', label: 'OVERVIEW', render: (x) => put(x, p.syncNote ? banner(p.syncNote.toUpperCase(), p.Status1 === 'Draft' ? 'red' : 'warn') : null,
         p.Status1 === 'Pending Discount' ? banner(`DISCOUNT ${p.DiscountPct1}% IS ABOVE ${p.discountThreshold}% // WAITING FOR THE CFO`, 'warn') : null,
         sentBanner(p),
+        edit && p.marketingNote ? h('div', { class: 'banner warn' }, 'THE SUMMARY DOES NOT MENTION THE MARKETING ', h('button', { class: 'sm', style: { marginLeft: '8px' }, on: { click: () => act('proposals', 'update', { id: p.PROid1, Summary1: [p.Summary1, p.marketingNote].filter(Boolean).join('\n\n') }, 'ADDED TO THE SUMMARY', reopen) } }, 'ADD IT →')) : null,
         Number(p.Regulated1) ? banner('REGULATED CLIENT // THE CTO SCOPE REVIEW ASKS FOR A PIA', 'warn') : null,
         kv([['CLIENT', h('a', { href: '#/clients/' + p.CLIid1 }, `${p.ClientCode} ${p.Company1}`)], ['DEAL', h('a', { href: '#/pipeline/' + p.DEALid1 }, `DEAL-${p.DEALid1} ${p.DealTitle} (${p.DealStage})`)], ['STATUS', chip(p.Status1)],
-          ['SUMMARY', p.Summary1], ['VALID UNTIL', fmt.date(p.Valid1)], ['SETUP (BEFORE DISCOUNT)', money(p.money.setup)], ['DISCOUNT ON SETUP', fmt.pct(p.DiscountPct1, 2)], ['SETUP AFTER DISCOUNT', money(p.setupAfterDiscount)],
-          ['MONTHLY', money(p.money.mrr)], ['EXTRAS', money(p.money.other)], ['SUBTOTAL', money(p.Subtotal1)], ['TOTAL (SETUP + FIRST MONTH + EXTRAS)', money(p.Total1)], ['50% SETUP DEPOSIT', money(p.deposit)],
+          ['SUMMARY', p.Summary1 ? h('div', { style: { whiteSpace: 'pre-wrap' } }, p.Summary1) : null], ['VALID UNTIL', fmt.date(p.Valid1)], ['SETUP (BEFORE DISCOUNT)', money(p.money.setup)], ['DISCOUNT ON SETUP', fmt.pct(p.DiscountPct1, 2)], ['SETUP AFTER DISCOUNT', money(p.setupAfterDiscount)],
+          ['MONTHLY', money(p.money.mrr)], ['EXTRAS', money(p.money.other)], ['SUBTOTAL', money(p.Subtotal1)], ['TOTAL (SETUP + FIRST MONTH + EXTRAS)', money(p.Total1)], ...payRows(p),
           ['SENT', fmt.date(p.Sent1)], ['DECIDED', fmt.date(p.Decided1)], ['CONTRACT', p.contract ? h('a', { href: '#/contracts/' + p.contract.CTRid1 }, `${p.contract.No1} (${p.contract.Status1})`) : null]])) },
       { id: 'lines', label: 'LINES', render: (x) => x.append(simpleTable(lineCols, p.lines, { empty: 'NO LINES // ADD A PACKAGE' }), h('p', { class: 'small muted' }, 'Package lines keep the official price; a lower price is a discount (CFO approval above the threshold). A custom package has its own name and prices: EDIT → changes them. Removed lines stay at quantity 0 for the record.')) },
       { id: 'rev', label: 'REVIEWS', render: (x) => x.append(card('SCOPE // COO', review(r.scope.coo, 'COO')), card('SCOPE // CTO', review(r.scope.cto, 'CTO')),
@@ -91,6 +93,15 @@ export async function openProposal(id) {
   });
 }
 
+/** How the client pays: the 50% deposit, or the biweekly plan chosen with EDIT →. */
+function payRows(p) {
+  if (!p.plan) return [['50% SETUP DEPOSIT', money(p.deposit)], ['BILLING', 'MONTHLY']];
+  const { parts, half, part, together } = p.plan; const monthly = Number(p.money.mrr) > 0;
+  return [parts ? ['SETUP DEPOSIT', 'NONE // NOTHING IS PAID BEFORE WORK STARTS'] : ['50% SETUP DEPOSIT', money(p.deposit)],
+    ['BILLING', `BIWEEKLY // 2 INVOICES A MONTH${monthly ? ` OF ${money(half)}` : ''}`],
+    parts ? ['SETUP FEE IS PAID', `${partsText(parts, p.plan)} // ON THE FIRST ${parts} BIWEEKLY INVOICE${parts > 1 ? 'S' : ''}${monthly ? ` (${money(part)} + ${money(half)} = ${money(together)} WHEN THE MONTHLY FEE RUNS)` : ''}`] : null];
+}
+
 /** What happens next with a sent proposal: the client answers in the portal, or staff record an answer given by phone or email. */
 function sentBanner(p) {
   if (p.Status1 !== 'Sent') return null;
@@ -101,10 +112,11 @@ function sentBanner(p) {
 /** One-person mode: one form, one send. The contract PDF goes out with the proposal and the client signs once, in the portal. */
 async function sendToSign(p, reopen) {
   const day = (n) => { const d = new Date(Date.now() + n * 864e5); return new Date(d - d.getTimezoneOffset() * 6e4).toISOString().slice(0, 10); };
+  const plan = p.plan; const free = plan?.parts; // free = no setup deposit
   const r = await formModal({ title: `SEND TO ${p.Company1} TO SIGN`, wide: true, submitLabel: 'SEND TO CLIENT TO SIGN →',
-    intro: `The client gets this proposal and the contract together and signs once. Setup ${money(p.setupAfterDiscount)} (${money(p.deposit)} now, the rest later), monthly ${money(p.money.mrr)}. Check the dates: after sending, the contract is locked. By sending you approve it for KAM TEAM and your name is put on it.`,
+    intro: `The client gets this proposal and the contract together and signs once. Setup ${money(p.setupAfterDiscount)} (${free ? `no deposit: ${partsText(free, plan)} on the first biweekly invoices` : `${money(p.deposit)} now, the rest later`}), monthly ${money(p.money.mrr)}${plan ? `, billed biweekly: ${money(plan.half)} twice a month` : ''}. Check the dates: after sending, the contract is locked. By sending you approve it for KAM TEAM and your name is put on it.`,
     fields: [{ name: 'Start1', label: 'Contract starts', type: 'date', required: true, value: day(7) }, { name: 'Months1', label: 'Length in months', type: 'number', required: true, value: 12 },
-      { name: 'BalanceDue1', label: 'Rest of the setup fee is due', type: 'date', required: true, value: day(37) }, { name: 'MonthlyStart1', label: 'Monthly fee starts', type: 'date', required: true, value: day(37) },
+      { name: 'BalanceDue1', label: free ? 'First biweekly invoice' : 'Rest of the setup fee is due', type: 'date', required: true, value: day(free ? 22 : 37), hint: free ? 'THE NEXT ONE IS 15 DAYS LATER, THEN THE SAME 2 DAYS EVERY MONTH' : undefined }, { name: 'MonthlyStart1', label: 'Monthly fee starts', type: 'date', required: true, value: day(37), hint: free ? 'USE THE FIRST INVOICE DATE TO START BOTH TOGETHER' : undefined },
       { name: 'Special1', label: 'Anything agreed only with this client (optional)', type: 'textarea', hint: 'PRINTED IN THE CONTRACT // ' + CLAIMS_HINT }],
     onSubmit: (v) => post('proposals', 'send_agreement', { id: p.PROid1, ...v, Special1: v.Special1 || null }) });
   if (!r) return;
@@ -113,10 +125,12 @@ async function sendToSign(p, reopen) {
 }
 
 async function editProposal(p, reopen) {
-  const v = await formModal({ title: `EDIT PRO-${p.PROid1}`, wide: true, fields: [
-    { name: 'Title1', label: 'Title', required: true, value: p.Title1, full: true }, { name: 'Summary1', label: 'Summary', type: 'textarea', value: p.Summary1, hint: CLAIMS_HINT },
-    { name: 'Valid1', label: 'Valid until', type: 'date', value: p.Valid1 }, { name: 'DiscountPct1', label: 'Discount on setup %', type: 'money', value: p.DiscountPct1, hint: `ABOVE ${p.discountThreshold}% THE CFO APPROVES (DISCOUNT TASK)` }],
-  onSubmit: (x) => post('proposals', 'update', { id: p.PROid1, Title1: x.Title1, Summary1: x.Summary1 || null, Valid1: x.Valid1 || null, DiscountPct1: x.DiscountPct1 || '0' }) });
+  const asking = formModal({ title: `EDIT PRO-${p.PROid1}`, wide: true, fields: [
+    { name: 'Title1', label: 'Title', required: true, value: p.Title1, full: true }, { name: 'Summary1', label: 'Summary', type: 'textarea', value: p.Summary1, hint: 'EMPTY IT AND THE ERP WRITES IT AGAIN FROM THE PACKAGES, WITH THE MARKETING // ' + CLAIMS_HINT },
+    { name: 'Valid1', label: 'Valid until', type: 'date', value: p.Valid1 }, { name: 'DiscountPct1', label: 'Discount on setup %', type: 'money', value: p.DiscountPct1, hint: `ABOVE ${p.discountThreshold}% THE CFO APPROVES (DISCOUNT TASK)` }, ...planFields(p)],
+  onSubmit: (x) => post('proposals', 'update', { id: p.PROid1, Title1: x.Title1, Summary1: x.Summary1 || null, Valid1: x.Valid1 || null, DiscountPct1: x.DiscountPct1 || '0', ...takePlan(x) }) });
+  showPlan();
+  const v = await asking;
   if (v) { toast(v.needsDiscountApproval ? 'SAVED // THIS DISCOUNT NEEDS CFO APPROVAL AFTER SCOPE REVIEW' : 'SAVED', v.needsDiscountApproval ? 'warn' : 'ok'); reopen(); }
 }
 

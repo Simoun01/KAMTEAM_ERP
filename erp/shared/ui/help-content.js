@@ -81,6 +81,8 @@ export const HELP = {
     steps: [
       { t: 'Open or create', d: 'PROPOSALS lists every proposal with its status. Open one from the list, or start one from a deal in 02 PIPELINE.', find: 'PROPOSALS' },
       { t: 'Add packages and lines', d: 'ADD PACKAGE → adds a catalog package (P01…) or a CUSTOM one with its own name, prices and list of what is included (EDIT → on its line changes it); ADD EXTRA LINE → adds custom work. A price change needs a reason, which is logged.', find: 'ADD PACKAGE' },
+      { t: 'How the client pays', d: 'EDIT → has HOW THE CLIENT PAYS. Normal: 50% setup deposit, then one invoice a month. Biweekly: two invoices a month, 15 days apart, each with half of the monthly fee. Biweekly with NO setup deposit: nothing is paid before work starts and the setup fee is split over the first invoices.', find: 'EDIT' },
+      { t: 'The summary', d: 'Leave SUMMARY empty and the ERP writes it from the packages, with the marketing named. If your own text does not mention the marketing, the proposal shows a warning with ADD IT →.', find: 'SUMMARY' },
       { t: 'Scope review', d: 'SUBMIT FOR SCOPE REVIEW → sends it to delivery and, for technical work, the CTO. A big discount also needs approval (Pending Discount). In one-person mode the button is SUBMIT AND APPROVE → and the proposal is Ready at once.', find: 'SUBMIT' },
       { t: 'Send it to the client', d: 'When the status is Ready, SEND TO CLIENT → puts it in the client portal, tab 08 PROPOSAL & CONTRACT. In one-person mode the button is SEND TO CLIENT TO SIGN →: fill in the dates and the contract PDF goes with it, so the client reads and signs once. The ERP does not email the client: tell them it is there.', find: 'SEND TO CLIENT' },
       { t: 'The answer', d: 'The client answers in their portal and you get a task in MY QUEUE. If they answer by phone, press MARK ACCEPTED → or MARK DECLINED → (with the reason). Accepted proposals feed 04 CONTRACTS. Need changes? NEW VERSION → keeps the old one.', find: 'MARK ACCEPTED' },
@@ -133,7 +135,7 @@ export const HELP = {
       { t: 'The fast way', d: 'INTAKE → START CLIENT → starts a signed client now and bills later. Give the pay-by date and the reason. The project, its first tasks and the client login are made at once; finish the checklist, workforce and kickoff while work runs.', find: 'INTAKE' },
       { t: 'The normal way', d: 'After the deposit is paid and finance has authorized it, ACTIVATE PROJECT →, finish the checklist, then START IMPLEMENTATION →.' },
     ],
-    rules: ['Deposit first is the normal rule. START CLIENT is a written exception: the deposit is still billed and due by a date.', 'Client logins go in the CTO vault, never in notes.'],
+    rules: ['Deposit first is the normal rule. START CLIENT is a written exception: the deposit is still billed and due by a date. A contract with no setup deposit starts without one.', 'Client logins go in the CTO vault, never in notes.'],
   },
   'coo.projects': {
     purpose: 'Run projects and their tasks day to day: assign, start, block, submit for QA and track health.',
@@ -262,7 +264,7 @@ export const HELP = {
     who: 'Finance staff draft; the CFO approves.',
     steps: [
       { t: 'What to bill', d: 'TO BILL shows signed contracts and finished milestones without an invoice. DRAFT DEPOSIT → / DRAFT BALANCE → create setup invoices.', find: 'TO BILL' },
-      { t: 'Monthly run', d: 'This month\'s monthly invoices are drafted automatically when the person who creates invoices opens the ERP. MONTHLY RUN shows them; GENERATE MONTHLY DRAFTS → is for a missed month.', find: 'MONTHLY RUN' },
+      { t: 'Monthly run', d: 'This month\'s monthly invoices are drafted automatically when the person who creates invoices opens the ERP. MONTHLY RUN shows them; GENERATE MONTHLY DRAFTS → is for a missed month. A biweekly client gets two drafts a month, each on its own day.', find: 'MONTHLY RUN' },
       { t: 'Check the lines', d: 'Open a draft: ADD LINE → or REMOVE →, EDIT DATES →. Totals are computed on the server.', find: 'ADD LINE' },
       { t: 'Approve and send', d: 'APPROVE → (not by the person who drafted it), PRINT INVOICE →, then MARK SENT →.', find: 'APPROVE' },
       { t: 'Payments', d: 'RECORD PAYMENT → when money arrives; partial payments are fine.', find: 'RECORD PAYMENT' },

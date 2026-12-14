@@ -45,8 +45,8 @@ async function startClient(c) {
   let approved = c.ready;
   const r = await formModal({ title: `START CLIENT // ${c.Company1}`, ctx, submitLabel: 'START CLIENT →',
     intro: `${c.No1} · ${c.packages.map((p) => p.Code1).join(', ')}. The client sees the project right away. The checklist, workforce approval and kickoff are finished while work runs.`
-      + (canLogin ? ` A portal login is made for ${c.contact.Name1}.` : ''), fields: [
-      ...(c.ready ? [] : [{ name: 'PayBy1', label: 'Deposit must be paid by', type: 'date', required: true, value: day(14), hint: 'Up to 60 days. Finance still sends the deposit invoice.' },
+      + (c.noDeposit ? ' No setup deposit on this contract: the setup fee is on the biweekly invoices.' : '') + (canLogin ? ` A portal login is made for ${c.contact.Name1}.` : ''), fields: [
+      ...(c.ready || c.noDeposit ? [] : [{ name: 'PayBy1', label: 'Deposit must be paid by', type: 'date', required: true, value: day(14), hint: 'Up to 60 days. Finance still sends the deposit invoice.' },
         { name: 'Note1', label: 'Reason to start before payment', type: 'textarea', required: true }]),
       { name: 'PmUid1', label: 'Project Manager', type: 'user', perm: 'coo.projects.manage', required: true, value: app.can('coo.projects.manage') ? app.me.Uid1 : '' },
       { name: 'ProducerUid1', label: 'Who does the first tasks (empty = the Project Manager)', type: 'user' },

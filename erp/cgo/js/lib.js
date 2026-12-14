@@ -14,7 +14,7 @@ export const OPEN_STAGES = STAGES.slice(0, 6);
 export const LOST_REASONS = ['Budget', 'Timing', 'Chose competitor', 'No decision', 'Scope mismatch', 'Unqualified', 'Duplicate', 'Other'];
 export const PRO_STATUSES = ['Draft', 'Scope Review', 'Pending Discount', 'Ready', 'Sent', 'Accepted', 'Declined', 'Expired'];
 export const CUSTOM_BILLING = ['One-time', 'Hourly', 'Milestone'];
-export const FREQUENCIES = ['Monthly', 'Quarterly', 'Milestone', 'One-time'];
+export const FREQUENCIES = ['Monthly', 'Biweekly', 'Quarterly', 'Milestone', 'One-time'];
 export const CADENCES = ['Weekly', 'Monthly', 'Milestone'];
 export const CTR_STATUSES = ['Draft', 'Compliance Review', 'Sent', 'Signed', 'Ended', 'Cancelled'];
 export const END_REASONS = ['Completed', 'Churned', 'Replaced'];
@@ -128,6 +128,20 @@ export function takeCustom(x) {
 }
 /** The package of a deal in words: the client's own name for a custom one. */
 export const intakePackage = (i) => (!i?.recommendedPackage ? null : i.recommendedPackage === CUSTOM && i.custom ? `CUSTOM ${i.custom.name} · setup ${money(i.custom.setup)} · monthly ${money(i.custom.monthly)}` : pkgName(i.recommendedPackage));
+/** HOW THE CLIENT PAYS: the two fields of the proposal forms. v = the proposal being edited. Call showPlan() right after formModal(). */
+export const planFields = (v = {}) => [
+  { name: 'Plan1', label: 'How the client pays', type: 'select', required: true, full: true, value: v.Frequency1 === 'Biweekly' ? (Number(v.SetupParts1) ? 'nodeposit' : 'biweekly') : 'normal', options: [
+    { value: 'normal', label: '50% setup deposit, then one invoice a month (normal)' }, { value: 'nodeposit', label: 'Biweekly, NO setup deposit: 2 invoices a month, the setup fee is split over the first ones' },
+    { value: 'biweekly', label: 'Biweekly, with the 50% setup deposit: 2 invoices a month' }], hint: 'BIWEEKLY = HALF OF THE MONTHLY FEE, TWICE A MONTH // SAME TOTAL PER YEAR' },
+  { name: 'SetupParts1', label: 'Split the setup fee over how many biweekly invoices *', type: 'number', value: v.SetupParts1 || 4, hint: '4 INVOICES = THE FIRST 2 MONTHS // 1 TO 24' }];
+export function showPlan() {
+  const at = (n) => [...document.querySelectorAll(`.modal [name="${n}"]`)].pop(); const box = at('Plan1'); if (!box) return;
+  const draw = () => { at('SetupParts1').closest('.field').style.display = box.value === 'nodeposit' ? '' : 'none'; };
+  box.addEventListener('change', draw); draw();
+}
+export const takePlan = (x) => ({ Frequency1: x.Plan1 === 'normal' ? 'Monthly' : 'Biweekly', SetupParts1: x.Plan1 === 'nodeposit' ? Number(x.SetupParts1) || 0 : null });
+/** The setup fee of a no-deposit plan in words: "4 x $350.00". */
+export const partsText = (parts, plan) => (plan.lastPart === plan.part ? `${parts} x ${money(plan.part)}` : `${parts - 1} x ${money(plan.part)} + ${money(plan.lastPart)}`);
 export function pkgName(code) { const p = PACKAGES.find((x) => x[0] === code); return p ? `${code} ${p[1]}` : code || '—'; }
 /** Days idle as a RAG chip: 7+ days without an update is stale. */
 export function idle(days) { const d = Number(days || 0); return flag(d >= 14 ? 'R' : d >= 7 ? 'A' : 'G', d + 'D IDLE'); }

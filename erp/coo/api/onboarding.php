@@ -75,7 +75,7 @@ try {
     switch ($a) {
         case 'intake':
             require_any(['coo.onboarding.manage', 'coo.projects.activate']);
-            $rows = db_all("SELECT v.CTRid1, v.No1, v.Company1, v.CLIid1, v.Signed1, v.Start1, v.Status1, v.Activation1, v.Cadence1, c.Regulated1, c.AiLimit1, am.Unamefull1 AS AcctName,
+            $rows = db_all("SELECT v.CTRid1, v.No1, v.Company1, v.CLIid1, v.Signed1, v.Start1, v.Status1, v.Activation1, v.Cadence1, v.DownPct1, c.Regulated1, c.AiLimit1, am.Unamefull1 AS AcctName,
                                    DATEDIFF(CURDATE(), v.Signed1) AS days
                               FROM vw_contracts1 v JOIN cgo_clients_tb1 c ON c.CLIid1 = v.CLIid1 LEFT JOIN users_tb1 am ON am.Uid1 = v.AcctUid1
                              WHERE v.Status1 = 'Signed' AND NOT EXISTS (SELECT 1 FROM coo_projects_tb1 p WHERE p.CTRid1 = v.CTRid1)
@@ -83,9 +83,10 @@ try {
             foreach ($rows as &$r) {
                 $r['packages'] = contract_packages((int) $r['CTRid1']);
                 $r['ready'] = $r['Activation1'] === 'Approved';
+                $r['noDeposit'] = no_deposit($r);
                 $con = db_one('SELECT CNTid1, Name1, Email1, PortalUid1 FROM cgo_contacts_tb1 WHERE CLIid1 = ? ORDER BY (PortalUid1 IS NULL), (Email1 IS NULL), Primary1 DESC, CNTid1 LIMIT 1', [$r['CLIid1']]);
                 $r['contact'] = $con ? ['CNTid1' => (int) $con['CNTid1'], 'Name1' => $con['Name1'], 'hasEmail' => !empty($con['Email1']), 'linked' => !empty($con['PortalUid1'])] : null;
-                $r['waiting'] = $r['ready'] ? null : 'WAITING ON 50% DEPOSIT / CFO' . ($r['Activation1'] ? ' (ACTIVATION ' . strtoupper((string) $r['Activation1']) . ')' : ' (ACTIVATION NOT REQUESTED)');
+                $r['waiting'] = $r['ready'] ? null : (no_deposit($r) ? 'WAITING ON CFO AUTHORIZATION // NO SETUP DEPOSIT' : 'WAITING ON 50% DEPOSIT / CFO') . ($r['Activation1'] ? ' (ACTIVATION ' . strtoupper((string) $r['Activation1']) . ')' : ' (ACTIVATION NOT REQUESTED)');
             }
             unset($r);
             json_out($rows);
@@ -165,6 +166,9 @@ try {
                     $pid = db_insert('coo_projects_tb1', $row);
                     audit('ACTIVATE', "coo_projects_tb1:$pid", null, $row);
                     foreach ($items as $it) {
+                        if (no_deposit($c) && str_starts_with((string) $it['title'], 'Payment confirmed')) {
+                            $it['title'] = 'Payment plan confirmed (biweekly invoices, no setup deposit)';
+                        }
                         $due = add_business_days(date('Y-m-d'), max(0, (int) ($it['day'] ?? 1) - 1));
                         task_create('CLIENT_ONBOARD', 'coo', "coo_projects_tb1:$pid", strtoupper((string) $it['group']) . ' // ' . $it['title'], null,
                             ($it['group'] ?? '') === 'Internal' ? 'PM' : 'Client Onboarding Specialist', $due);

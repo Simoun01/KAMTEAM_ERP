@@ -323,9 +323,9 @@ function referralCard(r) {
 // The recurring fee of an active package, apart from the one-time setup.
 function monthlyRows(s) {
   if (!Number(s.hasMonthly)) return [['MONTHLY FEE', 'Not on this contract']];
-  const fee = s.Frequency1 === 'Quarterly' ? `${fmt.money(s.MonthlyFee)} / month, billed ${fmt.money(s.InvoiceFee)} every 3 months` : `${fmt.money(s.MonthlyFee)} / month`;
-  const next = { date: fmt.date(s.NextMonthly), preparing: 'Being prepared now', activation: 'After your project is activated' }[s.nextState] || (['Monthly', 'Quarterly'].includes(s.Frequency1) ? 'No more on this contract' : 'As agreed in your contract');
-  return [['MONTHLY FEE', h('strong', {}, fee)], ['NEXT MONTHLY INVOICE', next]];
+  const fee = s.Frequency1 === 'Quarterly' ? `${fmt.money(s.MonthlyFee)} / month, billed ${fmt.money(s.InvoiceFee)} every 3 months` : s.biweekly ? `${fmt.money(s.MonthlyFee)} / month, billed ${fmt.money(s.InvoiceFee)} twice a month` : `${fmt.money(s.MonthlyFee)} / month`;
+  const next = { date: fmt.date(s.NextMonthly), preparing: 'Being prepared now', activation: 'After your project is activated' }[s.nextState] || (['Monthly', 'Quarterly', 'Biweekly'].includes(s.Frequency1) ? 'No more on this contract' : 'As agreed in your contract');
+  return [['MONTHLY FEE', h('strong', {}, fee)], [s.biweekly ? 'NEXT BIWEEKLY INVOICE' : 'NEXT MONTHLY INVOICE', next]];
 }
 
 export async function services(el) {
