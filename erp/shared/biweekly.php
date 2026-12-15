@@ -70,6 +70,21 @@ function plan_money(string $setup, string $mrr, int $parts): array
                      FROM (SELECT CAST(? AS DECIMAL(18,2)) AS s, CAST(? AS DECIMAL(18,2)) AS m, CAST(? AS DECIMAL(10,0)) AS n) x', [$setup, $mrr, max(1, $parts)]);
 }
 
+/**
+ * The monthly fee start chosen in words on a no-deposit plan: MonthlyWhen1 = 'after' (the invoice after the last setup part,
+ * so the setup fee is paid first and the monthly fee follows), 'together' (the first biweekly invoice) or anything else
+ * (the MonthlyStart1 date given). Fills $in['MonthlyStart1'] before validation.
+ */
+function monthly_when(array $in, ?string $first, int $parts): array
+{
+    $when = $in['MonthlyWhen1'] ?? null;
+    if ($parts > 0 && in_array($when, ['after', 'together'], true) && $first && preg_match('/^\d{4}-\d{2}-\d{2}$/', $first)) {
+        $in['MonthlyStart1'] = $when === 'after' ? biweekly_day($first, $parts + 1) : $first;
+    }
+    unset($in['MonthlyWhen1']);
+    return $in;
+}
+
 /** Why the dates of a no-deposit contract do not work, or null. */
 function plan_gap(array $c): ?string
 {

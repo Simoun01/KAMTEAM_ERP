@@ -1,6 +1,6 @@
 # One-Man Team Tutorial
 
-Version 1.7, December 2026. How to set up your account and take a client from first contact to first invoice, alone. For everyone with an All Access account. The client in the pictures, Sunrise Bakery, is made up. A pink box marks the button to click.
+Version 1.7.1, December 2026. How to set up your account and take a client from first contact to first invoice, alone. For everyone with an All Access account. The client in the pictures, Sunrise Bakery, is made up. A pink box marks the button to click.
 
 ## Part 1 — Set up your account (once)
 
@@ -54,6 +54,15 @@ Open **02 PIPELINE** and click **NEW LEAD →**.
 
 Fill in the company, industry, contact name, contact email and the **Package they want**, then click **SAVE →**. The deal title and amounts fill in by themselves, and you can edit them. Not sure of the package yet? Leave it empty. **Different price for this client?** Pick **CUSTOM**, the last package, and type its name, setup price and monthly price; what is included can wait until the proposal. The email matters: the client's login is made from it.
 
+**Changing the price of a custom package later.** The price you type on the deal is the price the client is billed.
+
+1. Go to **02 PIPELINE** and click the client's deal.
+2. Click **EDIT →**. The top of the form shows the price today: setup and monthly.
+3. To change the **monthly fee**, type it in **MRR**. Leave **VALUE** as it is: the setup fee stays the same.
+4. To change the **setup fee**, type a new **VALUE**. VALUE is the setup fee + 12 × the monthly fee. Example: setup $1,400 and monthly $1,400 → VALUE = 1,400 + 16,800 = **$18,200**.
+5. Click **SAVE**. The message at the bottom shows the new price and which proposals changed.
+6. If the message says a proposal **IS LOCKED**, the proposal was already approved or sent. Open it in **03 PROPOSALS** and click **NEW VERSION →**. The new version has the new price. Approve it and send it again (Steps 4 and 5).
+
 If a Growth Partner sent the client, click **NEW CLIENT (GROWTH PARTNER) →** instead, so the partner gets the credit.
 
 ![New lead form](img/omt/04-newlead.png)
@@ -92,24 +101,40 @@ Then click **SUBMIT AND APPROVE →**.
 
 ### Step 5. Send the proposal and contract together
 
-Click **SEND TO CLIENT TO SIGN →**.
+1. Click **SEND TO CLIENT TO SIGN →**.
 
 ![Send to client](img/omt/11-send.png)
 
-First choose the **Contract length**:
+2. A form opens. In **Contract length**, choose how long the contract runs:
 
 | Choice | What it means |
 |---|---|
 | **Fixed** | The contract ends after the number of months you type (1 to 60). Before the end you open a Renewal deal. |
 | **Ongoing** | No end date. It runs until the client or KAM TEAM cancels with 30 days written notice. No renewal is needed. The contract total shows the first 12 months. |
 
-Check the dates and terms. If you agreed something special with this client, type it in the last box: it is printed in the contract. Then click **SEND TO CLIENT TO SIGN →**.
+![Send form](img/omt/12-sendform.png)
+
+3. **Contract starts**: the first day of the contract. It cannot be in the past.
+4. **Length in months**: only for **Fixed**. Type the number of months, for example 12. With **Ongoing** this box is hidden.
+5. **Rest of the setup fee is due**: the day the second half of the setup fee is paid. (Biweekly with no deposit: the day of the first biweekly invoice.)
+6. **Monthly fee starts**: the day monthly billing begins.
+7. **Anything agreed only with this client**: optional. Whatever you type is printed in the contract.
+8. Check everything once more, then click **SEND TO CLIENT TO SIGN →**.
+
+If a date is wrong, a red message tells you what to fix. Nothing is sent until it is right.
 
 **After this the contract is locked.** The ERP makes the contract PDF and puts it in the client's portal.
 
-![Send form](img/omt/12-sendform.png)
-
 The ERP does not email the client. Call or message them: "Your contract is ready, please sign in and sign it." Give them the address of the sign-in page.
+
+**Ending an ongoing contract later.** When the client or KAM TEAM gives the 30 days written notice:
+
+1. Go to **04 CONTRACTS** and click the contract.
+2. Click **END CONTRACT →**.
+3. Choose the **End reason** and the **End date**: the last day of the 30 days notice.
+4. In **What happened**, write who gave notice and when. Click **END CONTRACT →**.
+
+Monthly invoices stop after the end date.
 
 ## Part 3 — The client signs
 

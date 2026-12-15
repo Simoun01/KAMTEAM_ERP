@@ -323,6 +323,7 @@ try {
                 json_error('VALID UNTIL HAS PASSED // MAKE A NEW VERSION', 409);
             }
             $parts = (int) ($p['SetupParts1'] ?? 0); // no setup deposit: BalanceDue1 is the first biweekly invoice
+            $in = monthly_when($in, isset($in['BalanceDue1']) ? (string) $in['BalanceDue1'] : null, $parts); // 'after' = setup first, then the monthly fee
             $v = validate($in, ['Term1' => ['enum', ['Fixed', 'Ongoing'], false], 'Start1' => ['date', true], 'BalanceDue1' => ['date', true], 'MonthlyStart1' => ['date', true], 'Special1' => ['text', 1000, false]]);
             $ongoing = ($v['Term1'] ?? 'Fixed') === 'Ongoing'; // no end date: runs until either side cancels
             if (!$ongoing) {
@@ -422,6 +423,14 @@ try {
                     db_insert('cgo_prolines_tb1', $lr);
                 }
                 recalc_proposal($id);
+                $intake = json_decode((string) db_val('SELECT Intake1 FROM cgo_deals_tb1 WHERE DEALid1 = ?', [$p['DEALid1']]), true) ?: [];
+                if (!empty($intake['repriced']) && is_array($intake['custom'] ?? null)) { // the deal's custom price changed while this proposal was locked
+                    custom_price_to(['PROid1' => $id, 'Summary1' => $p['Summary1']], $intake['custom']);
+                    unset($intake['repriced']);
+                    $json = json_encode($intake, JSON_UNESCAPED_UNICODE);
+                    db_update('cgo_deals_tb1', 'DEALid1', (int) $p['DEALid1'], ['Intake1' => $json]);
+                    audit('UPDATE', 'cgo_deals_tb1:' . $p['DEALid1'], null, ['Intake1' => $json, 'why' => "New price taken by proposal v$ver"]);
+                }
                 if (in_array($p['Status1'], ['Draft', 'Scope Review', 'Pending Discount', 'Ready', 'Sent'], true)) {
                     db_update('cgo_proposals_tb1', 'PROid1', (int) $p['PROid1'], ['Status1' => 'Expired']);
                     audit('STATUS', 'cgo_proposals_tb1:' . $p['PROid1'], ['Status1' => $p['Status1']], ['Status1' => 'Expired', 'why' => "Replaced by v$ver"]);

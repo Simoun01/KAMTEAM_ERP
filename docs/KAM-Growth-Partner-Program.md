@@ -1,6 +1,6 @@
 # KAM ERP — Growth Partner Program
 
-Version 1.7 of this guide. How the Growth Partner Program (Manual v1.7, first built as `kt_refferal`) now runs inside the KAM ERP. It covers who does what, what the partner sees, how the time limit works, and what changed in the database. Schema version **v1.3**, December 2026.
+Version 1.7.1 of this guide. How the Growth Partner Program (Manual v1.7, first built as `kt_refferal`) now runs inside the KAM ERP. It covers who does what, what the partner sees, how the time limit works, and what changed in the database. Schema version **v1.3**, December 2026.
 
 ## In one page
 

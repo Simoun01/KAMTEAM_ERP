@@ -145,6 +145,17 @@ export function showTerm() {
   const draw = () => { at('Months1').closest('.field').style.display = box.value === 'Ongoing' ? 'none' : ''; };
   box.addEventListener('change', draw); draw();
 }
+/** No-deposit plan: when the monthly fee starts. 'after' = the setup fee is paid first, then the monthly fee on every invoice after it. */
+export const whenField = (parts, plan, value = 'after') => ({ name: 'MonthlyWhen1', label: 'Monthly fee starts', type: 'select', required: true, full: true, value, options: [
+  { value: 'after', label: `After the setup fee is paid: invoices 1${parts > 1 ? `–${parts}` : ''} = setup ${money(plan.part)}, then ${money(plan.half)} monthly fee from invoice ${parts + 1}` },
+  { value: 'together', label: `Together with the setup: ${money(plan.together)} on the first ${parts} invoice${parts > 1 ? 's' : ''}, then ${money(plan.half)}` },
+  { value: 'date', label: 'On a date I pick' }], hint: 'THE MONTHLY FEE THEN CONTINUES ON EVERY BIWEEKLY INVOICE' });
+/** Shows the monthly start date only when "On a date I pick" is chosen. */
+export function showWhen() {
+  const at = (n) => [...document.querySelectorAll(`.modal [name="${n}"]`)].pop(); const box = at('MonthlyWhen1'); if (!box) return;
+  const draw = () => { at('MonthlyStart1').closest('.field').style.display = box.value === 'date' ? '' : 'none'; };
+  box.addEventListener('change', draw); draw();
+}
 /** The end of a contract, or ONGOING when it has no end date. */
 export const endText = (c) => (c.End1 ? fmt.date(c.End1) : 'ONGOING');
 export const takePlan = (x) => ({ Frequency1: x.Plan1 === 'normal' ? 'Monthly' : 'Biweekly', SetupParts1: x.Plan1 === 'nodeposit' ? Number(x.SetupParts1) || 0 : null });

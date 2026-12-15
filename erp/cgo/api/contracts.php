@@ -167,6 +167,9 @@ try {
             if ($c['Status1'] !== 'Draft') {
                 json_error("CONTRACT IS {$c['Status1']} // THE ORDER FORM CHANGES ONLY IN DRAFT (AFTER SIGNING: A CHANGE ORDER)", 409);
             }
+            if (no_deposit($c) && (float) $c['Setup1'] > 0) { // 'after' = setup first, then the monthly fee
+                $in = monthly_when($in, (string) (($in['BalanceDue1'] ?? null) ?: ($c['BalanceDue1'] ?? '')), setup_parts($c));
+            }
             $v = validate($in, [
                 'Start1' => ['date', false], 'End1' => ['date', false], 'AutoRenew1' => ['bool'], 'NoticeDays1' => ['int', 0, 365, false], 'BalanceDue1' => ['date', false],
                 'MonthlyStart1' => ['date', false], 'Frequency1' => ['enum', FREQUENCIES, false], 'Terms1' => ['int', 0, 90, false], 'Cadence1' => ['enum', CADENCES, false], 'Order1' => ['json', 20000, false],

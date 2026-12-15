@@ -262,16 +262,17 @@ async function moveStage(d, reopen) {
 
 async function editDeal(d, reopen) {
   const o = await options(); const att = app.canAny(['cgo.partners.manage', 'cgo.pipeline.qualify']);
-  const v = await formModal({ title: `EDIT DEAL-${d.DEALid1}`, wide: true, fields: [
+  const own = d.intake?.recommendedPackage === CUSTOM && d.intake.custom; // a custom package: VALUE and MRR are its price
+  const v = await formModal({ title: `EDIT DEAL-${d.DEALid1}`, wide: true, intro: own ? `CUSTOM PACKAGE // VALUE AND MRR ARE THE PRICE THAT IS BILLED: MRR = THE MONTHLY FEE, VALUE = SETUP FEE + 12 x MRR. Now: setup ${money(own.setup)}, monthly ${money(own.monthly)}. Change only MRR to keep the setup fee. Draft proposals change too.` : undefined, fields: [
     { name: 'Title1', label: 'Title', required: true, value: d.Title1, full: true }, { name: 'Type1', label: 'Type', type: 'select', required: true, options: DEAL_TYPES, value: d.Type1 },
-    { name: 'Source1', label: 'Source', type: 'select', required: true, options: SOURCES, value: d.Source1 }, { name: 'Value1', label: 'Value', type: 'money', value: d.Value1 }, { name: 'MRR1', label: 'MRR', type: 'money', value: d.MRR1 },
+    { name: 'Source1', label: 'Source', type: 'select', required: true, options: SOURCES, value: d.Source1 }, { name: 'Value1', label: 'Value', type: 'money', value: d.Value1, hint: own ? 'SETUP FEE + 12 x MRR' : undefined }, { name: 'MRR1', label: 'MRR', type: 'money', value: d.MRR1, hint: own ? 'THE MONTHLY FEE ON THE PROPOSAL AND INVOICES' : undefined },
     { name: 'Expected1', label: 'Expected close', type: 'date', value: d.Expected1 }, { name: 'GhlRef1', label: 'GHL opportunity ID', value: d.GhlRef1 },
     att ? { name: 'PTRid1', label: 'Referring partner', type: 'select', options: o.partners.map((p) => ({ value: p.PTRid1, label: `${p.Code1} ${p.Name1}` })), value: d.PTRid1 } : null,
     att ? { name: 'Referred1', label: 'Referral date', type: 'date', value: d.Referred1 } : null, att ? { name: 'WhiteLabel1', label: 'White-label (Agency PTR)', type: 'checkbox', value: d.WhiteLabel1 } : null,
     att ? { name: 'RefCode1', label: 'Client referral code (number)', value: d.RefClientCode ? d.RefClientCode.slice(3) : '', hint: '101 for CL-0101. A deal has a partner or a client code, not both.' } : null,
     app.can('cgo.pipeline.qualify') ? { name: 'OwnerUid1', label: 'Owner', type: 'select', required: true, options: o.owners.map((u) => ({ value: u.Uid1, label: u.Unamefull1 })), value: d.OwnerUid1 } : null,
   ], onSubmit: (x) => post('pipeline', 'update', { id: d.DEALid1, ...clean(x) }) });
-  if (v) { toast('SAVED'); reopen(); }
+  if (v) { toast(v.message || 'SAVED', /LOCKED/.test(v.message || '') ? 'warn' : 'ok'); reopen(); }
 }
 
 async function editIntake(d, reopen) {
@@ -283,7 +284,7 @@ async function editIntake(d, reopen) {
     onSubmit: (x) => { const [{ cMarketing, cPrivacy, ...rest }, custom] = takeCustom(x); return post('pipeline', 'intake', { id: d.DEALid1, Intake1: { ...rest, ...(rest.recommendedPackage === CUSTOM ? { custom } : {}), consents: { marketing: !!cMarketing, privacy: !!cPrivacy } } }); } });
   showCustom('recommendedPackage');
   const v = await asking;
-  if (v) { toast('INTAKE SAVED'); reopen(); }
+  if (v) { toast(v.message || 'INTAKE SAVED', /LOCKED/.test(v.message || '') ? 'warn' : 'ok'); reopen(); }
 }
 
 async function exportCsv() {

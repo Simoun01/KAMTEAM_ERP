@@ -4,7 +4,7 @@
 import { h, fmt, confirmModal, chip, card, kv, pageHead, tabset, dataTable, drawer, formModal, toast, simpleTable, checklist, put } from '../../shared/ui/ui.js';
 import { app, get, post } from '../../shared/ui/core.js';
 import { recordPanels } from '../../shared/ui/panels.js';
-import { act, withReason, money, flag, banner, CTR_STATUSES, FREQUENCIES, CADENCES, END_REASONS, ORDER_FIELDS, NO_GUARANTEE, partsText, endText } from './lib.js';
+import { act, withReason, money, flag, banner, CTR_STATUSES, FREQUENCIES, CADENCES, END_REASONS, ORDER_FIELDS, NO_GUARANTEE, partsText, endText, whenField, showWhen } from './lib.js';
 
 export async function contracts(el, params) {
   el.append(pageHead('CGO // 04 // CONTRACTS', 'Contracts', 'and renewals', []));
@@ -89,10 +89,10 @@ async function finalCheck(c, reopen) {
 
 async function editOrder(c, reopen) {
   const o = c.order || {};
-  const v = await formModal({ title: `ORDER FORM // ${c.No1}`, wide: true, intro: 'Setup, monthly fee and total come from the proposal lines and the term (computed by the server). The no-guarantee clause is always included.',
+  const asking = formModal({ title: `ORDER FORM // ${c.No1}`, wide: true, intro: 'Setup, monthly fee and total come from the proposal lines and the term (computed by the server). The no-guarantee clause is always included.',
     fields: [
       { name: 'Start1', label: 'Start', type: 'date', required: true, value: c.Start1 }, { name: 'End1', label: 'End (initial term)', type: 'date', value: c.End1, hint: 'EMPTY = ONGOING, NO END DATE // THE TERM TEXT FOLLOWS' },
-      { name: 'BalanceDue1', label: c.noDeposit ? 'First biweekly invoice' : 'Remaining setup balance due', type: 'date', value: c.BalanceDue1 }, { name: 'MonthlyStart1', label: 'Monthly billing start', type: 'date', value: c.MonthlyStart1 },
+      { name: 'BalanceDue1', label: c.noDeposit ? 'First biweekly invoice' : 'Remaining setup balance due', type: 'date', value: c.BalanceDue1 }, ...(c.noDeposit && c.plan && Number(c.MRR1) > 0 ? [whenField(c.parts, c.plan, 'date')] : []), { name: 'MonthlyStart1', label: 'Monthly billing start', type: 'date', value: c.MonthlyStart1 },
       { name: 'Frequency1', label: 'Billing frequency', type: 'select', required: true, options: c.noDeposit ? ['Biweekly'] : FREQUENCIES, value: c.Frequency1, hint: c.noDeposit ? 'NO SETUP DEPOSIT: AGREED ON THE PROPOSAL' : 'BIWEEKLY = 2 INVOICES A MONTH, HALF OF THE MONTHLY FEE EACH' }, { name: 'Terms1', label: 'Payment terms (days)', type: 'number', required: true, value: c.Terms1 },
       { name: 'Cadence1', label: 'Reporting cadence', type: 'select', required: true, options: CADENCES, value: c.Cadence1 }, { name: 'NoticeDays1', label: 'Notice days', type: 'number', value: c.NoticeDays1 },
       { name: 'AutoRenew1', label: 'Auto-renew', type: 'checkbox', value: c.AutoRenew1 },
@@ -102,6 +102,8 @@ async function editOrder(c, reopen) {
       for (const [k, val] of Object.entries(x)) { if (k.startsWith('o_')) order[k.slice(2)] = val; else body[k] = val === '' ? null : val; }
       return post('contracts', 'update', { ...body, Order1: JSON.stringify(order) });
     } });
+  showWhen();
+  const v = await asking;
   if (v) { toast('ORDER FORM SAVED'); reopen(); }
 }
 

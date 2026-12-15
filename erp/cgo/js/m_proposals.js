@@ -5,7 +5,7 @@ import { h, fmt, chip, card, kv, pageHead, tabset, dataTable, drawer, formModal,
 import { app, get, post } from '../../shared/ui/core.js';
 import { recordPanels } from '../../shared/ui/panels.js';
 import { proposalDoc } from '../../shared/ui/client-docs.js';
-import { act, withReason, giveLogin, money, banner, pkgName, CUSTOM, pkgLabel, customFields, showCustom, takeCustom, planFields, showPlan, showTerm, takePlan, partsText, PRO_STATUSES, CUSTOM_BILLING, CLAIMS_HINT, NO_GUARANTEE } from './lib.js';
+import { act, withReason, giveLogin, money, banner, pkgName, CUSTOM, pkgLabel, customFields, showCustom, takeCustom, planFields, showPlan, showTerm, takePlan, partsText, whenField, showWhen, PRO_STATUSES, CUSTOM_BILLING, CLAIMS_HINT, NO_GUARANTEE } from './lib.js';
 
 export async function proposals(el, params) {
   el.append(pageHead('CGO // 03 // PROPOSALS', 'Proposals', 'and packages', []));
@@ -99,7 +99,8 @@ function payRows(p) {
   const { parts, half, part, together } = p.plan; const monthly = Number(p.money.mrr) > 0;
   return [parts ? ['SETUP DEPOSIT', 'NONE // NOTHING IS PAID BEFORE WORK STARTS'] : ['50% SETUP DEPOSIT', money(p.deposit)],
     ['BILLING', `BIWEEKLY // 2 INVOICES A MONTH${monthly ? ` OF ${money(half)}` : ''}`],
-    parts ? ['SETUP FEE IS PAID', `${partsText(parts, p.plan)} // ON THE FIRST ${parts} BIWEEKLY INVOICE${parts > 1 ? 'S' : ''}${monthly ? ` (${money(part)} + ${money(half)} = ${money(together)} WHEN THE MONTHLY FEE RUNS)` : ''}`] : null];
+    parts ? ['SETUP FEE IS PAID', `${partsText(parts, p.plan)} // ON THE FIRST ${parts} BIWEEKLY INVOICE${parts > 1 ? 'S' : ''}`] : null,
+    parts && monthly ? ['THEN', `THE MONTHLY FEE: ${money(half)} ON EVERY BIWEEKLY INVOICE FROM INVOICE ${parts + 1} // OR, IF IT STARTS TOGETHER WITH THE SETUP: ${money(part)} + ${money(half)} = ${money(together)} ON THE FIRST ${parts} (CHOSEN WHEN SENT)`] : null];
 }
 
 /** What happens next with a sent proposal: the client answers in the portal, or staff record an answer given by phone or email. */
@@ -118,10 +119,10 @@ async function sendToSign(p, reopen) {
     fields: [{ name: 'Term1', label: 'Contract length', type: 'select', required: true, full: true, value: 'Fixed', options: [{ value: 'Fixed', label: 'Fixed: ends after a number of months' }, { value: 'Ongoing', label: 'Ongoing: no end date, runs until the client or KAM TEAM cancels' }],
         hint: 'ONGOING = NO RENEWAL NEEDED // EITHER SIDE ENDS IT WITH 30 DAYS WRITTEN NOTICE // THE CONTRACT TOTAL SHOWS THE FIRST 12 MONTHS' },
       { name: 'Start1', label: 'Contract starts', type: 'date', required: true, value: day(7) }, { name: 'Months1', label: 'Length in months *', type: 'number', value: 12, hint: '1 TO 60' },
-      { name: 'BalanceDue1', label: free ? 'First biweekly invoice' : 'Rest of the setup fee is due', type: 'date', required: true, value: day(free ? 22 : 37), hint: free ? 'THE NEXT ONE IS 15 DAYS LATER, THEN THE SAME 2 DAYS EVERY MONTH' : undefined }, { name: 'MonthlyStart1', label: 'Monthly fee starts', type: 'date', required: true, value: day(37), hint: free ? 'USE THE FIRST INVOICE DATE TO START BOTH TOGETHER' : undefined },
+      { name: 'BalanceDue1', label: free ? 'First biweekly invoice' : 'Rest of the setup fee is due', type: 'date', required: true, value: day(free ? 22 : 37), hint: free ? 'THE NEXT ONE IS 15 DAYS LATER, THEN THE SAME 2 DAYS EVERY MONTH' : undefined }, ...(free && Number(p.money.mrr) > 0 ? [whenField(free, plan)] : []), { name: 'MonthlyStart1', label: free ? 'Monthly fee start date' : 'Monthly fee starts', type: 'date', required: !(free && Number(p.money.mrr) > 0), value: day(37) },
       { name: 'Special1', label: 'Anything agreed only with this client (optional)', type: 'textarea', hint: 'PRINTED IN THE CONTRACT // ' + CLAIMS_HINT }],
     onSubmit: (v) => post('proposals', 'send_agreement', { id: p.PROid1, ...v, Months1: v.Term1 === 'Ongoing' ? null : Number(v.Months1) || 0, Special1: v.Special1 || null }) });
-  showTerm();
+  showTerm(); showWhen();
   const r = await asking;
   if (!r) return;
   toast(r.message);

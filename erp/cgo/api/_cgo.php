@@ -676,6 +676,43 @@ function save_custom(int $proId, array $c): void
     }
 }
 
+/**
+ * The deal of a custom package sets its price. Gives proposal $proId the deal's setup and monthly prices; its name and
+ * inclusions stay as typed on the proposal ($deal = the deal's custom package, for the monthly list when it had no monthly line).
+ */
+function custom_price_to(array $p, array $deal): bool
+{
+    $lines = array_filter(lines_of((int) $p['PROid1'], true), fn ($l) => $l['SrvCode'] === CUSTOM_PKG && in_array($l['Billing1'], ['Setup', 'Monthly'], true));
+    if (!$lines) {
+        return false;
+    }
+    $by = array_column($lines, null, 'Billing1');
+    $c = ['name' => $by['Setup']['PkgName1'] ?? $deal['name'], 'setup' => (string) $deal['setup'], 'monthly' => (string) $deal['monthly'],
+        'setupItems' => isset($by['Setup']) ? line_includes($by['Setup']['Includes1']) : ($deal['setupItems'] ?? []),
+        'monthlyItems' => isset($by['Monthly']) && line_includes($by['Monthly']['Includes1']) ? line_includes($by['Monthly']['Includes1']) : ($deal['monthlyItems'] ?? [])];
+    if ((float) ($by['Setup']['Rate1'] ?? -1) === (float) $c['setup'] && (float) (($by['Monthly']['Qty1'] ?? 0) > 0 ? $by['Monthly']['Rate1'] : 0) === (float) $c['monthly']) {
+        return false; // already the deal's price
+    }
+    with_summary($p, fn () => save_custom((int) $p['PROid1'], $c));
+    return true;
+}
+
+/** New custom prices on a deal: its Draft proposals take them now -> [changed PRO numbers, locked open PRO numbers]. */
+function reprice_deal_proposals(int $dealId, array $deal): array
+{
+    $done = $locked = [];
+    foreach (db_all("SELECT * FROM cgo_proposals_tb1 WHERE DEALid1 = ? AND Status1 IN ('Draft','Scope Review','Pending Discount','Ready','Sent') ORDER BY PROid1", [$dealId]) as $p) {
+        if ($p['Status1'] === 'Draft') {
+            if (custom_price_to($p, $deal)) {
+                $done[] = 'PRO-' . $p['PROid1'];
+            }
+        } elseif (db_val("SELECT 1 FROM cgo_prolines_tb1 l JOIN cgo_services_tb1 s ON s.SRVid1 = l.SRVid1 WHERE l.PROid1 = ? AND s.Code1 = ? LIMIT 1", [$p['PROid1'], CUSTOM_PKG])) {
+            $locked[] = 'PRO-' . $p['PROid1'];
+        }
+    }
+    return [$done, $locked];
+}
+
 /** Everything the printable proposal shows. */
 function proposal_document(array $p): array
 {

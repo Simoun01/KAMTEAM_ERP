@@ -1,6 +1,6 @@
 # KAM ERP — Onboarding: Who Does What, Where and Why
 
-Version 1.7, December 2026. A plain, step-by-step guide to onboarding a **new employee** and a **new client** in the KAM ERP: what each step is, **which positions are allowed to do it**, which side of the ERP they work in, and why the step matters. The positions come from the ERP's own permission settings: anyone not listed for a step will not see the button, or the ERP will refuse it.
+Version 1.7.1, December 2026. A plain, step-by-step guide to onboarding a **new employee** and a **new client** in the KAM ERP: what each step is, **which positions are allowed to do it**, which side of the ERP they work in, and why the step matters. The positions come from the ERP's own permission settings: anyone not listed for a step will not see the button, or the ERP will refuse it.
 
 ## How to read this guide
 
@@ -113,7 +113,7 @@ For a person who does everything alone. Their account holds the permission **One
 | 2 | After a good call: **CALL WENT WELL: MAKE CLIENT LOGIN →**. Give the client the login by phone. | CGO → **02 Pipeline** → open the deal |
 | 3 | **INTAKE →**, then move the deal to **Qualified**. | CGO → **02 Pipeline** |
 | 4 | Create the proposal, check **HOW THE CLIENT PAYS**, and press **SUBMIT AND APPROVE →**. | CGO → **03 Proposals** |
-| 5 | **SEND TO CLIENT TO SIGN →**: check the dates. The proposal and the contract PDF go to the client together. The contract locks here. Tell the client it is ready. | CGO → **03 Proposals** |
+| 5 | **SEND TO CLIENT TO SIGN →**: choose the **Contract length** (**Fixed** = 1 to 60 months; **Ongoing** = no end date, ends with 30 days written notice), then check the dates. The proposal and the contract PDF go to the client together. The contract locks here. Tell the client it is ready. | CGO → **03 Proposals** |
 | 6 | The client reads and signs once, inside the contract. | Client portal → **08 Proposal & Contract** |
 | 7 | Check the signed PDF, then **MARK SIGNED →**. | CGO → **04 Contracts** |
 | 8 | **START CLIENT →**. | COO — Delivery → **01 Onboarding & Activation** |
@@ -153,7 +153,7 @@ The normal plan is a **50% setup deposit**, then one invoice a month. If the cli
 
 | # | Step | Who can do it | Side → Tab | Why this step exists |
 | --- | --- | --- | --- | --- |
-| 7 | **EDIT ORDER FORM** (term, billing, reporting), then **SEND FOR COMPLIANCE REVIEW**. | **CGO**; Sales staff with contract access (**Sales Executive**, **Sales Coordinator**, **Sales Manager**, **Business Development Manager**) | CGO — Growth → **04 Contracts** | The contract terms are complete before Finance checks them. |
+| 7 | **EDIT ORDER FORM** (term, billing, reporting; leave **End** empty for an **ongoing** contract with no end date), then **SEND FOR COMPLIANCE REVIEW**. | **CGO**; Sales staff with contract access (**Sales Executive**, **Sales Coordinator**, **Sales Manager**, **Business Development Manager**) | CGO — Growth → **04 Contracts** | The contract terms are complete before Finance checks them. |
 | 8 | *Optional:* **RECORD RECOMMENDATION** on the contract review. The CFO can approve without it. | Finance **Compliance Officer** | CFO — Finance → **01 Approvals** | A second opinion for larger teams. |
 | 9 | **APPROVE** the contract terms. | **CFO** | CFO — Finance → **01 Approvals** | Finance confirms the deal is sound and billable. |
 | 10 | **SEND FOR SIGNATURE**. | **CGO**; Sales staff with contract access (same positions as step 7) | CGO — Growth → **04 Contracts** | The client receives the approved version. |

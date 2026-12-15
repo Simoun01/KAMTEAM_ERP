@@ -1,4 +1,4 @@
-# KAM ERP — System Patches, Version 1.7
+# KAM ERP — System Patches, Version 1.7.1
 
 To **Kyle Austin Manalese, CEO** · From the **CTO** · 15 December 2026 · Internal
 
@@ -8,11 +8,37 @@ The KAM ERP has been online since 14 December 2026. This note lists every change
 
 | Item | Status |
 | --- | --- |
-| **Newest patch** | Version 1.7: clients can pay **biweekly**, with or without a setup deposit. |
-| **Patches since going online** | 11 |
+| **Newest patch** | Version 1.7.1: contracts **with no end date**, and the deal sets the price of a custom package. |
+| **Patches since going online** | 12 |
 | **Live at** | `kamteamerp-taupe.vercel.app/erp/auth/` |
-| **Still to do before version 1.7 works online** | Run one database file in Supabase, then upload the last changes. About 10 minutes, done by the CTO. |
-| **Needs you** | 4 decisions (see the end of this note). |
+| **Still to do before version 1.7.1 works online** | Run the biweekly database file in Supabase (version 1.7), then upload the last changes. About 10 minutes, done by the CTO. Version 1.7.1 needs no database change. |
+| **Needs you** | 5 decisions (see the end of this note). |
+
+## Version 1.7.1 — Ongoing contracts and custom prices (15 December)
+
+**Contracts with no end date.** When a contract is sent, Sales now chooses the **Contract length**:
+
+| Choice | What it means |
+| --- | --- |
+| Fixed | The contract ends after 1 to 60 months. Before the end, Sales opens a renewal. |
+| Ongoing | No end date. It runs until the client or KAM TEAM cancels with 30 days written notice. No renewal is needed. |
+
+The contract says this in plain words. For an ongoing contract, the total shows the **first 12 months**. Monthly billing continues until someone ends the contract.
+
+**The deal sets the price of a custom package.** On a deal with a custom package, **MRR** is now the monthly fee that is billed, and **VALUE** is the setup fee + 12 × MRR. Before, these two boxes were only a forecast, so a new price typed there was never billed. Draft proposals take the new price at once. An approved or sent proposal stays locked and takes it with **NEW VERSION**.
+
+**How staff use it, step by step:**
+
+1. On the proposal, click **SEND TO CLIENT TO SIGN →**.
+2. In **Contract length**, choose **Fixed** or **Ongoing**.
+3. Fill in the dates and click **SEND TO CLIENT TO SIGN →**.
+4. To change a custom price: **02 PIPELINE** → the deal → **EDIT** → type the new **MRR** (monthly fee) → **SAVE**.
+5. If the message says the proposal **IS LOCKED**: open the proposal → **NEW VERSION** → approve and send it again.
+6. To end an ongoing contract after notice: **04 CONTRACTS** → the contract → **END CONTRACT**.
+
+**Why it matters.** Most monthly clients stay for years: they no longer need a new contract every year. And a price agreed with a client is typed once, on the deal, and is the price that is billed.
+
+**Also in 1.7.1:** a clear message when the contract length is left empty. The PDF guides are named **ver 1.7.1**.
 
 ## Version 1.7 — Biweekly payments (15 December)
 
@@ -53,6 +79,7 @@ The KAM ERP has been online since 14 December 2026. This note lists every change
 | 15 Dec | **Wise, Remitly and client payments** | Clients pay from the invoice by Wise, Remitly or a bank QR, then press **I'VE PAID**. Finance checks the money and records it. Part payments are allowed. |
 | 15 Dec | **Client login fix** | If a client has no email, or the email is already used, staff type it once and the login is made in the same step. |
 | 15 Dec | **Version 1.7: biweekly payments** | See above. |
+| 15 Dec | **Version 1.7.1: ongoing contracts and custom prices** | See above. |
 
 ## What was checked
 
@@ -64,6 +91,8 @@ The KAM ERP has been online since 14 December 2026. This note lists every change
 | Never billed twice; no deposit invoice for a no-deposit client | Passed |
 | The new database file runs safely twice, on MariaDB and on Postgres | Passed |
 | If the new code goes online before the database file, normal proposals still work | Passed |
+| Ongoing contract from sending to signing; changing the end date on a draft contract | Passed |
+| Deal price changes reach Draft proposals, and NEW VERSION of a locked one | Passed |
 | The live Supabase database | Not yet: after the database file is run |
 
 ## Known limits
@@ -78,5 +107,6 @@ The KAM ERP has been online since 14 December 2026. This note lists every change
 | --- | --- | --- |
 | 1 | **Read the new contract wording** for clients without a deposit (payment clause and the part above the signature). | Approve it, or send changes, before the first no-deposit client signs. |
 | 2 | **Who may offer "no setup deposit"?** Today anyone in Sales can choose it, without approval. | Allow it only with CFO or CEO approval, or only below a setup amount you set. |
-| 3 | **Day of the monthly KPI report** from every chief to you. | The 5th of each month, with a reminder in the ERP. |
-| 4 | **Security before real client data**: make the code on GitHub private, make everyone change their starting password, turn the sign-in phone code (MFA) back on for staff, and replace the shared testing password. | Approve all four for this week. |
+| 3 | **Ongoing contracts**: should they be the default for monthly clients? | Keep Fixed as the default; use Ongoing when the client asks for no end date. |
+| 4 | **Day of the monthly KPI report** from every chief to you. | The 5th of each month, with a reminder in the ERP. |
+| 5 | **Security before real client data**: make the code on GitHub private, make everyone change their starting password, turn the sign-in phone code (MFA) back on for staff, and replace the shared testing password. | Approve all four for this week. |

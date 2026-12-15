@@ -62,6 +62,42 @@ function custom_value(?string $intake): ?array
     return is_array($c) ? db_one('SELECT CAST(? AS DECIMAL(18,2)) + CAST(? AS DECIMAL(18,2)) * 12 AS Value1, CAST(? AS DECIMAL(18,2)) AS MRR1', [$c['setup'], $c['monthly'], $c['monthly']]) : null;
 }
 
+/**
+ * A custom-package deal: VALUE and MRR are its price (VALUE = setup fee + 12 x MRR). Changing MRR keeps the setup fee;
+ * changing VALUE sets the setup fee to VALUE - 12 x MRR. -> the deal fields with the new Intake1, or [] when the price is the same.
+ */
+function custom_from_deal(array $d, array $v): array
+{
+    $intake = json_decode((string) $d['Intake1'], true) ?: [];
+    $c = $intake['custom'] ?? null;
+    if (($intake['recommendedPackage'] ?? '') !== CUSTOM_PKG || !is_array($c)) {
+        return [];
+    }
+    $diff = fn (string $f) => array_key_exists($f, $v) && (bool) db_val('SELECT CAST(? AS DECIMAL(18,2)) <> CAST(? AS DECIMAL(18,2))', [$v[$f], $d[$f]]);
+    if (!$diff('Value1') && !$diff('MRR1')) {
+        return [];
+    }
+    $mrr = (string) db_val('SELECT CAST(? AS DECIMAL(18,2))', [$v['MRR1'] ?? $d['MRR1']]);
+    $setup = $diff('Value1') ? (string) db_val('SELECT CAST(? AS DECIMAL(18,2)) - CAST(? AS DECIMAL(18,2)) * 12', [$v['Value1'], $mrr]) : (string) $c['setup'];
+    if ((float) $setup <= 0) {
+        json_error('CUSTOM PACKAGE // VALUE = SETUP FEE + 12 x MRR. WITH AN MRR OF ' . $mrr . ' THE VALUE MUST BE MORE THAN ' . db_val('SELECT CAST(? AS DECIMAL(18,2)) * 12', [$mrr]) . ' // OR CHANGE ONLY THE MRR', 422);
+    }
+    $intake['custom'] = ['setup' => $setup, 'monthly' => $mrr] + $c;
+    $json = json_encode($intake, JSON_UNESCAPED_UNICODE);
+    return ['Intake1' => $json] + custom_value($json);
+}
+
+/** After a new custom price: Draft proposals take it now; a locked one takes it with NEW VERSION (Intake1.repriced). -> the deal fields and a message. */
+function custom_reprice(int $dealId, string $intake): array
+{
+    $i = json_decode($intake, true);
+    [$done, $locked] = reprice_deal_proposals($dealId, $i['custom']);
+    $i['repriced'] = $locked ? date('Y-m-d H:i:s') : null;
+    $i = array_filter($i, fn ($x) => $x !== null);
+    return [['Intake1' => json_encode($i, JSON_UNESCAPED_UNICODE)], 'PRICE: SETUP ' . $i['custom']['setup'] . ' + MONTHLY ' . $i['custom']['monthly']
+        . ($done ? ' // UPDATED ' . implode(', ', $done) : '') . ($locked ? ' // ' . implode(', ', $locked) . ' IS LOCKED: CLICK NEW VERSION → ON IT TO USE THE NEW PRICE' : '')];
+}
+
 function deal_rules(): array
 {
     return [
@@ -518,11 +554,20 @@ try {
             if (!empty($v['GhlRef1']) && db_val('SELECT 1 FROM cgo_deals_tb1 WHERE GhlRef1 = ? AND DEALid1 <> ?', [$v['GhlRef1'], $d['DEALid1']])) {
                 json_error('GHL REFERENCE ALREADY USED BY ANOTHER DEAL', 409);
             }
-            if ($v) {
-                db_update('cgo_deals_tb1', 'DEALid1', (int) $d['DEALid1'], $v);
-                audit('UPDATE', 'cgo_deals_tb1:' . $d['DEALid1'], array_intersect_key($d, $v), $v);
-            }
-            json_out(['changed' => count($v)]);
+            $v = custom_from_deal($d, $v) + $v; // a custom package: VALUE and MRR are the price that is billed
+            $msg = db_tx(function () use ($d, $v) {
+                $msg = null;
+                if (isset($v['Intake1'])) {
+                    [$i, $msg] = custom_reprice((int) $d['DEALid1'], $v['Intake1']);
+                    $v = $i + $v;
+                }
+                if ($v) {
+                    db_update('cgo_deals_tb1', 'DEALid1', (int) $d['DEALid1'], $v);
+                    audit('UPDATE', 'cgo_deals_tb1:' . $d['DEALid1'], array_intersect_key($d, $v), $v);
+                }
+                return $msg;
+            });
+            json_out(['changed' => count($v), 'message' => $msg ? 'SAVED // ' . $msg : 'SAVED']);
 
         case 'intake':
             require_perm('cgo.pipeline.manage');
@@ -531,11 +576,22 @@ try {
                 json_error("DEAL IS {$d['Stage1']} // INTAKE IS LOCKED", 409);
             }
             $json = clean_intake($in['Intake1'] ?? []);
+            if ($flag = json_decode((string) $d['Intake1'], true)['repriced'] ?? null) { // a new price still waiting for NEW VERSION
+                $json = json_encode(json_decode($json, true) + ['repriced' => $flag], JSON_UNESCAPED_UNICODE);
+            }
             $new = custom_value($json);
             $upd = ['Intake1' => $json] + ($new && $new != custom_value($d['Intake1']) ? $new : []); // a new custom price also sets the deal's value
-            db_update('cgo_deals_tb1', 'DEALid1', (int) $d['DEALid1'], $upd);
-            audit('UPDATE', 'cgo_deals_tb1:' . $d['DEALid1'], array_intersect_key($d, $upd), $upd);
-            json_out(['message' => 'INTAKE SAVED']);
+            $msg = db_tx(function () use ($d, $upd) {
+                $msg = null;
+                if (isset($upd['Value1'])) { // and the price of its proposals
+                    [$i, $msg] = custom_reprice((int) $d['DEALid1'], $upd['Intake1']);
+                    $upd = $i + $upd;
+                }
+                db_update('cgo_deals_tb1', 'DEALid1', (int) $d['DEALid1'], $upd);
+                audit('UPDATE', 'cgo_deals_tb1:' . $d['DEALid1'], array_intersect_key($d, $upd), $upd);
+                return $msg;
+            });
+            json_out(['message' => 'INTAKE SAVED' . ($msg ? ' // ' . $msg : '')]);
 
         case 'stage':
             require_perm('cgo.pipeline.manage');
