@@ -2,7 +2,6 @@
 // Built only from values the server computed; no money maths here.
 import { h, fmt } from './ui.js';
 
-const NO_GUARANTEE = 'KAM TEAM does not guarantee search rankings, AI citations, leads, sales or revenue.';
 
 /** Payment rows: the 50% deposit and monthly fee, or the biweekly plan (p.plan) chosen on the proposal. */
 function payRows(p) {
@@ -34,7 +33,7 @@ export function proposalDoc(p) {
       h('tr', {}, h('td', {}, 'Setup after discount'), h('td', { class: 'num' }, fmt.money(p.setupAfterDiscount))),
       payRows(p))),
     p.AiLimit1 ? h('div', { class: 'legal' }, 'AI use limit agreed with the client: ' + p.AiLimit1) : null,
-    h('div', { class: 'legal' }, h('strong', {}, p.noGuarantee || NO_GUARANTEE), ' Third-party costs (ad spend, hosting, subscriptions) are billed only when listed in the order form.'),
+    h('div', { class: 'legal' }, 'Third-party costs (ad spend, hosting, subscriptions) are billed only when listed in the order form.'),
     h('div', { class: 'meta', style: { marginTop: '18px' } }, `Printed ${new Date().toISOString().slice(0, 10)} · Prices in ${p.Currency1 || 'USD'}`));
 }
 
