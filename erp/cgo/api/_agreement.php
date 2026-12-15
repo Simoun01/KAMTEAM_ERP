@@ -124,9 +124,10 @@ function agreement_blocks(int $ctrId): array
             ['Monthly fee', doc_money((string) $c['MRR1']) . ($c['MonthlyStart1'] ? ', from ' . doc_date($c['MonthlyStart1']) : '')],
             ['Billing', "{$c['Frequency1']}, payment within {$c['Terms1']} days of the invoice"],
             ]),
-            ['Contract term', doc_date($c['Start1']) . ' to ' . doc_date($c['End1'])],
-            ['Automatic renewal', (int) $c['AutoRenew1'] ? "Yes, unless cancelled with {$c['NoticeDays1']} days notice" : 'No'],
-            ['Reports', $c['Cadence1']], ['Total for the whole term', doc_money((string) $c['Total1'])],
+            $c['End1'] ? ['Contract term', doc_date($c['Start1']) . ' to ' . doc_date($c['End1'])]
+                : ['Contract term', 'From ' . doc_date($c['Start1']) . ", ongoing with no end date. Either side can end it with {$c['NoticeDays1']} days written notice"],
+            ['Automatic renewal', !$c['End1'] ? 'Not needed: the contract has no end date' : ((int) $c['AutoRenew1'] ? "Yes, unless cancelled with {$c['NoticeDays1']} days notice" : 'No')],
+            ['Reports', $c['Cadence1']], [$c['End1'] ? 'Total for the whole term' : 'Total for the first ' . ONGOING_VALUE_MONTHS . ' months', doc_money((string) $c['Total1'])],
         ]))], ['sub', 'Project terms'], ['kv', $terms]];
     foreach (proposal_schedules((int) $c['PROid1']) as $s) {
         $b[] = ['h', 'Service schedule: ' . $s['name']];

@@ -1,6 +1,6 @@
 # One-Man Team Tutorial
 
-How to set up your account and take a client from first contact to first invoice, alone. For everyone with an All Access account. The client in the pictures, Sunrise Bakery, is made up. A pink box marks the button to click.
+Version 1.7, December 2026. How to set up your account and take a client from first contact to first invoice, alone. For everyone with an All Access account. The client in the pictures, Sunrise Bakery, is made up. A pink box marks the button to click.
 
 ## Part 1 — Set up your account (once)
 
@@ -80,7 +80,9 @@ Then click **MOVE STAGE →**, choose **Qualified**, and click **SAVE →**.
 
 ### Step 4. Make the proposal
 
-Click **NEW PROPOSAL →**. The package is already ticked. Click **SAVE →**.
+Click **NEW PROPOSAL →**. The package is already ticked. Leave the summary empty: the ERP writes it from the package and names the marketing that is included. Click **SAVE →**.
+
+**Does the client want to pay twice a month, or without a setup deposit?** Choose it under **HOW THE CLIENT PAYS**. Part 6 explains it.
 
 ![New proposal](img/omt/09-newproposal.png)
 
@@ -94,7 +96,14 @@ Click **SEND TO CLIENT TO SIGN →**.
 
 ![Send to client](img/omt/11-send.png)
 
-Check the four dates and terms. If you agreed something special with this client, type it in the last box: it is printed in the contract. Then click **SEND TO CLIENT TO SIGN →**.
+First choose the **Contract length**:
+
+| Choice | What it means |
+|---|---|
+| **Fixed** | The contract ends after the number of months you type (1 to 60). Before the end you open a Renewal deal. |
+| **Ongoing** | No end date. It runs until the client or KAM TEAM cancels with 30 days written notice. No renewal is needed. The contract total shows the first 12 months. |
+
+Check the dates and terms. If you agreed something special with this client, type it in the last box: it is printed in the contract. Then click **SEND TO CLIENT TO SIGN →**.
 
 **After this the contract is locked.** The ERP makes the contract PDF and puts it in the client's portal.
 
@@ -202,7 +211,53 @@ The payment now shows by itself on the invoice in **02 BILLING**, marked **CLIEN
 
 **Done.** The client is live. Monthly invoices are drafted for you after this: approve each one in **02 BILLING**, print and email it, then click **MARK SENT →**.
 
-## Part 6 — While you work with the client
+## Part 6 — Biweekly payments (only if you agreed on it)
+
+**Biweekly** means two invoices a month, 15 days apart, each for half of the monthly fee. The client pays the same total per year. You choose it on the proposal, under **HOW THE CLIENT PAYS**:
+
+| Choice | What the client pays |
+| --- | --- |
+| 50% setup deposit, then one invoice a month | The normal way: steps 4 to 13. |
+| Biweekly, NO setup deposit | Nothing before work starts. The setup fee is split over the first biweekly invoices. |
+| Biweekly, with the 50% setup deposit | The deposit first, then half of the monthly fee twice a month. |
+
+### Choose it on the proposal
+
+Pick it in step 4, or open the proposal and click **EDIT →**. **Already sent?** Click **NEW VERSION →** first, then **EDIT →**. For *no setup deposit*, also type how many biweekly invoices the setup fee is split over: 4 invoices are the first 2 months. Click **SAVE →**.
+
+![How the client pays](img/omt/40-howpays.png)
+
+The proposal now shows the amounts. Check them, then go on with **SUBMIT AND APPROVE →**.
+
+![Biweekly on the proposal](img/omt/41-biweeklyproposal.png)
+
+In this example the setup fee is $1,000, split over 4 invoices, and the monthly fee is $600:
+
+| Biweekly invoice | Amount |
+| --- | --- |
+| Before the monthly fee starts | $250 (a part of the setup fee) |
+| When the monthly fee runs too | $550 ($250 + $300) |
+| After the 4 setup parts are billed | $300, twice a month |
+
+### What is different when there is no setup deposit
+
+| Step | What changes |
+| --- | --- |
+| 5. Send | The form asks for **First biweekly invoice** instead of the rest of the setup fee. Type the same date in **Monthly fee starts** to begin both together. The contract says that there is no deposit: read it before you send it. |
+| 8. Start the client | No pay-by date and no reason to type. Work can start once the contract is signed. |
+| 10. Deposit invoice | Skip it. There is none. |
+
+### Bill it
+
+You do not make biweekly invoices yourself. Each one appears as a draft in **02 BILLING** on its day, when you open the ERP. Then do steps 11 to 13 as usual: **APPROVE →**, **PRINT INVOICE →**, **MARK SENT →**, and **RECORD PAYMENT →** when the money arrives.
+
+![Biweekly drafts](img/omt/42-biweeklydrafts.png)
+
+The invoice says which part of the setup fee and which half month it is for.
+
+![Biweekly invoice](img/omt/43-biweeklyprint.png)
+
+## Part 7 — While you work with the client
 
 ### What the client sees first
 
@@ -236,7 +291,7 @@ You find it in **COO // DELIVERY → 08 SUPPORT, COMPLAINTS & CHANGES**. Click a
 
 ### The client pays with Service Discount Tokens (SDT)
 
-A client who sends you a new client gets tokens. **1 token = US$1 off.** Tokens from referrals work only on the setup fee of *another* service, never on the first one or on monthly fees, and are never paid in cash.
+A client who sends you a new client gets tokens. **1 token = US$1 off.** Tokens from referrals work only on the setup fee of *another* service, never on the first one, on monthly fees or on biweekly invoices, and are never paid in cash.
 
 In **04 INVOICES** the client clicks **USE MY TOKENS →**.
 
@@ -264,6 +319,8 @@ When you approve your own proposal, contract or invoice, the history says the sa
 | THE PORTAL OPENS AFTER THE FIRST CALL | Open the deal and click **CALL WENT WELL: MAKE CLIENT LOGIN →**. |
 | The client does not see the contract | Check the proposal says **SENT**. Ask the client to refresh and open **08 PROPOSAL & CONTRACT**. |
 | A DETAIL IN THIS CONTRACT CHANGED AFTER WE SENT IT | The contract the client has is no longer the one in the ERP. Click **NEW VERSION →** on the proposal and send it again. |
+| THE SUMMARY DOES NOT MENTION THE MARKETING | Click **ADD IT →** next to the message. |
+| BIWEEKLY IS NOT SET UP IN THE DATABASE YET | Ask the CTO account to run the biweekly SQL file in Supabase once. |
 | **MARK SIGNED →** is grey | The client has not signed yet. For healthcare and other regulated clients, also upload the signed DPA. |
 | PROJECT STARTED, BUT NO LOGIN WAS MADE | The contact has no email, or that email already has a login. The message says which. |
 | The client cannot add a picture | Only JPG and PNG pictures work, up to 5 at a time. For another kind of file, ask for a link. |

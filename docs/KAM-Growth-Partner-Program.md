@@ -1,6 +1,6 @@
 # KAM ERP — Growth Partner Program
 
-How the Growth Partner Program (Manual v1.7, first built as `kt_refferal`) now runs inside the KAM ERP. It covers who does what, what the partner sees, how the time limit works, and what changed in the database. Schema version **v1.3**, December 2026.
+Version 1.7 of this guide. How the Growth Partner Program (Manual v1.7, first built as `kt_refferal`) now runs inside the KAM ERP. It covers who does what, what the partner sees, how the time limit works, and what changed in the database. Schema version **v1.3**, December 2026.
 
 ## In one page
 
@@ -14,7 +14,7 @@ How the Growth Partner Program (Manual v1.7, first built as `kt_refferal`) now r
   - CTO → **01 Users & Access** (partner logins).
 - **KAM TEAM has a main account at the top of the tree: KAM-PTR-000.** It is internal, always Active and Unlimited, has no login and never earns. Anyone who joins without a sponsor number lands directly under it, as in `kt_refferal`.
 - **The time limit is unchanged.** The Basic, Standard and Unlimited rules, the grace periods and the +3 months per paying client are the exact `kt_refferal` logic. It was checked against the original code in 80,000 random cases with no difference.
-- **Contracts follow the normal ERP process.** A partner only *refers*. Sales makes the deal, and the usual proposal → contract → signature → deposit steps follow. The partner is credited only when the deposit is paid.
+- **Contracts follow the normal ERP process.** A partner only *refers*. Sales makes the deal, and the usual proposal → contract → signature → deposit steps follow. The partner is credited only when the deposit is paid. If the client pays **biweekly without a setup deposit**, the partner is credited when the paid invoices cover half of the setup fee: the same amount, later.
 - **Two video series are kept from `docs/`:**
   - the **KAM Partner Playbook** (EP00–EP07) in the partner portal's **06 Educational** tab;
   - the **KAM Package Training** (EP01–EP06) in the client portal's **07 Services** tab (partners can also watch it).
@@ -122,7 +122,7 @@ The full step-by-step table, with the reason for each step, is in **KAM-Onboardi
 | **Standard** (US$100) | First payment, or upgrade from Basic: **today + 27 months** | Renewal while on Standard: `max(expiry, today) + 2 years`. Each Qualified Client also adds 3 months | 30 days |
 | **Unlimited** | KAM staff only, set by the CGO | Never expires | — |
 
-- A **Qualified Client** is a referred client with a valid attribution whose deposit has been paid. Each deposit counts once.
+- A **Qualified Client** is a referred client with a valid attribution whose deposit has been paid. Each deposit counts once. (No setup deposit: once the paid biweekly invoices cover half of the setup fee.)
 - **Notices.** A Basic partner sees a notice in their portal when 7 days or fewer are left, and again during grace. Staff see the same states in CGO (TERM filter: expiring, grace, terminated).
 - **Terminated** means the grace has ended:
   - the partner's Pending and Eligible commissions are **forfeited**;

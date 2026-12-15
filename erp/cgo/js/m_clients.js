@@ -89,7 +89,7 @@ export async function openClient(id) {
         { label: 'STATUS', render: (r) => chip(r.Status1) }, { label: 'TOTAL', num: true, render: (r) => money(r.Total1) }, { label: 'VALID', render: (r) => fmt.date(r.Valid1) }], c.proposals,
         { empty: 'NO PROPOSALS', onRow: (r) => { d.close(); location.hash = '#/proposals/' + r.PROid1; } })) } : null,
       c.contracts ? { id: 'ctr', label: `CONTRACTS (${c.contracts.length})`, render: (x) => x.append(simpleTable([{ key: 'No1', label: 'CONTRACT', mono: true }, { label: 'STATUS', render: (r) => chip(r.Status1) },
-        { label: 'TERM', render: (r) => `${fmt.date(r.Start1)} → ${fmt.date(r.End1)}` }, { label: 'MRR', num: true, render: (r) => money(r.MRR1) }, { label: 'ACTIVATION', render: (r) => (r.Status1 === 'Signed' ? chip(r.Activation1 || 'Pending') : '—') }], c.contracts,
+        { label: 'TERM', render: (r) => `${fmt.date(r.Start1)} → ${r.End1 ? fmt.date(r.End1) : 'ONGOING'}` }, { label: 'MRR', num: true, render: (r) => money(r.MRR1) }, { label: 'ACTIVATION', render: (r) => (r.Status1 === 'Signed' ? chip(r.Activation1 || 'Pending') : '—') }], c.contracts,
         { empty: 'NO CONTRACTS', onRow: (r) => { d.close(); location.hash = '#/contracts/' + r.CTRid1; } })) } : null,
       { id: 'ptr', label: 'PARTNER', render: (x) => x.append(c.partner ? kv([['REFERRED BY', `${c.partner.Code1} ${c.partner.Name1}`], ['TYPE', c.partner.Type1], ['STATUS', chip(c.partner.Status1)], ['VERIFIED', fmt.date(c.partner.Verified1)]])
         : h('div', { class: 'empty' }, 'NOT A PARTNER REFERRAL'), h('p', { class: 'small muted' }, 'The client inquiry form does not establish attribution: partners submit their own lead forms.')) },

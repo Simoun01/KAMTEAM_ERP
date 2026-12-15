@@ -333,7 +333,7 @@ export async function services(el) {
   const d = await get('services', 'list');
   el.append(card('YOUR ACTIVE SERVICES', d.active.length ? h('div', { class: 'svc-grid' }, d.active.map((s) => h('section', { class: 'card' },
     h('h3', {}, pkg(s.Code1, s.Name1)),
-    kv([['CONTRACT', s.ContractNo], ['TERM', `${fmt.date(s.Start1)} → ${fmt.date(s.End1)}`], ['PROJECT', s.ProjectStatus ? chip(s.ProjectStatus) : '—'], ...monthlyRows(s)]),
+    kv([['CONTRACT', s.ContractNo], ['TERM', `${fmt.date(s.Start1)} → ${s.End1 ? fmt.date(s.End1) : 'ONGOING (NO END DATE)'}`], ['PROJECT', s.ProjectStatus ? chip(s.ProjectStatus) : '—'], ...monthlyRows(s)]),
     incl('ONE-TIME SETUP INCLUDES', s.includes.setup), Number(s.hasMonthly) ? incl('MONTHLY MANAGEMENT INCLUDES', s.includes.monthly) : null))) : h('p', { class: 'small muted' }, 'No active service yet.')));
   if (d.referral) el.append(referralCard(d.referral));
   el.append(trainingCard());

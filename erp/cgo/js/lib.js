@@ -139,6 +139,14 @@ export function showPlan() {
   const draw = () => { at('SetupParts1').closest('.field').style.display = box.value === 'nodeposit' ? '' : 'none'; };
   box.addEventListener('change', draw); draw();
 }
+/** Send form: the months box is only for a fixed-length contract. */
+export function showTerm() {
+  const at = (n) => [...document.querySelectorAll(`.modal [name="${n}"]`)].pop(); const box = at('Term1'); if (!box) return;
+  const draw = () => { at('Months1').closest('.field').style.display = box.value === 'Ongoing' ? 'none' : ''; };
+  box.addEventListener('change', draw); draw();
+}
+/** The end of a contract, or ONGOING when it has no end date. */
+export const endText = (c) => (c.End1 ? fmt.date(c.End1) : 'ONGOING');
 export const takePlan = (x) => ({ Frequency1: x.Plan1 === 'normal' ? 'Monthly' : 'Biweekly', SetupParts1: x.Plan1 === 'nodeposit' ? Number(x.SetupParts1) || 0 : null });
 /** The setup fee of a no-deposit plan in words: "4 x $350.00". */
 export const partsText = (parts, plan) => (plan.lastPart === plan.part ? `${parts} x ${money(plan.part)}` : `${parts - 1} x ${money(plan.part)} + ${money(plan.lastPart)}`);

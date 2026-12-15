@@ -87,7 +87,7 @@ function contractReview(t) {
     card('COMPLIANCE CHECKLIST', checklist(cp.items)),
     card('FEES VS OFFICIAL PACKAGE PRICES', simpleTable([{ label: 'PACKAGE', render: (l) => h('span', { class: 'chip ink' }, l.SrvCode || '—') }, { key: 'Description1', label: 'LINE' }, { key: 'Billing1', label: 'BILLING' },
       { label: 'RATE', num: true, render: (l) => money(l.Rate1) }, { label: 'LIST', num: true, render: (l) => (l.matches === null ? '—' : money(l.Billing1 === 'Setup' ? l.ListSetup : l.ListMonthly)) }, { label: '', render: (l) => (l.matches ? flag('G', 'MATCHES') : l.matches === null ? flag('', l.PkgName1 ? 'CUSTOM PRICE' : 'EXTRA') : flag('R', 'DIFFERS')) }], cp.lines)),
-    card('CONTRACT', kv([['CONTRACT', c.No1], ['CLIENT', `${c.ClientCode} ${c.Company1}`], ['TERM', `${fmt.date(c.Start1)} → ${fmt.date(c.End1)}`], ['SETUP', money(c.Setup1)], ['DOWN PAYMENT', fmt.pct(c.DownPct1, 2)],
+    card('CONTRACT', kv([['CONTRACT', c.No1], ['CLIENT', `${c.ClientCode} ${c.Company1}`], ['TERM', `${fmt.date(c.Start1)} → ${c.End1 ? fmt.date(c.End1) : 'ONGOING (NO END DATE)'}`], ['SETUP', money(c.Setup1)], ['DOWN PAYMENT', fmt.pct(c.DownPct1, 2)],
       ['MONTHLY', money(c.MRR1)], ['TOTAL', money(c.Total1)], ['TERMS', c.Terms1 + ' DAYS'], ['AUTO-RENEW', Number(c.AutoRenew1) ? `YES (${c.NoticeDays1} D NOTICE)` : 'NO'],
       ['CANCELLATION', o.cancellation], ['REFUND', o.refund], ['LIABILITY', o.liability], ['LAW', o.law], ['THIRD-PARTY COSTS', o.thirdPartyCosts], ['NO GUARANTEE', o.noGuarantee]])),
     card('CONTRACT FILES', simpleTable([{ key: 'Kind1', label: 'KIND' }, { key: 'Name1', label: 'FILE' }, { label: 'UPLOADED', render: (f) => fmt.dt(f.FILdate1) }], cp.files, { empty: 'NO FILES ON THE CONTRACT YET' })));

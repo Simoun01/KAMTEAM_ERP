@@ -1,6 +1,6 @@
 # How to Add Milestones
 
-A milestone is a project task with the **Milestone** box ticked. The client sees it in the portal under **01 PROJECTS → the project → MILESTONES**, with its target date, status and the finished work. The client in the pictures, Sunrise Bakery, is made up. A pink box marks what to click.
+Version 1.7, December 2026. A milestone is a project task with the **Milestone** box ticked. The client sees it in the portal under **01 PROJECTS → the project → MILESTONES**, with its target date, status and the finished work. The client in the pictures, Sunrise Bakery, is made up. A pink box marks what to click.
 
 **The short version:** COO // DELIVERY → 02 PROJECTS & TASKS → the project → a task → **EDIT →** → tick **Milestone** → **SAVE →**.
 
@@ -93,4 +93,4 @@ This is what the client sees:
 | I ticked the wrong task | Open it, **EDIT →**, untick **Milestone**, **SAVE →**. |
 | There is no **EDIT →** button | The task is already Completed or Cancelled, or you do not lead this project. |
 | There is no **NEW TASK →** button | Payment or an approved early start is still missing, the project is closed, or you do not lead it. |
-| Does a milestone bill the client? | No. Invoices follow the contract: deposit, balance and monthly fee. |
+| Does a milestone bill the client? | No. Invoices follow the contract: deposit, balance and monthly fee, or biweekly invoices. |

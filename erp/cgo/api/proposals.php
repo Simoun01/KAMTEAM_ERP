@@ -323,14 +323,24 @@ try {
                 json_error('VALID UNTIL HAS PASSED // MAKE A NEW VERSION', 409);
             }
             $parts = (int) ($p['SetupParts1'] ?? 0); // no setup deposit: BalanceDue1 is the first biweekly invoice
-            $v = validate($in, ['Start1' => ['date', true], 'Months1' => ['int', 1, 60, true], 'BalanceDue1' => ['date', true], 'MonthlyStart1' => ['date', true], 'Special1' => ['text', 1000, false]]);
+            $v = validate($in, ['Term1' => ['enum', ['Fixed', 'Ongoing'], false], 'Start1' => ['date', true], 'BalanceDue1' => ['date', true], 'MonthlyStart1' => ['date', true], 'Special1' => ['text', 1000, false]]);
+            $ongoing = ($v['Term1'] ?? 'Fixed') === 'Ongoing'; // no end date: runs until either side cancels
+            if (!$ongoing) {
+                if (!is_numeric($in['Months1'] ?? null) || (int) $in['Months1'] < 1 || (int) $in['Months1'] > 60) {
+                    json_error('THE LENGTH MUST BE 1 TO 60 MONTHS // OR CHOOSE ONGOING (NO END DATE)', 422);
+                }
+                $v += validate($in, ['Months1' => ['int', 1, 60, true]]);
+            }
             claims_guard(['Agreed with this client' => $v['Special1'] ?? null]);
-            $end = (string) db_val('SELECT DATE_SUB(DATE_ADD(?, INTERVAL ? MONTH), INTERVAL 1 DAY)', [$v['Start1'], $v['Months1']]);
+            $end = $ongoing ? null : (string) db_val('SELECT DATE_SUB(DATE_ADD(?, INTERVAL ? MONTH), INTERVAL 1 DAY)', [$v['Start1'], $v['Months1']]);
             if ($v['Start1'] < date('Y-m-d')) {
                 json_error('THE START DATE CANNOT BE IN THE PAST', 422);
             }
             foreach (['BalanceDue1' => $parts ? 'FIRST BIWEEKLY INVOICE' : 'REST OF THE SETUP FEE', 'MonthlyStart1' => 'MONTHLY FEE'] as $f => $l) {
-                if ($v[$f] < $v['Start1'] || $v[$f] > $end) {
+                if ($v[$f] < $v['Start1']) {
+                    json_error("THE $l DATE CANNOT BE BEFORE THE CONTRACT STARTS ({$v['Start1']})", 422);
+                }
+                if ($end && $v[$f] > $end) {
                     json_error("THE $l DATE MUST BE INSIDE THE CONTRACT ({$v['Start1']} TO $end)", 422);
                 }
             }
@@ -341,9 +351,13 @@ try {
                 $c = create_contract($p, me_id());
                 $ref = 'cgo_contracts_tb1:' . $c['CTRid1'];
                 $m = contract_total((int) $p['PROid1'], $v['Start1'], $end);
-                $o = ['initialTerm' => $v['Months1'] . ' month' . ((int) $v['Months1'] === 1 ? '' : 's')] + order_defaults($p);
-                if ((int) $v['Months1'] < 4) { // too short for a review 90 days before the end
-                    $o['renewal'] = 'Renewal review before the end date';
+                if ($end === null) {
+                    $o = ['initialTerm' => ONGOING_TERM, 'renewal' => ONGOING_RENEWAL] + order_defaults($p);
+                } else {
+                    $o = ['initialTerm' => $v['Months1'] . ' month' . ((int) $v['Months1'] === 1 ? '' : 's')] + order_defaults($p);
+                    if ((int) $v['Months1'] < 4) { // too short for a review 90 days before the end
+                        $o['renewal'] = 'Renewal review before the end date';
+                    }
                 }
                 if (!empty($v['Special1'])) {
                     $o['special'] = $v['Special1'];
@@ -356,7 +370,7 @@ try {
                 db_update('cgo_contracts_tb1', 'CTRid1', $c['CTRid1'], $upd);
                 audit('UPDATE', $ref, null, $upd);
                 $tid = task_create('CONTRACT_REVIEW', 'cfo', $ref, "CONTRACT REVIEW // {$c['No1']} {$p['Company1']}", null, 'Compliance Officer', add_business_days(date('Y-m-d H:i:s'), 2), null,
-                    "Sent together with the proposal. Setup {$m['setup']}, MRR {$m['mrr']}, total {$m['total']}, {$v['Start1']} to $end.");
+                    "Sent together with the proposal. Setup {$m['setup']}, MRR {$m['mrr']}, total {$m['total']}, {$v['Start1']} to " . ($end ?? 'no end date (ongoing; total = first 12 months)') . '.');
                 if (!one_person_approve($tid, 'CONTRACT CHECKED AND APPROVED WHEN SENT')) {
                     throw new RuntimeException('One-person approval failed');
                 }

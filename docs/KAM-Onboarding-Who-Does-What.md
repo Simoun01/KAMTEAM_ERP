@@ -1,6 +1,6 @@
 # KAM ERP — Onboarding: Who Does What, Where and Why
 
-A plain, step-by-step guide to onboarding a **new employee** and a **new client** in the KAM ERP: what each step is, **which positions are allowed to do it**, which side of the ERP they work in, and why the step matters. The positions come from the ERP's own permission settings: anyone not listed for a step will not see the button, or the ERP will refuse it.
+Version 1.7, December 2026. A plain, step-by-step guide to onboarding a **new employee** and a **new client** in the KAM ERP: what each step is, **which positions are allowed to do it**, which side of the ERP they work in, and why the step matters. The positions come from the ERP's own permission settings: anyone not listed for a step will not see the button, or the ERP will refuse it.
 
 ## How to read this guide
 
@@ -99,7 +99,7 @@ Use this when the client should see their account and the work right away, and t
 
 - If Finance and the COO are different people, the CFO first presses **START NOW, BILL LATER →** on the activation in CFO **01 Approvals**. The COO then presses **START CLIENT →**.
 - **Nothing is skipped.** Scope review, contract review and the signed contract still come first. A second person still approves every invoice (except in one-person mode).
-- *Payment confirmed* on the checklist cannot be ticked until the deposit is really paid. Commissions and client tokens (SDT) are also created only then.
+- *Payment confirmed* on the checklist cannot be ticked until the deposit is really paid. Commissions and client tokens (SDT) are also created only then. A client **without a setup deposit** is different: see *Biweekly payments* below.
 - If the pay-by date passes, a red warning shows on the project and in the client's portal. Work does **not** stop by itself: the project manager decides whether to put the project on hold.
 - **Regulated clients** (for example healthcare): tick *Regulated* on the client record. They see their project at once, but work waits for the signed DPA and the approved PIA.
 
@@ -112,16 +112,31 @@ For a person who does everything alone. Their account holds the permission **One
 | 1 | **NEW LEAD**, fill in the client. | CGO — Growth → **02 Pipeline** |
 | 2 | After a good call: **CALL WENT WELL: MAKE CLIENT LOGIN →**. Give the client the login by phone. | CGO → **02 Pipeline** → open the deal |
 | 3 | **INTAKE →**, then move the deal to **Qualified**. | CGO → **02 Pipeline** |
-| 4 | Create the proposal and press **SUBMIT AND APPROVE →**. | CGO → **03 Proposals** |
+| 4 | Create the proposal, check **HOW THE CLIENT PAYS**, and press **SUBMIT AND APPROVE →**. | CGO → **03 Proposals** |
 | 5 | **SEND TO CLIENT TO SIGN →**: check the dates. The proposal and the contract PDF go to the client together. The contract locks here. Tell the client it is ready. | CGO → **03 Proposals** |
 | 6 | The client reads and signs once, inside the contract. | Client portal → **08 Proposal & Contract** |
 | 7 | Check the signed PDF, then **MARK SIGNED →**. | CGO → **04 Contracts** |
 | 8 | **START CLIENT →**. | COO — Delivery → **01 Onboarding & Activation** |
-| 9 | **DRAFT DEPOSIT →**, **APPROVE →**, **MARK SENT →**. When the money arrives, **RECORD PAYMENT →**. | CFO — Finance → **02 Billing** → TO BILL |
+| 9 | **DRAFT DEPOSIT →**, **APPROVE →**, **MARK SENT →**. When the money arrives, **RECORD PAYMENT →**. Without a setup deposit, skip **DRAFT DEPOSIT**: the biweekly drafts appear by themselves. | CFO — Finance → **02 Billing** → TO BILL |
 
 - The history shows **APPROVED BY THE SAME PERSON (ONE-PERSON MODE)** on every approval of one's own work.
 - **Still needs a second person:** QA of your own work, payroll, commissions, partner payouts, tool costs and staff accounts.
 - **To turn it off:** CTO **01 Users & Access** → open the person → permissions → untick *One-person mode* and *Approve invoices*, *Record / verify payments* and *QA review*. Nobody can turn it on for their own account.
+
+### Biweekly payments: an option on the proposal
+
+The normal plan is a **50% setup deposit**, then one invoice a month. If the client agreed to it, Sales can choose **biweekly** under **HOW THE CLIENT PAYS** on the proposal: two invoices a month, 15 days apart, each for half of the monthly fee. The total per year is the same.
+
+| | Biweekly, with the 50% deposit | Biweekly, NO setup deposit |
+| --- | --- | --- |
+| **Setup fee** | Deposit and balance, as usual. | Split over the first biweekly invoices (Sales types how many, 1 to 24). |
+| **Contract** | The normal payment clause. | Says that no deposit is paid, and how the setup fee is split. |
+| **Start of work** | After the deposit, as usual. | After the signed contract and the CFO's authorization. No payment is needed first. |
+| **Invoices** | Step 12 for the deposit; the biweekly ones are drafted by themselves. | Skip step 12. All are drafted by themselves. |
+| **Commissions and client tokens** | When the deposit is paid. | When the paid invoices cover half of the setup fee. |
+
+- Who chooses it: **Sales staff** or **CGO**, in CGO **03 Proposals** (**NEW PROPOSAL** or **EDIT →**). For a proposal that was already sent, press **NEW VERSION →** first.
+- Each biweekly invoice is drafted on its own day. A person with invoice approval still approves it before **MARK SENT**.
 
 ### Stage A — Winning the deal
 
@@ -130,7 +145,7 @@ For a person who does everything alone. Their account holds the permission **One
 | 1 | **NEW LEAD**: company, contact, source and consent. A lead referred by a Growth Partner is added with **NEW CLIENT (GROWTH PARTNER)**: press **CREATE** next to what the partner sent (already filled in), or type the partner's number. The partner is credited and the task closes by itself. | **Sales staff**, **CGO** | CGO — Growth → **02 Pipeline** | Every opportunity is tracked from the first contact, and the partner who brought it is credited. |
 | 2 | **MOVE STAGE** (or drag the card) as talks progress. | **Sales staff**, **CGO** | CGO — Growth → **02 Pipeline** | Shows how close each deal is, for forecasting. |
 | 3 | Move the deal to **Qualified** (needs the intake and a recommended package). | **CGO**, Sales **Business Development Manager** or **Sales Manager** | CGO — Growth → **02 Pipeline** | Only real, well-understood leads get a proposal. |
-| 4 | **NEW PROPOSAL**, add packages, then **SUBMIT FOR SCOPE REVIEW**. | **Sales staff**, **CGO** | CGO — Growth → **03 Proposals** | Prices come from the official catalog; scope is checked before the client sees it. |
+| 4 | **NEW PROPOSAL**, add packages, choose **HOW THE CLIENT PAYS**, then **SUBMIT FOR SCOPE REVIEW**. An empty summary is written by the ERP from the packages, with the marketing named. | **Sales staff**, **CGO** | CGO — Growth → **03 Proposals** | Prices come from the official catalog; scope is checked before the client sees it. |
 | 5 | **APPROVE SCOPE** (or **REJECT** with a reason). | **COO**. For technical work also the **CTO** or a technical manager (**Business Systems**, **Software Development**, **Integrated Systems**, **Technical Support Manager**, **Systems Architect**) | COO — Delivery → **01 Onboarding & Activation**; CTO — Systems → **10 Tech Scope** | We only promise what we can deliver. |
 | 6 | **SEND TO CLIENT**. The client answers in their portal (the answer arrives in MY QUEUE); if they answer by phone, press **MARK ACCEPTED**. | **Sales staff**, **CGO** send; **the client** answers | CGO — Growth → **03 Proposals**; client portal → **08 Proposal & Contract** | The client's "yes" is recorded against the exact version they saw. |
 
@@ -143,7 +158,7 @@ For a person who does everything alone. Their account holds the permission **One
 | 9 | **APPROVE** the contract terms. | **CFO** | CFO — Finance → **01 Approvals** | Finance confirms the deal is sound and billable. |
 | 10 | **SEND FOR SIGNATURE**. | **CGO**; Sales staff with contract access (same positions as step 7) | CGO — Growth → **04 Contracts** | The client receives the approved version. |
 | 11 | The client signs inside the contract in their portal (**08 Proposal & Contract**) and the signed PDF is stored by itself; or upload a paper copy. Then **MARK SIGNED**. | **CGO** only | CGO — Growth → **04 Contracts** | Only the CGO confirms a binding signature. |
-| 12 | **DRAFT DEPOSIT** invoice. | Finance **Billing Officer** | CFO — Finance → **02 Billing** | The client is billed exactly per the contract. |
+| 12 | **DRAFT DEPOSIT** invoice. Not for a client without a setup deposit. | Finance **Billing Officer** | CFO — Finance → **02 Billing** | The client is billed exactly per the contract. |
 | 13 | **APPROVE** the invoice (not the person who drafted it), then **MARK SENT**. | **CFO**, Finance **Finance Manager** (approve); Billing Officer or approver (mark sent) | CFO — Finance → **02 Billing** | A second person checks every invoice. |
 | 14 | The client opens the invoice in their portal and presses **PAY →**. They choose a way to pay (for example **Wise**, **Remitly** or a bank QR), scan the **QR code** or open the payment link, using the invoice number as the reference. Then they press **I'VE PAID →** and enter the date, amount and transaction ID, which sends a notice to Finance. If nothing arrives by the due date, Finance sends a **REMIND** (and records any promise-to-pay date), then **ESCALATE**s to the account manager if needed. | Pays: **the client** (portal → **04 Invoices**). Sets up the QR once: **CFO** or Finance **Finance Manager**. Follows up: **Finance staff**, Finance **Collection Officer** | Client portal → **04 Invoices** (PAY →); CFO — Finance → **03 Payments & Collections** → **PAYMENT QR** tab | Clients can pay in seconds, and nobody has to chase payments from memory. The QR is KAM's own receive-money code: the client's card or bank details never enter the ERP. |
 | 15 | Check the bank, Wise or e-wallet account, then **RECORD PAYMENT** when the money has arrived. A client's "I'VE PAID" notice shows on the invoice in **02 Billing** and in **MY QUEUE**, and the payment form is already filled in from it. After a part payment the client can send the next notice. | Finance **Collection Officer** | CFO — Finance → **03 Payments & Collections** (notice: CFO **00 Overview** → MY QUEUE) | The balance is accurate and the deposit is verified. A QR scan or a client notice never marks an invoice paid on its own. On a deal referred by a Growth Partner, this payment also creates the partner's commission and adds 3 months to their term (see Part 3). |
@@ -184,13 +199,13 @@ Every client has a referral code: their own client code, for example **CL-0102**
 | --- | --- | --- |
 | Share the code. | **The client** | Client portal → **07 Services** → **MY SERVICE DISCOUNT TOKENS // MY REFERRAL CODE** |
 | Ask every new client who sent them, and type the number in **NEW LEAD →** (`102` for CL-0102). | **Sales** | CGO — Growth → **02 Pipeline** |
-| The new client pays the setup deposit. The ERP creates the 5% in tokens by itself. | Automatic, on **RECORD PAYMENT** by the **Collection Officer** | CFO — Finance → **03 Payments & Collections** |
+| The new client pays the setup deposit. The ERP creates the 5% in tokens by itself. (No setup deposit: when the paid biweekly invoices cover half of the setup fee.) | Automatic, on **RECORD PAYMENT** by the **Collection Officer** | CFO — Finance → **03 Payments & Collections** |
 | **APPROVE →** the tokens, then **ISSUE AS SDT →**. | Approve: **CFO**. Issue: CFO or **Commission Officer** | CFO — Finance → **04 Commissions & SDT** |
 | The client buys another service and presses **USE MY TOKENS →** on its setup invoice. | **The client** | Client portal → **04 Invoices** |
 | Open the invoice and press **RECORD PAYMENT →**. The method **SDT** and the amount are already filled in. | **Collection Officer** | CFO — Finance → **03 Payments & Collections** |
 
 - Tokens are given once per new client: for that client's first package only.
-- Tokens are never paid in cash and never used on monthly fees or on the client's own first package.
+- Tokens are never paid in cash and never used on monthly fees, on biweekly invoices or on the client's own first package.
 - A deal has one referrer: a Growth Partner **or** a client code, not both.
 
 ## Part 3 — Onboarding a Growth Partner
@@ -270,7 +285,7 @@ Who can **open** each tab used in onboarding (to look), and who can **act** in i
 | Tab | Direct purpose | Can open | Can act |
 | --- | --- | --- | --- |
 | **01 Approvals** | Contracts, activations and discounts to decide. | CFO, Finance staff, CEO | Decide: CFO. Recommend (optional): Compliance Officer |
-| **02 Billing** | Create, approve and send invoices. Each month's **monthly fee** invoices are drafted automatically when the person who drafts invoices opens the ERP; a second person approves them, then **MARK SENT**. | CFO, Finance staff, CEO, Account Manager | Draft: Billing Officer. Approve: CFO, Finance Manager |
+| **02 Billing** | Create, approve and send invoices. Each month's **monthly fee** invoices are drafted automatically when the person who drafts invoices opens the ERP, and each **biweekly** invoice on its own day; a second person approves them, then **MARK SENT**. | CFO, Finance staff, CEO, Account Manager | Draft: Billing Officer. Approve: CFO, Finance Manager |
 | **03 Payments & Collections** | Record payments, follow up unpaid invoices, and set the payment QR clients see. | CFO, Finance staff, Account Manager, CEO | Remind and escalate: Finance staff. Record payment: Collection Officer. Payment QR: CFO, Finance Manager. Partner plans: Collection Officer |
 | **04 Commissions & SDT** | Partner and staff commissions; partner **PAYOUTS**. | CFO, Finance staff, CEO, CGO | Check: Commission Officer. Approve, pay payouts, open/close the window: CFO |
 
@@ -298,7 +313,7 @@ Who can **open** each tab used in onboarding (to look), and who can **act** in i
 | **04 Invoices** | Invoices, payments and the balance; **PAY →** shows the payment QR, **USE MY TOKENS →** takes tokens (SDT) off; **I'VE PAID →** tells Finance. | The client |
 | **05 Assets** | Links and files of all finished work; the client's accounts and platforms. Passwords are never shown. | The client |
 | **06 Health Center** | **SUPPORT / COMPLAINT →**: ask for help or complain, with up to 5 pictures; follow the answers. | The client |
-| **07 Services** | The services on the client's contract, what they include, the **monthly fee** and the next monthly invoice date, the **KAM Package Training** videos, and other services (**ASK ABOUT THIS →** tells the Account Manager). It also shows the client's referral code and tokens (SDT). | The client |
+| **07 Services** | The services on the client's contract, what they include, the **monthly fee** and the next monthly or biweekly invoice date, the **KAM Package Training** videos, and other services (**ASK ABOUT THIS →** tells the Account Manager). It also shows the client's referral code and tokens (SDT). | The client |
 | **08 Proposal & Contract** | Read the proposal and contract, sign inside the contract, ask for changes, download the signed PDF. | The client |
 
 No staff account can open the client portal, and no client account can open a staff side.

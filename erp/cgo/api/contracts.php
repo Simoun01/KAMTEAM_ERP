@@ -30,8 +30,8 @@ function order_gaps(array $c): array
     if (empty($o['noGuarantee'])) {
         $gaps[] = 'Order form: the no-guarantee clause';
     }
-    if (!$c['End1']) {
-        $gaps[] = 'End date (initial term)';
+    if (!$c['End1'] && !says_ongoing($o['initialTerm'] ?? null)) {
+        $gaps[] = 'End date (initial term), or Initial term "' . ONGOING_TERM . '"';
     }
     if ((float) $c['Setup1'] > 0 && !$c['BalanceDue1']) {
         $gaps[] = no_deposit($c) ? 'Date of the first biweekly invoice (BalanceDue1)' : 'Remaining setup balance due date (BalanceDue1)';
@@ -70,11 +70,12 @@ function final_check(array $c): array
     $notice = clause_number((string) ($o['cancellation'] ?? ''), 'days');
     $late = fn (?string $d) => $d && $c['End1'] && $d > $c['End1'] ? 'This date is after the contract ends' : null;
     return [
-        ['label' => 'Term', 'value' => "{$c['Start1']} to " . ($c['End1'] ?? '?') . ($months === null ? '' : " = $months month" . ($months === 1 ? '' : 's')),
-            'warn' => $months !== null && $text !== null && $text !== $months ? "The Initial term text says \"{$o['initialTerm']}\". Change the End date or the text." : ($months === 0 ? 'The term is shorter than one month' : null)],
+        ['label' => 'Term', 'value' => $c['End1'] ? "{$c['Start1']} to {$c['End1']} = $months month" . ($months === 1 ? '' : 's') : "From {$c['Start1']}, ongoing (no end date)",
+            'warn' => $c['End1'] ? ($text !== null && $text !== $months || says_ongoing($o['initialTerm'] ?? null) ? "The Initial term text says \"{$o['initialTerm']}\". Change the End date or the text." : ($months === 0 ? 'The term is shorter than one month' : null))
+                : (says_ongoing($o['initialTerm'] ?? null) ? null : "There is no end date, but the Initial term text says \"" . ($o['initialTerm'] ?? '') . '". Set an End date or change the text.')],
         ['label' => 'Setup fee', 'value' => (string) $c['Setup1'], 'money' => true, 'warn' => null],
         ['label' => 'Monthly fee', 'value' => (string) $c['MRR1'], 'money' => true, 'warn' => null],
-        ['label' => 'Total for the whole term', 'value' => (string) $c['Total1'], 'money' => true, 'warn' => (float) $c['Total1'] <= 0 ? 'The total is zero' : null],
+        ['label' => $c['End1'] ? 'Total for the whole term' : 'Total for the first ' . ONGOING_VALUE_MONTHS . ' months', 'value' => (string) $c['Total1'], 'money' => true, 'warn' => (float) $c['Total1'] <= 0 ? 'The total is zero' : null],
         ['label' => no_deposit($c) ? 'First biweekly invoice (no setup deposit)' : 'Second half of setup due', 'value' => (string) ($c['BalanceDue1'] ?? 'none'), 'warn' => $late($c['BalanceDue1'])],
         ['label' => 'Monthly billing starts', 'value' => (string) ($c['MonthlyStart1'] ?? 'none'), 'warn' => $late($c['MonthlyStart1'])],
         ['label' => 'Billing', 'value' => $c['Frequency1'] . (no_deposit($c) ? ', setup fee over the first ' . setup_parts($c) . ' invoices' : ''), 'warn' => null],
@@ -196,10 +197,21 @@ try {
                     json_error(strtoupper($f) . ' IS BEFORE THE START DATE', 422);
                 }
             }
-            if ($end) {
-                $m = contract_total((int) $c['PROid1'], $start, $end);
-                $v += ['Setup1' => $m['setup'], 'MRR1' => $m['mrr'], 'Total1' => $m['total']];
+            if (array_key_exists('End1', $v) && ($v['End1'] === null) !== ($c['End1'] === null)) { // fixed <-> ongoing: keep the term text in step, unless it was just edited
+                $old = json_decode((string) $c['Order1'], true) ?: [];
+                $o = json_decode((string) ($v['Order1'] ?? $c['Order1']), true) ?: [];
+                if (($o['initialTerm'] ?? '') === ($old['initialTerm'] ?? '')) {
+                    if ($end === null) {
+                        $o = ['initialTerm' => ONGOING_TERM, 'renewal' => ONGOING_RENEWAL] + $o;
+                    } else {
+                        $n = (int) db_val('SELECT TIMESTAMPDIFF(MONTH, ?, DATE_ADD(?, INTERVAL 1 DAY))', [$start, $end]);
+                        $o = ['initialTerm' => "$n month" . ($n === 1 ? '' : 's')] + (($o['renewal'] ?? '') === ONGOING_RENEWAL ? ['renewal' => order_defaults()['renewal']] : []) + $o;
+                    }
+                    $v['Order1'] = json_encode($o, JSON_UNESCAPED_UNICODE);
+                }
             }
+            $m = contract_total((int) $c['PROid1'], $start, $end);
+            $v += ['Setup1' => $m['setup'], 'MRR1' => $m['mrr'], 'Total1' => $m['total']];
             db_update('cgo_contracts_tb1', 'CTRid1', (int) $c['CTRid1'], $v);
             audit('UPDATE', 'cgo_contracts_tb1:' . $c['CTRid1'], array_intersect_key($c, $v), $v);
             json_out(['changed' => count($v), 'Total1' => $v['Total1'] ?? $c['Total1']]);
@@ -227,7 +239,7 @@ try {
             $tid = db_tx(function () use ($c, $ref, $warn) {
                 close_reply((int) $c['PROid1'], 'Order form checked; contract sent on');
                 $tid = task_create('CONTRACT_REVIEW', 'cfo', $ref, "CONTRACT REVIEW // {$c['No1']} {$c['Company1']}", null, 'Compliance Officer', add_business_days(date('Y-m-d H:i:s'), 2), null,
-                    "Setup {$c['Setup1']} (" . (no_deposit($c) ? 'no deposit, over the first ' . setup_parts($c) . ' biweekly invoices' : '50% deposit') . "), MRR {$c['MRR1']}, total {$c['Total1']}, {$c['Start1']} to {$c['End1']}." . ((int) $c['Regulated1'] ? ' REGULATED CLIENT: DPA / HIPAA BAA required at signing.' : ''));
+                    "Setup {$c['Setup1']} (" . (no_deposit($c) ? 'no deposit, over the first ' . setup_parts($c) . ' biweekly invoices' : '50% deposit') . "), MRR {$c['MRR1']}, total {$c['Total1']}, {$c['Start1']} to " . ($c['End1'] ?? 'no end date (ongoing)') . '.' . ((int) $c['Regulated1'] ? ' REGULATED CLIENT: DPA / HIPAA BAA required at signing.' : ''));
                 db_update('cgo_contracts_tb1', 'CTRid1', (int) $c['CTRid1'], ['Status1' => 'Compliance Review']);
                 audit('STATUS', $ref, ['Status1' => 'Draft'], ['Status1' => 'Compliance Review', 'task' => $tid] + ($warn ? ['sentWithWarnings' => $warn] : []));
                 if (one_person_approve($tid, 'CONTRACT CHECKED AND APPROVED WHEN SENT')) { // one-person mode: straight to signature
@@ -351,7 +363,7 @@ try {
                 $intake = json_decode((string) db_val('SELECT Intake1 FROM cgo_deals_tb1 WHERE DEALid1 = ?', [$c['DEALid1']]), true) ?: [];
                 $row = ['Uid1' => me_id(), 'CLIid1' => (int) $c['CLIid1'], 'PTRid1' => null, 'OwnerUid1' => $owner, 'Title1' => "{$c['Company1']} – Renewal of {$c['No1']}", 'Type1' => 'Renewal', 'Source1' => 'Other',
                     'Stage1' => 'Qualified', 'Value1' => $value, 'MRR1' => $c['MRR1'], 'Prob1' => stage_prob('Qualified'), 'Expected1' => $c['End1'] ? date('Y-m-d', strtotime($c['End1'] . ' -30 days')) : null,
-                    'Intake1' => json_encode(array_intersect_key($intake, array_flip(['recommendedPackage', 'consents', 'businessProfile'])) + ['discovery' => "Renewal review of {$c['No1']} (ends {$c['End1']})."], JSON_UNESCAPED_UNICODE)];
+                    'Intake1' => json_encode(array_intersect_key($intake, array_flip(['recommendedPackage', 'consents', 'businessProfile'])) + ['discovery' => "Renewal review of {$c['No1']} (" . ($c['End1'] ? "ends {$c['End1']}" : 'ongoing, no end date') . ').'], JSON_UNESCAPED_UNICODE)];
                 $id = db_insert('cgo_deals_tb1', $row);
                 audit('CREATE', "cgo_deals_tb1:$id", null, $row + ['renewalOf' => (int) $c['CTRid1']]);
                 return $id;

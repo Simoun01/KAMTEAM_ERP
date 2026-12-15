@@ -1,6 +1,6 @@
 # Employee Deliverables Tutorial
 
-This guide shows what you need to hand in for each task, and how to do it in the ERP. The client (Sunrise Bakery) and the employee (Alyssa Tan) in the pictures are made up. A pink box marks what to click.
+Version 1.7, December 2026. This guide shows what you need to hand in for each task, and how to do it in the ERP. The client (Sunrise Bakery) and the employee (Alyssa Tan) in the pictures are made up. A pink box marks what to click.
 
 **The short version:** open your task → **START** → do the work → upload your proof → **SUBMIT FOR QA** → fix what QA returns → log your hours.
 

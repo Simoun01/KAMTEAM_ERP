@@ -300,9 +300,24 @@ function proposal_money(int $proId): array
                      FROM cgo_prolines_tb1 WHERE PROid1 = ?", [$proId]);
 }
 
-/** Contract value: setup + other one-off lines + MRR x whole months of the term (DECIMAL in SQL), less the proposal discount on setup. */
-function contract_total(int $proId, string $start, string $end): array
+/** An ongoing contract has no end date (End1 NULL): it runs until either side ends it with notice. Its total is the first 12 months. */
+const ONGOING_TERM = 'Ongoing, no end date: runs until either side cancels';
+const ONGOING_RENEWAL = 'Not needed: the contract has no end date';
+const ONGOING_VALUE_MONTHS = 12;
+
+/** True when the Initial term text says the contract has no end date. */
+function says_ongoing(?string $text): bool
 {
+    return (bool) preg_match('/ongoing|no end date|until (either side )?cancel/i', (string) $text);
+}
+
+/**
+ * Contract value: setup + other one-off lines + MRR x whole months of the term (DECIMAL in SQL), less the proposal discount on setup.
+ * $end null = ongoing: the value of the first 12 months.
+ */
+function contract_total(int $proId, string $start, ?string $end): array
+{
+    $end ??= date('Y-m-d', strtotime("$start +" . ONGOING_VALUE_MONTHS . ' months -1 day'));
     $m = proposal_money($proId);
     $months = max(1, (int) db_val('SELECT TIMESTAMPDIFF(MONTH, ?, DATE_ADD(?, INTERVAL 1 DAY))', [$start, $end]));
     $disc = (string) db_val('SELECT DiscountPct1 FROM cgo_proposals_tb1 WHERE PROid1 = ?', [$proId]);
@@ -557,8 +572,8 @@ function auto_summary(int $proId): ?string
     $join = fn (array $x) => count($x) > 1 ? implode(', ', array_slice($x, 0, -1)) . ' and ' . end($x) : ($x[0] ?? '');
     $all = fn (string $k) => array_values(array_unique(array_map('summary_item', array_merge(...array_column($s, $k)))));
     $monthly = $all('monthly');
-    $text = ['KAM TEAM will set up ' . $join(array_column($s, 'name')) . ' for ' . db_val('SELECT c.Company1 FROM cgo_proposals_tb1 p JOIN cgo_deals_tb1 d ON d.DEALid1 = p.DEALid1 JOIN cgo_clients_tb1 c ON c.CLIid1 = d.CLIid1 WHERE p.PROid1 = ?', [$proId])
-        . ($monthly ? ' and look after it every month.' : '.')];
+    $text = ['KAM TEAM will provide ' . $join(array_column($s, 'name')) . ' for ' . db_val('SELECT c.Company1 FROM cgo_proposals_tb1 p JOIN cgo_deals_tb1 d ON d.DEALid1 = p.DEALid1 JOIN cgo_clients_tb1 c ON c.CLIid1 = d.CLIid1 WHERE p.PROid1 = ?', [$proId])
+        . ($monthly ? ', with monthly management.' : '.')];
     if ($x = $all('setup')) {
         $text[] = 'One-time setup: ' . implode('; ', $x) . '.';
     }
