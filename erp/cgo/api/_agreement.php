@@ -131,7 +131,7 @@ function agreement_blocks(int $ctrId): array
         ]))], ['sub', 'Project terms'], ['kv', $terms]];
     foreach (proposal_schedules((int) $c['PROid1']) as $s) {
         $b[] = ['h', 'Service schedule: ' . $s['name']];
-        foreach (['setup' => 'One-time setup', 'monthly' => 'Monthly management'] as $part => $label) {
+        foreach (['setup' => setup_label([$s]), 'monthly' => 'Monthly management'] as $part => $label) {
             if ($s[$part]) {
                 array_push($b, ['sub', $label], ['ul', $s[$part]]);
             }

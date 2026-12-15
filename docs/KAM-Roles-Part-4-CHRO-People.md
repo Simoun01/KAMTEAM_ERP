@@ -21,7 +21,40 @@ Every HR staff member can open employee records, fix attendance, decide leave, r
 
 **Private data.** Employee private data is encrypted. Only HR can reveal it, for 60 seconds, and every look is logged. Never record religious or spiritual data. Names and emails are kept only in the person's login account.
 
-{{COMMON}}
+## Every day, for everyone in this team
+
+These steps are the same for every employee, from the chief to the newest hire.
+
+**Start of the day**
+
+1. Open the ERP: **https://kamteamerp-taupe.vercel.app/erp/auth/**
+2. Type your username and password, then click **SIGN IN →**.
+3. Open the authenticator app on your phone and type the 6-digit code it shows for KAM ERP.
+4. The first menu in the black bar at the top switches between the sides of the ERP. Pick **CHRO — People**, open **MY HR** and click **CLOCK IN →**.
+5. Switch to your own side and open **00 OVERVIEW**. Look at **MY QUEUE**: these are the tasks sent to you, soonest due first. Click a task and the ERP takes you to the record it is about.
+6. Work your queue from the top. Red items first.
+
+**During the day**
+
+- Stuck on a screen? Click the orange **? HELP** button in the top bar. It walks you through the tab you are on.
+- Something looks wrong with security (a strange email, a lost phone, a file sent to the wrong person, a login you did not make)? Click **REPORT SECURITY INCIDENT →** in the top bar at once. Do not try to fix it, delete it or hide it.
+- Need a day off? **CHRO — People → MY HR → REQUEST LEAVE →**, pick the type and the dates, then send. Your manager decides.
+
+**End of the day**
+
+1. Log your hours: **COO — Delivery → 05 TIMESHEETS → MY WEEK**. Click **ADD LINE →** for each task you worked on, type the hours under today, then **SAVE DRAFT →**.
+2. On the last workday of the week, click **SUBMIT WEEK →**. **MISSING** shows days you forgot.
+3. **CHRO — People → MY HR → CLOCK OUT →**.
+
+**Golden rules**
+
+| Rule | Why |
+| --- | --- |
+| Never type a password, key or card number into a note or text box. Logins live only in the CTO vault. | The ERP refuses text that looks like a secret, and a leaked password is a breach. |
+| You never approve your own work, request or invoice. A second person does. | It is the main protection against mistakes and fraud. |
+| Nothing is deleted. Records are ended, cancelled, voided or closed. | The history must stay complete for audits. |
+| Never paste real client or employee data into an AI tool that is not on the approved list (**CTO — Systems → 03 Systems Register**). | Client data must stay where KAM controls it. |
+| Never share your login, not even with a colleague who covers for you. HR can give them your position for a while instead. | Every action is logged under the person who did it. |
 
 ## Task cards
 

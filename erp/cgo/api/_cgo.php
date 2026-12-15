@@ -562,6 +562,12 @@ function summary_item(string $x): string
     return rtrim(trim($x), '.;,');
 }
 
+/** A custom package's setup is just "Setup" (it can be paid over the biweekly invoices); a standard package's is "One-time setup". */
+function setup_label(array $schedules): string
+{
+    return $schedules && !array_filter($schedules, fn ($s) => $s['code'] !== CUSTOM_PKG) ? 'Setup' : 'One-time setup';
+}
+
 /** The summary in plain words, written from the packages: what is set up, what is done every month, and the marketing. */
 function auto_summary(int $proId): ?string
 {
@@ -575,7 +581,7 @@ function auto_summary(int $proId): ?string
     $text = ['KAM TEAM will provide ' . $join(array_column($s, 'name')) . ' for ' . db_val('SELECT c.Company1 FROM cgo_proposals_tb1 p JOIN cgo_deals_tb1 d ON d.DEALid1 = p.DEALid1 JOIN cgo_clients_tb1 c ON c.CLIid1 = d.CLIid1 WHERE p.PROid1 = ?', [$proId])
         . ($monthly ? ', with monthly management.' : '.')];
     if ($x = $all('setup')) {
-        $text[] = 'One-time setup: ' . implode('; ', $x) . '.';
+        $text[] = setup_label($s) . ': ' . implode('; ', $x) . '.';
     }
     if ($monthly) {
         $text[] = 'Every month: ' . implode('; ', $monthly) . '.';
@@ -659,7 +665,7 @@ function clean_custom(mixed $raw, bool $full): array
 function save_custom(int $proId, array $c): void
 {
     $srv = (int) (db_val('SELECT SRVid1 FROM cgo_services_tb1 WHERE Code1 = ? AND Active1 = 1', [CUSTOM_PKG]) ?? json_error('CUSTOM PACKAGES ARE NOT SET UP // RUN THE custom_package SQL FILE FIRST', 409));
-    foreach ([['Setup', $c['setup'], $c['setupItems'], 'one-time setup'], ['Monthly', $c['monthly'], $c['monthlyItems'], 'monthly management']] as [$billing, $rate, $items, $label]) {
+    foreach ([['Setup', $c['setup'], $c['setupItems'], 'setup'], ['Monthly', $c['monthly'], $c['monthlyItems'], 'monthly management']] as [$billing, $rate, $items, $label]) {
         $old = db_one('SELECT * FROM cgo_prolines_tb1 WHERE PROid1 = ? AND SRVid1 = ? AND Billing1 = ? ORDER BY PLIid1 DESC LIMIT 1', [$proId, $srv, $billing]);
         $on = $billing === 'Setup' || $rate !== '0.00'; // no monthly price: no monthly line
         if (!$old && !$on) {

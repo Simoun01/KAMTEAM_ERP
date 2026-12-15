@@ -23,7 +23,7 @@ export function proposalDoc(p) {
     p.Summary1 ? [h('h2', {}, 'Summary'), h('p', { style: { whiteSpace: 'pre-wrap' } }, p.Summary1)] : null,
     h('h2', {}, 'Packages and schedules'),
     p.schedules.map((s) => h('div', {}, h('strong', {}, `${s.code} ${s.name}`),
-      h('div', { class: 'meta' }, 'One-time setup'), h('ul', {}, s.setup.map((i) => h('li', {}, i))),
+      h('div', { class: 'meta' }, s.code === 'CUSTOM' ? 'Setup' : 'One-time setup'), h('ul', {}, s.setup.map((i) => h('li', {}, i))),
       h('div', { class: 'meta' }, 'Monthly management'), h('ul', {}, s.monthly.map((i) => h('li', {}, i))))),
     h('h2', {}, 'Fees'),
     h('table', {}, h('thead', {}, h('tr', {}, h('th', {}, 'Item'), h('th', {}, 'Billing'), h('th', { class: 'num' }, 'Qty'), h('th', { class: 'num' }, 'Rate'), h('th', { class: 'num' }, 'Amount'))),
