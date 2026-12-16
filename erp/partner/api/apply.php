@@ -59,7 +59,7 @@ try {
     }
 
     $email = strtolower($v['Email1']);
-    $taken = db_val('SELECT 1 FROM users_tb1 WHERE Uname1 = ?', [$uname]);
+    $taken = db_val('SELECT 1 FROM users_tb1 WHERE LOWER(Uname1) = ?', [strtolower($uname)]);
     // an email may apply again only after a rejected application (that login is Disabled, the partner Inactive)
     $emailUsed = db_val("SELECT 1 FROM users_tb1 WHERE LOWER(Uemail1) = ? AND Ustats1 <> 'Disabled'", [$email])
         || db_val("SELECT 1 FROM cgo_partners_tb1 WHERE LOWER(Email1) = ? AND NOT (Status1 = 'Inactive' AND Kyc1 = 'Rejected')", [$email]);

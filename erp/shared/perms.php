@@ -149,7 +149,7 @@ const PERM_CATALOG = [
     'cto.ghl.manage'              => ['Manage GHL', ['CTO', 'IT']],
     'cto.assets.view'             => ['View assets', ['CTO', 'IT', 'PM', 'ACCTMGR', 'CEO']],
     'cto.assets.manage'           => ['Manage assets', ['CTO', 'IT']],
-    'cto.vault.reveal'            => ['Reveal vault secrets (MFA)', ['CTO', 'IT', 'PM', 'DIVMGR', 'STAFF']],
+    'cto.vault.reveal'            => ['Reveal vault secrets', ['CTO', 'IT', 'PM', 'DIVMGR', 'STAFF']],
     'cto.vault.manage'            => ['Manage vault', ['CTO', 'IT']],
     'cto.security.view'           => ['View security register', ['CTO', 'IT', 'CEO', 'COO']],
     'cto.security.manage'         => ['Manage security register', ['CTO']],
@@ -167,7 +167,8 @@ const ALL_ACCESS_KEYS = [
         'cgo.oneperson', 'cfo.approvals.view', 'cfo.approvals.decide', 'cfo.billing.view', 'cfo.billing.manage', 'cfo.billing.approve', 'cfo.billing.void', 'cfo.payments.verify', 'cfo.collections.view',
         'cfo.collections.manage', 'cfo.margin.view', 'cto.scope.review', 'coo.projects.view', 'coo.projects.manage', 'coo.projects.activate', 'coo.onboarding.manage', 'coo.tasks.assign', 'coo.tasks.submit',
         'coo.qa.assign', 'coo.qa.review', 'coo.qa.test', 'coo.qa.verify', 'coo.clientreview.send', 'coo.handover.manage', 'coo.timesheets.approve', 'coo.capacity.view', 'coo.reports.prepare', 'coo.reports.qa',
-        'coo.reports.approve', 'coo.reports.send', 'coo.support.view', 'coo.support.manage', 'coo.success.manage', 'coo.notices.send', 'chro.workforce.approve'];
+        'coo.reports.approve', 'coo.reports.send', 'coo.support.view', 'coo.support.manage', 'coo.success.manage', 'coo.notices.send', 'chro.workforce.approve',
+        'cto.assets.view', 'cto.vault.reveal'];
 
 /**
  * Whole department: the holder counts as that department's chief besides their own role, and its queue is theirs.

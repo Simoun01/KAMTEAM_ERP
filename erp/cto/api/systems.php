@@ -217,7 +217,6 @@ try {
             if (!db_val('SELECT 1 FROM cto_systems_tb1 WHERE SYSid1 = ?', [$id])) {
                 json_error('NOT FOUND', 404);
             }
-            require_fresh_mfa((string) ($in['mfa'] ?? ''));
             vault_store('cto_systems_tb1', $id, (string) ($in['secret'] ?? ''));
             json_out(['saved' => true]);
     }

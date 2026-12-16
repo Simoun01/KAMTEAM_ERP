@@ -19,32 +19,30 @@ export async function withReason(title, mod, action, body = {}, { label = 'Reaso
   return act(mod, action, { ...body, Note1: note }, msg || 'SAVED', after);
 }
 
-/** Vault reveal: fresh MFA code → secret shown for 30 seconds, never copied into the page state. */
+/** Vault reveal: opens straight away (no MFA code), shown for 30 seconds, never copied into the page state. Still audited. */
 export async function revealSecret(mod, id, name) {
-  const r = await formModal({
-    title: `REVEAL // ${name}`, submitLabel: 'REVEAL FOR 30 SECONDS →',
-    intro: 'Every reveal is audited. Never paste it into notes, tasks, chat or AI tools.',
-    fields: [{ name: 'mfa', label: 'Authenticator code (6 digits)', type: 'text', required: true, autocomplete: 'one-time-code' }],
-    onSubmit: (v) => post(mod, 'reveal', { id, mfa: v.mfa }),
-  });
+  let r;
+  try { r = await post(mod, 'reveal', { id }); } catch (e) { toast(e.message, 'err'); return; }
   if (!r || !r.secret) return;
-  const box = h('div', { class: 'secret mono', style: { fontSize: '18px', background: 'var(--sand)', padding: '12px', borderRadius: '6px', overflowWrap: 'anywhere' } }, r.secret);
+  const box = h('div', { class: 'secret', style: { fontSize: '18px', padding: '12px', borderRadius: '6px', overflowWrap: 'anywhere' } }, r.secret);
+  const copy = h('button', { class: 'sm', on: { click: async () => {
+    try { await navigator.clipboard.writeText(r.secret); copy.textContent = 'COPIED'; } catch { copy.textContent = 'SELECT IT // PRESS CTRL+C'; }
+  } } }, 'COPY →');
   const left = h('div', { class: 'mono small muted' }, '30 S');
-  const m = modal({ title: 'SECRET // HIDES IN 30 SECONDS', body: h('div', { class: 'stack' }, box, left) });
+  const m = modal({ title: `${name} // HIDES IN 30 SECONDS`, body: h('div', { class: 'stack' }, box, h('div', { class: 'row' }, copy, left), h('div', { class: 'small muted' }, 'This reveal is recorded. Never paste it into notes, tasks, chat or AI tools.')) });
   let s = r.seconds || 30;
   const t = setInterval(() => { s--; left.textContent = s + ' S'; if (s <= 0) { clearInterval(t); box.textContent = '••••••••'; m.close(); } }, 1000);
 }
 
-/** Vault store (rotate): fresh MFA + new secret. */
+/** Vault store (rotate): new secret (no MFA code). */
 export async function setSecret(mod, id, name) {
   return formModal({
     title: `SAVE / ROTATE SECRET // ${name}`, submitLabel: 'ENCRYPT & SAVE →',
     intro: 'Stored encrypted in the ERP vault (Secret1). It is never shown in lists, exports or logs. Rotating records today as Rotated1.',
     fields: [
       { name: 'secret', label: 'New secret', type: 'password', required: true, autocomplete: 'new-password' },
-      { name: 'mfa', label: 'Your authenticator code', type: 'text', required: true, autocomplete: 'one-time-code' },
     ],
-    onSubmit: (v) => post(mod, 'secret_set', { id, secret: v.secret, mfa: v.mfa }),
+    onSubmit: (v) => post(mod, 'secret_set', { id, secret: v.secret }),
   }).then((r) => { if (r) { toast('SECRET SAVED // ENCRYPTED'); rerender(); } });
 }
 

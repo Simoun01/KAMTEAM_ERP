@@ -34,6 +34,9 @@ export function proposalDoc(p) {
       payRows(p))),
     p.AiLimit1 ? h('div', { class: 'legal' }, 'AI use limit agreed with the client: ' + p.AiLimit1) : null,
     h('div', { class: 'legal' }, 'Third-party costs (ad spend, hosting, subscriptions) are billed only when listed in the order form.'),
+    // Account ownership + milestones and deliverables: the server's wording (account_terms), the same text the contract carries.
+    (p.accountTerms || []).map(([head, rows]) => [h('h2', {}, head),
+      rows.map(([label, text]) => h('p', { style: { margin: '0 0 10px' } }, h('strong', {}, label + '. '), text))]),
     h('div', { class: 'meta', style: { marginTop: '18px' } }, `Printed ${new Date().toISOString().slice(0, 10)} · Prices in ${p.Currency1 || 'USD'}`));
 }
 

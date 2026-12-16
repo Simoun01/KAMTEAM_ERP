@@ -27,6 +27,11 @@ async function call(file, action, body, method = 'POST') {
   const ct = res.headers.get('content-type') || '';
   if (!ct.includes('json')) throw new Error('SERVER NOT AVAILABLE // PHP IS REQUIRED FOR SIGN-IN');
   const j = await res.json();
+  // The page sat open until its sign-in session ran out: get a fresh token and send the same thing once more.
+  if (!j.ok && res.status === 403 && /^CSRF/.test(j.error || '') && method !== 'GET' && !body._retried) {
+    csrf = (await call('login', 'csrf', {}, 'GET')).csrf;
+    return call(file, action, { ...body, _retried: true }, method);
+  }
   if (!j.ok) throw new Error(j.error || 'FAILED');
   if (j.data && j.data.csrf) csrf = j.data.csrf;
   return j.data;
@@ -44,7 +49,17 @@ function form(fields, submitLabel, onSubmit, extra = []) {
 }
 function input(id, label, type = 'text', attrs = {}) {
   const i = h('input', { id, type, required: true, ...attrs });
-  return { el: h('div', { class: 'field' }, h('label', { for: id }, label), i), i };
+  if (type !== 'password') return { el: h('div', { class: 'field' }, h('label', { for: id }, label), i), i };
+  // Passwords are case-sensitive: let people see what they typed, and warn when Caps Lock is on.
+  const eye = h('button', { type: 'button', class: 'sm', 'aria-label': 'Show password', style: { flex: '0 0 auto' }, on: { click: () => {
+    const show = i.type === 'password'; i.type = show ? 'text' : 'password'; eye.textContent = show ? 'HIDE' : 'SHOW'; i.focus();
+  } } }, 'SHOW');
+  const caps = h('div', { class: 'mono small', style: { color: 'var(--red, #c0392b)', marginTop: '4px' }, hidden: true }, 'CAPS LOCK IS ON // PASSWORDS ARE CASE-SENSITIVE');
+  const capsCheck = (e) => { if (e.getModifierState) caps.hidden = !e.getModifierState('CapsLock'); };
+  i.addEventListener('keydown', capsCheck); i.addEventListener('keyup', capsCheck);
+  i.addEventListener('blur', () => { caps.hidden = true; });
+  i.style.flex = '1 1 auto';
+  return { el: h('div', { class: 'field' }, h('label', { for: id }, label), h('div', { style: { display: 'flex', gap: '6px', alignItems: 'center' } }, i, eye), caps), i };
 }
 
 function showLogin() {

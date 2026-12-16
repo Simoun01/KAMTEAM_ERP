@@ -129,6 +129,14 @@ function agreement_blocks(int $ctrId): array
             ['Automatic renewal', !$c['End1'] ? 'Not needed: the contract has no end date' : ((int) $c['AutoRenew1'] ? "Yes, unless cancelled with {$c['NoticeDays1']} days notice" : 'No')],
             ['Reports', $c['Cadence1']], [$c['End1'] ? 'Total for the whole term' : 'Total for the first ' . ONGOING_VALUE_MONTHS . ' months', doc_money((string) $c['Total1'])],
         ]))], ['sub', 'Project terms'], ['kv', $terms]];
+    if (!empty($o['accountTerms'])) { // contracts sent before this section existed stay word for word as signed
+        foreach (account_terms($client) as [$head, $rows]) {
+            $b[] = ['h', $head];
+            foreach ($rows as [$label, $text]) {
+                array_push($b, ['sub', $label], ['p', $text]);
+            }
+        }
+    }
     foreach (proposal_schedules((int) $c['PROid1']) as $s) {
         $b[] = ['h', 'Service schedule: ' . $s['name']];
         foreach (['setup' => setup_label([$s]), 'monthly' => 'Monthly management'] as $part => $label) {

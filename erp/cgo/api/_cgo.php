@@ -338,6 +338,7 @@ function order_defaults(array $p = []): array
         'refund' => 'Setup deposit non-refundable once work starts', 'suspension' => 'After 30 days overdue', 'exit' => 'Handover of access list and materials; no copies kept',
         'ownership' => 'Client owns deliverables on full payment', 'liability' => 'Capped at fees paid in the prior 3 months', 'law' => 'Philippines; venue Makati City',
         'thirdPartyCosts' => 'Ad spend, hosting and subscriptions billed only when listed here', 'noGuarantee' => rtrim(NO_GUARANTEE, '.'),
+        'accountTerms' => 1, // account ownership + milestones and deliverables sections (account_terms)
     ];
 }
 
@@ -719,12 +720,34 @@ function reprice_deal_proposals(int $dealId, array $deal): array
     return [$done, $locked];
 }
 
+/**
+ * Account ownership + milestones and deliverables: one wording for the printed proposal and the contract.
+ * [[heading, [[label, text], ...]], ...]. A contract carries it when its order form has accountTerms = 1
+ * (new contracts, and sent ones brought up to date), so a signed contract never changes afterwards.
+ */
+function account_terms(string $client): array
+{
+    return [
+        ['Account ownership and admin access', [
+            ['Ownership', "$client owns all social media, Google, Yelp and website accounts that belong to it, including Facebook, TikTok, Instagram, LinkedIn, YouTube and Google Business Profiles, and its domain, hosting and website logins. This includes accounts KAM TEAM creates for it under this engagement."],
+            ['Admin rights', "$client keeps primary owner and administrator rights to its accounts at all times. KAM TEAM receives only the access it needs to perform the services, and will not remove or limit the owner's access or transfer ownership of any account."],
+            ['Handover', 'On request, and when this engagement ends, KAM TEAM will hand over all logins, recovery details and admin rights it holds for these accounts, and will remove its own access when asked.'],
+        ]],
+        ['Milestones and deliverables', [
+            ['Planning', "As soon as $client's client portal account is created, KAM TEAM may set up the project's milestones and assign its deliverables to KAM TEAM staff, based on this proposal and the contract it leads to. Planning them does not wait for a payment, and does not change the payment terms."],
+            ['Visibility', "$client can follow every milestone and deliverable, with its due date and progress, in the client portal from that moment."],
+            ['Scope', 'Milestones and deliverables follow the packages and schedules agreed here. Anything beyond them needs a written change order first.'],
+        ]],
+    ];
+}
+
 /** Everything the printable proposal shows. */
 function proposal_document(array $p): array
 {
     $p = proposal_amounts($p);
     $p['schedules'] = proposal_schedules((int) $p['PROid1']);
     $p['preparedBy'] = db_val('SELECT Unamefull1 FROM users_tb1 WHERE Uid1 = ?', [$p['OwnerUid1']]);
+    $p['accountTerms'] = account_terms((string) (($p['Legal1'] ?? '') ?: ($p['Company1'] ?? 'The client')));
     return $p;
 }
 

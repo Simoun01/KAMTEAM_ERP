@@ -52,7 +52,9 @@ try {
         json_error('TOO MANY ATTEMPTS FROM THIS NETWORK // WAIT 15 MINUTES', 429);
     }
 
-    $u = db_one('SELECT * FROM users_tb1 WHERE Uname1 = ?', [$name]);
+    // Username: capitals never matter (MySQL ignores them, Supabase/Postgres does not, so compare in lowercase on both).
+    // Password: always exact, capitals included.
+    $u = db_one('SELECT * FROM users_tb1 WHERE LOWER(Uname1) = ? ORDER BY Uid1 LIMIT 1', [$name]);
     if (!$u) {
         password_verify($pass, DUMMY_HASH); // equal timing
         audit('LOGIN_FAIL', null, null, ['username' => mb_substr($name, 0, 50)], null);

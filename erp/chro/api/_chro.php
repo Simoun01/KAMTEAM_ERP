@@ -286,7 +286,7 @@ function create_hire(array $v): array
     if (!preg_match('/^[a-z0-9._-]{3,50}$/', $v['Uname1'])) {
         json_error('USERNAME: 3-50 LOWERCASE LETTERS, DIGITS, DOT, DASH OR UNDERSCORE', 422);
     }
-    if (db_val('SELECT 1 FROM users_tb1 WHERE Uname1 = ?', [$v['Uname1']])) {
+    if (db_val('SELECT 1 FROM users_tb1 WHERE LOWER(Uname1) = ?', [strtolower($v['Uname1'])])) {
         json_error('USERNAME ALREADY EXISTS', 409);
     }
     if (!empty($v['Uemail1']) && db_val('SELECT 1 FROM users_tb1 WHERE Uemail1 = ?', [$v['Uemail1']])) {

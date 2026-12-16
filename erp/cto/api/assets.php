@@ -220,7 +220,6 @@ try {
             if ($r['Access1'] !== 'Shared Login') {
                 json_error('ONLY SHARED-LOGIN ASSETS KEEP A SECRET // INVITATIONS NEED NONE', 409);
             }
-            require_fresh_mfa((string) ($in['mfa'] ?? ''));
             vault_store('cto_assets_tb1', $id, (string) ($in['secret'] ?? ''));
             json_out(['saved' => true]);
 

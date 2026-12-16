@@ -86,7 +86,7 @@ function final_check(array $c): array
 }
 
 try {
-    $a = action(['list', 'get', 'renewals'], ['update', 'send_compliance', 'send', 'sign', 'cancel', 'end', 'renewal_deal']);
+    $a = action(['list', 'get', 'renewals'], ['update', 'send_compliance', 'send', 'refresh_terms', 'sign', 'cancel', 'end', 'renewal_deal']);
     $in = input();
 
     switch ($a) {
@@ -188,7 +188,7 @@ try {
                 }
                 $o['noGuarantee'] = rtrim(NO_GUARANTEE, '.'); // always present, never edited
                 claims_guard(array_diff_key($o, ['noGuarantee' => 1]));
-                $v['Order1'] = json_encode($o + array_intersect_key(json_decode((string) $c['Order1'], true) ?: [], ['setupParts' => 1, 'special' => 1]), JSON_UNESCAPED_UNICODE);
+                $v['Order1'] = json_encode($o + array_intersect_key(json_decode((string) $c['Order1'], true) ?: [], ['setupParts' => 1, 'special' => 1, 'accountTerms' => 1]), JSON_UNESCAPED_UNICODE);
             }
             $start = $v['Start1'] ?? $c['Start1'];
             $end = array_key_exists('End1', $v) ? $v['End1'] : $c['End1'];
@@ -268,11 +268,35 @@ try {
                 json_error('WAITING FOR THE CFO // THE CONTRACT REVIEW IS NOT APPROVED YET', 409);
             }
             db_tx(function () use ($c) {
+                // every contract sent from now on carries the account ownership + milestones sections
+                $o = json_decode((string) $c['Order1'], true) ?: [];
+                if (empty($o['accountTerms'])) {
+                    db_update('cgo_contracts_tb1', 'CTRid1', (int) $c['CTRid1'], ['Order1' => json_encode($o + ['accountTerms' => 1], JSON_UNESCAPED_UNICODE)]);
+                }
                 db_update('cgo_contracts_tb1', 'CTRid1', (int) $c['CTRid1'], ['Status1' => 'Sent']);
                 audit('STATUS', 'cgo_contracts_tb1:' . $c['CTRid1'], ['Status1' => 'Compliance Review'], ['Status1' => 'Sent']);
                 publish_agreement((int) $c['CTRid1']);
             });
             json_out(['message' => 'SENT // THE CLIENT CAN SIGN IT IN THE PORTAL NOW']);
+
+        case 'refresh_terms':
+            // A contract sent before the account ownership + milestones sections existed: add them and send the new PDF.
+            // Only while the client has not signed; a signed contract never changes.
+            require_perm('cgo.contracts.manage');
+            $c = contract_get(req_id());
+            $o = json_decode((string) $c['Order1'], true) ?: [];
+            if ($c['Status1'] !== 'Sent' || client_signed_file((int) $c['CTRid1'])) {
+                json_error("CONTRACT IS {$c['Status1']} // ONLY A SENT, UNSIGNED CONTRACT CAN BE UPDATED (AFTER SIGNING: A CHANGE ORDER)", 409);
+            }
+            if (!empty($o['accountTerms'])) {
+                json_error('THIS CONTRACT ALREADY HAS THE NEW TERMS', 409);
+            }
+            db_tx(function () use ($c, $o) {
+                db_update('cgo_contracts_tb1', 'CTRid1', (int) $c['CTRid1'], ['Order1' => json_encode($o + ['accountTerms' => 1], JSON_UNESCAPED_UNICODE)]);
+                audit('UPDATE', 'cgo_contracts_tb1:' . $c['CTRid1'], ['accountTerms' => 0], ['accountTerms' => 1, 'reason' => 'Account ownership and milestones sections added; PDF sent again']);
+                publish_agreement((int) $c['CTRid1']);
+            });
+            json_out(['message' => 'UPDATED // THE CLIENT NOW SIGNS THE NEW VERSION IN THE PORTAL']);
 
         case 'sign':
             require_perm('cgo.contracts.sign');

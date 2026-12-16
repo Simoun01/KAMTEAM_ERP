@@ -9,21 +9,31 @@ const VAULT_TABLES = [
 ];
 const ACTIVE_PROJECT_STATUSES = ['Onboarding', 'Active', 'On Hold', 'Handover', 'Recurring'];
 
-/** True when the user is allocated to an active project of the client (the vault "collection"). */
+/**
+ * True when the user works on an active project of the client (the vault "collection"):
+ * anyone who manages every project (All Access, COO), the project's PM / Division Manager / recurring owner,
+ * a producer with an open task on it, or someone with hours planned on it (last 30 days or ahead).
+ */
 function vault_in_client_collection(int $uid, int $cliId): bool
 {
+    if ($uid === me_id() && can('coo.projects.manage')) {
+        return true;
+    }
+    $active = "p.Status1 IN ('Onboarding','Active','On Hold','Handover','Recurring')";
     return (bool) db_val(
-        "SELECT 1 FROM coo_allocations_tb1 a
-           JOIN coo_projects_tb1 p ON p.PRJid1 = a.PRJid1
-           JOIN vw_contracts1 c ON c.CTRid1 = p.CTRid1
-          WHERE a.WorkerUid1 = ? AND c.CLIid1 = ? AND p.Status1 IN ('Onboarding','Active','On Hold','Handover','Recurring')
-            AND a.Week1 >= DATE_SUB(CURDATE(), INTERVAL 7 DAY) AND a.Hours1 > 0
+        "SELECT 1 FROM coo_projects_tb1 p JOIN vw_contracts1 c ON c.CTRid1 = p.CTRid1
+          WHERE c.CLIid1 = ? AND $active AND (
+                ? IN (p.PmUid1, p.DivUid1, p.RecurringUid1)
+             OR EXISTS (SELECT 1 FROM coo_deliverables_tb1 d WHERE d.PRJid1 = p.PRJid1 AND d.ProducerUid1 = ?
+                          AND d.Status1 IN ('Not Started','In Progress','For Review','Blocked','On Hold'))
+             OR EXISTS (SELECT 1 FROM coo_allocations_tb1 a WHERE a.PRJid1 = p.PRJid1 AND a.WorkerUid1 = ?
+                          AND a.Hours1 > 0 AND a.Week1 >= DATE_SUB(CURDATE(), INTERVAL 30 DAY)))
           LIMIT 1",
-        [$uid, $cliId]
+        [$cliId, $uid, $uid, $uid]
     );
 }
 
-/** Checks permission + a fresh MFA code, decrypts Secret1, audits REVEAL. */
+/** Checks permission + assigned team, decrypts Secret1, audits REVEAL (no MFA code asked). */
 function vault_reveal(string $table, int $id): string
 {
     if (!isset(VAULT_TABLES[$table])) {
@@ -41,10 +51,9 @@ function vault_reveal(string $table, int $id): string
         // Company tool secrets: CTO/IT only. Client secrets: the client's assigned team only.
         if ($table === 'cto_systems_tb1' || $row['CLIid1'] === null || !vault_in_client_collection($u['Uid1'], (int) $row['CLIid1'])) {
             audit('REVEAL_DENIED', "$table:$id", null, null);
-            json_error('NOT IN THIS CLIENT\'S ASSIGNED TEAM', 403);
+            json_error($table === 'cto_systems_tb1' ? 'COMPANY TOOL PASSWORDS ARE FOR CTO / IT ONLY' : 'ONLY THIS CLIENT\'S PROJECT TEAM CAN OPEN IT // ASK THE PM TO ADD YOU', 403);
         }
     }
-    require_fresh_mfa((string) (input()['mfa'] ?? ''));
     audit('REVEAL', "$table:$id", null, ['shown_seconds' => 30]);
     return decrypt_field($row['Secret1']);
 }

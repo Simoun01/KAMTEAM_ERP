@@ -233,7 +233,7 @@ try {
             if (!preg_match('/^[a-z0-9._-]{3,50}$/', $v['Uname1'])) {
                 json_error('USERNAME: 3-50 LOWERCASE LETTERS, DIGITS, DOT, DASH OR UNDERSCORE', 422);
             }
-            if (db_val('SELECT 1 FROM users_tb1 WHERE Uname1 = ?', [$v['Uname1']])) {
+            if (db_val('SELECT 1 FROM users_tb1 WHERE LOWER(Uname1) = ?', [strtolower($v['Uname1'])])) {
                 json_error('USERNAME ALREADY EXISTS', 409);
             }
             only_one_ceo($v['Utype1']);
@@ -271,7 +271,7 @@ try {
             }
             $name = trim((string) preg_replace('/[^a-z0-9]+/', '.', strtolower(explode('@', (string) $con['Email1'])[0])), '.');
             $base = strtolower((string) $con['Code1']) . '.' . substr($name !== '' ? $name : 'client', 0, 30); // e.g. cl-0102.maria
-            for ($un = $base, $k = 2; db_val('SELECT 1 FROM users_tb1 WHERE Uname1 = ?', [$un]); $k++) {
+            for ($un = $base, $k = 2; db_val('SELECT 1 FROM users_tb1 WHERE LOWER(Uname1) = ?', [strtolower($un)]); $k++) {
                 $un = $base . $k;
             }
             $pw = temp_password();
