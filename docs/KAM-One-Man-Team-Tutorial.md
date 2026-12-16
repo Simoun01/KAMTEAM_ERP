@@ -1,4 +1,4 @@
-# One-Man Team Tutorial
+# All Access Tutorial
 
 Version 1.7.1, December 2026. How to set up your account and take a client from first contact to first invoice, alone. For everyone with an All Access account. The client in the pictures, Sunrise Bakery, is made up. A pink box marks the button to click.
 
@@ -289,6 +289,18 @@ The invoice says which part of the setup fee and which half month it is for.
 **00 OVERVIEW** lists what waits for the client. Each color has one meaning: **red** is urgent (late, due today or about to expire), **orange** is important, **green** is when they can, and **blue** is news.
 
 ![Client overview](img/omt/28-overview.png)
+
+### Plan the milestones and give tasks to employees
+
+Your All Access account leads every project, so you can do this yourself. You do not need to be the project's PM.
+
+1. Open **COO // DELIVERY → 02 PROJECTS & TASKS** and click the project. Starting the client (step 8) already planned its first tasks.
+2. **Add a milestone:** open a task, click **EDIT →**, tick **Milestone**, and click **SAVE →**. Or click **NEW TASK →** and tick **Milestone** in the form. The client sees it at once under **01 PROJECTS → MILESTONES**, with its deadline and status.
+3. **Give a task to an employee:** click **NEW TASK →**. In **Assigned to (producer)**, pick the employee, then fill in the deadline and the acceptance criteria and click **SAVE →**. The task appears in that employee's **MY TASKS**.
+
+Full steps with pictures are in two guides: *2. KAM-Milestones-Tutorial* and *3. KAM-Employee-Deliverables-Tutorial*. Give the second guide to every employee who does the work.
+
+**NEW TASK →** shows only after step 8 (Start the client). Before that the project does not exist yet.
 
 ### Give the client the finished work
 
