@@ -778,7 +778,14 @@ function create_contract(array $p, int $uid): array
 function proposal_decide(array $p, string $decision, ?string $note, ?string $client = null, bool $tell = true): array
 {
     $ref = 'cgo_proposals_tb1:' . $p['PROid1'];
-    if ($p['Status1'] !== 'Sent') {
+    // An accepted proposal whose contract nobody signed yet can still be declined: its contract is then cancelled.
+    $from = $p['Status1'];
+    if ($decision === 'Declined' && $from === 'Accepted') {
+        $k = live_contract((int) $p['PROid1']);
+        if (db_val("SELECT 1 FROM cgo_contracts_tb1 WHERE PROid1 = ? AND Status1 IN ('Signed','Ended') LIMIT 1", [$p['PROid1']]) || ($k && client_signed_file((int) $k['CTRid1']))) {
+            json_error($client ? 'THE CONTRACT IS ALREADY SIGNED // CONTACT YOUR ACCOUNT MANAGER TO END IT' : 'ITS CONTRACT IS SIGNED // END THE CONTRACT IN 04 CONTRACTS INSTEAD', 409);
+        }
+    } elseif ($from !== 'Sent') {
         json_error($client ? 'THIS PROPOSAL IS ' . strtoupper($p['Status1']) . ' // IT CAN NO LONGER BE ANSWERED' : "PROPOSAL IS {$p['Status1']} // ONLY A SENT PROPOSAL IS ACCEPTED OR DECLINED", 409);
     }
     if ($decision === 'Declined' && empty($note)) {
@@ -787,20 +794,20 @@ function proposal_decide(array $p, string $decision, ?string $note, ?string $cli
     if ($decision === 'Accepted' && db_val("SELECT 1 FROM cgo_proposals_tb1 p JOIN cgo_contracts_tb1 t ON t.PROid1 = p.PROid1 WHERE p.DEALid1 = ? AND p.PROid1 <> ? AND p.Status1 = 'Accepted' AND t.Status1 NOT IN ('Cancelled','Ended') LIMIT 1", [$p['DEALid1'], $p['PROid1']])) {
         json_error($client ? 'YOU ALREADY ACCEPTED ANOTHER VERSION OF THIS PROPOSAL // CONTACT US FOR A CHANGE' : 'THIS DEAL ALREADY HAS AN ACCEPTED PROPOSAL WITH A LIVE CONTRACT // A CHANGE IS A NEW DEAL', 409);
     }
-    return db_tx(function () use ($p, $decision, $note, $client, $ref, $tell) {
+    return db_tx(function () use ($p, $decision, $note, $client, $ref, $tell, $from) {
         $upd = ['Status1' => $decision, 'Decided1' => date('Y-m-d')];
         // only one answer counts, also when the client and staff click at the same moment
-        if (!db_exec("UPDATE cgo_proposals_tb1 SET Status1 = ?, Decided1 = ? WHERE PROid1 = ? AND Status1 = 'Sent'", [$decision, $upd['Decided1'], $p['PROid1']])) {
+        if (!db_exec("UPDATE cgo_proposals_tb1 SET Status1 = ?, Decided1 = ? WHERE PROid1 = ? AND Status1 = ?", [$decision, $upd['Decided1'], $p['PROid1'], $from])) {
             json_error('THIS PROPOSAL WAS JUST ANSWERED // REFRESH THE PAGE', 409);
         }
-        audit($client ? ($decision === 'Accepted' ? 'CLIENT_ACCEPT' : 'CLIENT_DECLINE') : 'STATUS', $ref, ['Status1' => 'Sent'], $upd + ($note ? ['why' => $note] : []));
+        audit($client ? ($decision === 'Accepted' ? 'CLIENT_ACCEPT' : 'CLIENT_DECLINE') : 'STATUS', $ref, ['Status1' => $from], $upd + ($note ? ['why' => $note] : []));
         $out = [];
         if ($decision === 'Accepted') {
             deal_advance((int) $p['DEALid1'], 'Negotiation', 'Proposal accepted' . ($client ? ' by the client in the portal' : ''));
             // in one-person mode the contract went out together with the proposal: keep that one
             $out = live_contract((int) $p['PROid1']) ?? create_contract($p, $client ? (int) $p['OwnerUid1'] : me_id());
         } else {
-            withdraw_contract((int) $p['PROid1'], 'The client declined the proposal');
+            withdraw_contract((int) $p['PROid1'], $client ? 'The client declined the proposal' : 'Marked declined');
         }
         if ($client && $tell) {
             portal_note($ref, 'Review', 'CLIENT ' . strtoupper($decision) . ($note ? ': ' . $note : ''));

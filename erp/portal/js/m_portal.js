@@ -369,13 +369,14 @@ async function proposalPage(el, id) {
     try { const r = await post('proposals', 'decide', { id: p.PROid1, decision, Note1: n || undefined }); toast(r.message); rerender(); } catch (e) { toast(e.message, 'err'); }
   };
   const changes = () => h('button', { on: { click: () => answer('Declined', { title: 'ASK FOR CHANGES OR DECLINE', body: 'Tell us everything you want different in one message. We send you a new version to sign.', reason: 'What to change, or why not (required)', confirmLabel: 'SEND →' }) } }, 'ASK FOR CHANGES →');
+  const decline = () => h('button', { class: 'danger', on: { click: () => answer('Declined', { title: 'DECLINE THIS PROPOSAL', body: 'You are not going ahead with this proposal' + (c ? ' and its contract. The contract is withdrawn and cannot be signed anymore.' : '.') + ' Your KAM TEAM contact is told at once.', reason: 'Why (required)', confirmLabel: 'DECLINE →', danger: true }) } }, 'DECLINE PROPOSAL →');
   const toSign = () => h('button', { class: 'primary', on: { click: () => document.getElementById('sign-here').scrollIntoView({ behavior: 'smooth', block: 'start' }) } }, 'GO TO SIGNATURE ↓');
   const accept = () => h('button', { class: 'primary', on: { click: () => answer('Accepted', { title: 'ACCEPT THIS PROPOSAL', body: 'You agree to the packages and prices in this proposal. The contract to sign then appears on this page. Nothing is billed before you sign it.', reason: 'Comment (optional)', reasonRequired: false, confirmLabel: 'ACCEPT →' }) } }, 'ACCEPT PROPOSAL →');
   const open = p.Status1 === 'Sent'; const signing = !!c?.canSign;
   const note = signing ? `READ THE PROPOSAL AND THE CONTRACT BELOW, THEN SIGN ONCE AT THE END${open ? ' // VALID UNTIL ' + fmt.date(p.Valid1) : ''}`
     : c?.signedPdf ? `YOU SIGNED THIS CONTRACT ON ${fmt.date(c.signedOn)} // THANK YOU. DOWNLOAD YOUR SIGNED COPY ABOVE`
       : { Sent: `WAITING FOR YOUR ANSWER // VALID UNTIL ${fmt.date(p.Valid1)}`, Accepted: `YOU ACCEPTED THIS PROPOSAL ON ${fmt.date(p.Decided1)} // THE CONTRACT TO SIGN WILL APPEAR HERE`, Declined: `YOU ANSWERED ON ${fmt.date(p.Decided1)} // WE WILL SEND YOU A NEW VERSION OR CONTACT YOU`, Expired: 'THIS VERSION IS NO LONGER OPEN // A NEWER ONE MAY BE IN YOUR LIST' }[p.Status1];
-  const buttons = () => h('div', { class: 'row no-print' }, signing ? toSign() : open ? accept() : null, open ? changes() : null);
+  const buttons = () => h('div', { class: 'row no-print' }, signing ? toSign() : open ? accept() : null, open || signing ? changes() : null, open || signing ? decline() : null);
   el.append(h('div', { class: 'banner' + (signing || open ? ' warn' : '') }, note));
   if (signing || open) el.append(buttons());
   el.append(h('div', { style: { marginTop: '16px' } }, doc));
