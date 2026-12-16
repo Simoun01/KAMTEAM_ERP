@@ -16,6 +16,15 @@ function no_deposit(array $c): bool
     return isset($c['DownPct1']) && (float) $c['DownPct1'] === 0.0;
 }
 
+/**
+ * Monthly fee only: a custom package with no setup fee (Setup1 = 0). Nothing is due before work starts, so there is no deposit
+ * to wait for; billing stays as chosen (monthly, or biweekly halves of the monthly fee) from MonthlyStart1.
+ */
+function no_setup_fee(array $c): bool
+{
+    return isset($c['Setup1']) && (float) $c['Setup1'] === 0.0 && (float) ($c['MRR1'] ?? 0) > 0;
+}
+
 /** Over how many biweekly invoices the setup fee of a no-deposit contract is divided. */
 function setup_parts(array $c): int
 {

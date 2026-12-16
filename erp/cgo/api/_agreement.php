@@ -49,13 +49,22 @@ const AGREEMENT_NO_DEPOSIT = [
         . 'The parties acknowledge that no setup deposit is required, the division of the setup fee over the biweekly invoices, and the KAM / Affiliate Marketing allocation described in clause 3. Electronic signatures and counterparts may be used where permitted by applicable law.',
 ];
 
+/** The same contract with a monthly fee only (custom package, no setup fee): clause 3 and the acknowledgement say so. */
+const AGREEMENT_NO_SETUP = [
+    '3. Fees and payment' => 'All package prices are in USD. This engagement has no setup fee and no down payment: nothing is paid before work starts. The monthly fee is invoiced from the monthly billing start in the order form. Invoice due dates, taxes and approved third-party costs will be specified in the order form.',
+    'ack' => 'By signing below, each authorized representative agrees to the master service agreement, completed order form, selected service schedules and any expressly incorporated signed addenda. '
+        . 'The parties acknowledge that there is no setup fee and no down payment, and that the monthly fee is invoiced as stated in the order form. Electronic signatures and counterparts may be used where permitted by applicable law.',
+];
+
 /** The payment rows of the order form for a biweekly contract. $pay = deposit and balance. */
 function biweekly_rows(array $c, array $pay): array
 {
     $n = setup_parts($c);
     $m = plan_money((string) $c['Setup1'], (string) $c['MRR1'], $n);
     $rows = [];
-    if (no_deposit($c)) {
+    if (no_setup_fee($c)) {
+        // monthly fee only: nothing about a setup fee to pay
+    } elseif (no_deposit($c)) {
         $rows[] = ['Setup deposit', 'None. Nothing is paid before work starts'];
         $rows[] = ['How the setup fee is paid', $n === 1 ? doc_money((string) $m['part']) . ' on the first biweekly invoice, ' . doc_date($c['BalanceDue1'])
             : "In $n parts of " . doc_money((string) $m['part']) . ($m['lastPart'] !== $m['part'] ? ' (the last part is ' . doc_money((string) $m['lastPart']) . ')' : '') . ", one on each of the first $n biweekly invoices. First invoice: " . doc_date($c['BalanceDue1'])];
@@ -117,10 +126,10 @@ function agreement_blocks(int $ctrId): array
     $b = [['h', 'Parties'], ['kv', $party], ['h', 'Order form'], ['sub', 'Packages and prices (USD)'], ['kv', $fees], ['sub', 'Payment and dates'],
         ['kv', array_values(array_filter([
             $c['DiscountPct1'] !== '0.00' ? ['Discount on setup', rtrim(rtrim((string) $c['DiscountPct1'], '0'), '.') . '%'] : null,
-            ['Total setup fee', doc_money((string) $c['Setup1'])],
+            no_setup_fee($c) ? ['Setup fee', 'None. Monthly fee only: nothing is paid before work starts'] : ['Total setup fee', doc_money((string) $c['Setup1'])],
             ...($c['Frequency1'] === BIWEEKLY ? biweekly_rows($c, $pay) : [
-            [rtrim(rtrim((string) $c['DownPct1'], '0'), '.') . '% down payment, due on signing', doc_money((string) $pay['dep'])],
-            ['Remaining setup balance', doc_money((string) $pay['bal']) . ($c['BalanceDue1'] ? ', due ' . doc_date($c['BalanceDue1']) : '')],
+            no_setup_fee($c) ? null : [rtrim(rtrim((string) $c['DownPct1'], '0'), '.') . '% down payment, due on signing', doc_money((string) $pay['dep'])],
+            no_setup_fee($c) ? null : ['Remaining setup balance', doc_money((string) $pay['bal']) . ($c['BalanceDue1'] ? ', due ' . doc_date($c['BalanceDue1']) : '')],
             ['Monthly fee', doc_money((string) $c['MRR1']) . ($c['MonthlyStart1'] ? ', from ' . doc_date($c['MonthlyStart1']) : '')],
             ['Billing', "{$c['Frequency1']}, payment within {$c['Terms1']} days of the invoice"],
             ]),
@@ -147,9 +156,9 @@ function agreement_blocks(int $ctrId): array
     }
     $b[] = ['h', 'Master service agreement'];
     foreach (AGREEMENT_CLAUSES as [$title, $text]) {
-        array_push($b, ['sub', $title], ['p', no_deposit($c) ? AGREEMENT_NO_DEPOSIT[$title] ?? $text : $text]);
+        array_push($b, ['sub', $title], ['p', no_setup_fee($c) ? AGREEMENT_NO_SETUP[$title] ?? $text : (no_deposit($c) ? AGREEMENT_NO_DEPOSIT[$title] ?? $text : $text)]);
     }
-    array_push($b, ['h', 'Onboarding authorization'], ['ul', AGREEMENT_AUTHORIZATION], ['h', 'Agreement and signatures'], ['p', no_deposit($c) ? AGREEMENT_NO_DEPOSIT['ack'] : AGREEMENT_ACK], ['sign']);
+    array_push($b, ['h', 'Onboarding authorization'], ['ul', AGREEMENT_AUTHORIZATION], ['h', 'Agreement and signatures'], ['p', no_setup_fee($c) ? AGREEMENT_NO_SETUP['ack'] : (no_deposit($c) ? AGREEMENT_NO_DEPOSIT['ack'] : AGREEMENT_ACK)], ['sign']);
     return ['no' => $c['No1'], 'client' => $client, 'blocks' => $b];
 }
 

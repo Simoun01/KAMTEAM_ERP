@@ -128,6 +128,7 @@ try {
             $c['discountPct'] = db_val('SELECT DiscountPct1 FROM cgo_proposals_tb1 WHERE PROid1 = ?', [$c['PROid1']]);
             $c['deposit'] = (string) db_val('SELECT ROUND(CAST(? AS DECIMAL(18,2)) * CAST(? AS DECIMAL(5,2)) / 100, 2)', [$c['Setup1'], $c['DownPct1']]);
             $c['noDeposit'] = no_deposit($c);
+            $c['noSetup'] = no_setup_fee($c); // monthly fee only
             $c['parts'] = no_deposit($c) ? setup_parts($c) : 0;
             $c['plan'] = $c['Frequency1'] === BIWEEKLY ? plan_money((string) $c['Setup1'], (string) $c['MRR1'], setup_parts($c)) : null;
             $c['review'] = task_latest('CONTRACT_REVIEW', "cgo_contracts_tb1:$id");
@@ -242,7 +243,7 @@ try {
             $tid = db_tx(function () use ($c, $ref, $warn) {
                 close_reply((int) $c['PROid1'], 'Order form checked; contract sent on');
                 $tid = task_create('CONTRACT_REVIEW', 'cfo', $ref, "CONTRACT REVIEW // {$c['No1']} {$c['Company1']}", null, 'Compliance Officer', add_business_days(date('Y-m-d H:i:s'), 2), null,
-                    "Setup {$c['Setup1']} (" . (no_deposit($c) ? 'no deposit, over the first ' . setup_parts($c) . ' biweekly invoices' : '50% deposit') . "), MRR {$c['MRR1']}, total {$c['Total1']}, {$c['Start1']} to " . ($c['End1'] ?? 'no end date (ongoing)') . '.' . ((int) $c['Regulated1'] ? ' REGULATED CLIENT: DPA / HIPAA BAA required at signing.' : ''));
+                    (no_setup_fee($c) ? 'No setup fee (monthly fee only, no deposit)' : "Setup {$c['Setup1']} (" . (no_deposit($c) ? 'no deposit, over the first ' . setup_parts($c) . ' biweekly invoices' : '50% deposit') . ')') . ", MRR {$c['MRR1']}, total {$c['Total1']}, {$c['Start1']} to " . ($c['End1'] ?? 'no end date (ongoing)') . '.' . ((int) $c['Regulated1'] ? ' REGULATED CLIENT: DPA / HIPAA BAA required at signing.' : ''));
                 db_update('cgo_contracts_tb1', 'CTRid1', (int) $c['CTRid1'], ['Status1' => 'Compliance Review']);
                 audit('STATUS', $ref, ['Status1' => 'Draft'], ['Status1' => 'Compliance Review', 'task' => $tid] + ($warn ? ['sentWithWarnings' => $warn] : []));
                 if (one_person_approve($tid, 'CONTRACT CHECKED AND APPROVED WHEN SENT')) { // one-person mode: straight to signature
@@ -340,10 +341,10 @@ try {
                 }
                 $pk = implode(', ', array_column(db_all("SELECT DISTINCT s.Code1 FROM cgo_prolines_tb1 l JOIN cgo_services_tb1 s ON s.SRVid1 = l.SRVid1 WHERE l.PROid1 = ? AND l.Qty1 > 0", [$c['PROid1']]), 'Code1'));
                 $tid = task_create('ACTIVATION', 'cfo', $ref, "ACTIVATION // {$c['No1']} {$c['Company1']} ($pk)", null, 'CFO', add_business_days(date('Y-m-d H:i:s'), 5), null,
-                    "Signed $signed. Setup {$c['Setup1']}: " . (no_deposit($c) ? 'no deposit, over the first ' . setup_parts($c) . ' biweekly invoices' : '50% deposit ' . db_val('SELECT ROUND(CAST(? AS DECIMAL(18,2)) * CAST(? AS DECIMAL(5,2)) / 100, 2)', [$c['Setup1'], $c['DownPct1']]) . ' before activation') . ". MRR {$c['MRR1']} from " . ($c['MonthlyStart1'] ?? '—') . '.');
+                    "Signed $signed. " . (no_setup_fee($c) ? 'No setup fee: monthly fee only, nothing to pay before work starts' : "Setup {$c['Setup1']}: " . (no_deposit($c) ? 'no deposit, over the first ' . setup_parts($c) . ' biweekly invoices' : '50% deposit ' . db_val('SELECT ROUND(CAST(? AS DECIMAL(18,2)) * CAST(? AS DECIMAL(5,2)) / 100, 2)', [$c['Setup1'], $c['DownPct1']]) . ' before activation')) . ". MRR {$c['MRR1']} from " . ($c['MonthlyStart1'] ?? '—') . '.');
                 return ['TSKid1' => $tid];
             });
-            json_out($out + ['message' => one_person() ? 'SIGNED // NEXT: CLICK START CLIENT' : 'SIGNED // DEAL CLOSED WON // ACTIVATION SENT TO THE CFO: AWAITING ' . (no_deposit($c) ? '' : '50% DEPOSIT + ') . 'CFO AUTHORIZATION']);
+            json_out($out + ['message' => one_person() ? 'SIGNED // NEXT: CLICK START CLIENT' : 'SIGNED // DEAL CLOSED WON // ACTIVATION SENT TO THE CFO: AWAITING ' . (no_deposit($c) || no_setup_fee($c) ? '' : '50% DEPOSIT + ') . 'CFO AUTHORIZATION']);
 
         case 'cancel':
             require_perm('cgo.contracts.manage');

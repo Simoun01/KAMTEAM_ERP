@@ -385,6 +385,12 @@ function activation_checks(int $ctrId): array
     $checks[] = ['key' => 'contract', 'label' => '1 CONTRACT // CONTRACT_REVIEW Approved and the signed contract file exists',
         'ok' => ($review['Status1'] ?? '') === 'Approved' && $signed && $c['Status1'] === 'Signed',
         'detail' => 'Review: ' . ($review['Status1'] ?? 'none') . ' · signed file: ' . ($signed ? 'yes' : 'NO') . ' · contract: ' . $c['Status1']];
+    if (no_setup_fee($c)) { // monthly fee only: no setup fee, so no deposit; billing starts with the monthly fee
+        $gap = empty($c['MonthlyStart1']) ? 'No monthly billing start date (MonthlyStart1)' : null;
+        $checks[] = ['key' => 'plan', 'label' => '2 PAYMENT PLAN // monthly fee only: no setup fee and no deposit', 'ok' => !$gap,
+            'detail' => $gap ?? 'Monthly fee ' . $c['MRR1'] . ' (' . $c['Frequency1'] . ') from ' . $c['MonthlyStart1']];
+        return ['contract' => $c, 'deposit' => null, 'required' => '0.00', 'noDeposit' => true, 'noSetup' => true, 'checks' => $checks, 'allOk' => !array_filter($checks, fn ($x) => !$x['ok'])];
+    }
     if ($none) { // the signed contract says: nothing is paid before work starts
         $gap = plan_gap($c) ?? ($c['Frequency1'] !== BIWEEKLY ? 'Billing is ' . $c['Frequency1'] : (biweekly_slots($c, (string) ($c['End1'] ?: '9999-12-31')) ? null : 'No first invoice date'));
         $checks[] = ['key' => 'plan', 'label' => '2 PAYMENT PLAN // no setup deposit: the setup fee is on the first biweekly invoices', 'ok' => !$gap,

@@ -12,7 +12,7 @@ export const SOURCES = ['Website', 'Inbound', 'Outbound', 'Referral', 'Partner',
 export const STAGES = ['New', 'Contacted', 'Qualified', 'Discovery', 'Proposal Sent', 'Negotiation', 'Closed Won', 'Closed Lost'];
 export const OPEN_STAGES = STAGES.slice(0, 6);
 export const LOST_REASONS = ['Budget', 'Timing', 'Chose competitor', 'No decision', 'Scope mismatch', 'Unqualified', 'Duplicate', 'Other'];
-export const PRO_STATUSES = ['Draft', 'Scope Review', 'Pending Discount', 'Ready', 'Sent', 'Accepted', 'Declined', 'Expired'];
+export const PRO_STATUSES = ['Draft', 'Scope Review', 'Pending Discount', 'Ready', 'Sent', 'Accepted', 'Declined', 'Expired', 'Deleted'];
 export const CUSTOM_BILLING = ['One-time', 'Hourly', 'Milestone'];
 export const FREQUENCIES = ['Monthly', 'Biweekly', 'Quarterly', 'Milestone', 'One-time'];
 export const CADENCES = ['Weekly', 'Monthly', 'Milestone'];
@@ -106,10 +106,10 @@ export function customFields(c = {}, full = false) {
   const later = full ? ' // PRINTED IN THE CONTRACT' : ' // CAN WAIT UNTIL THE PROPOSAL';
   return [
     { name: 'cuName', label: 'Custom package name *', full: true, value: c.name || '', hint: 'THE CLIENT SEES THIS NAME ON THE PROPOSAL, CONTRACT AND INVOICES' },
-    { name: 'cuSetup', label: 'Custom setup price (USD)' + (full ? ' *' : ''), type: 'money', value: c.setup || '', hint: 'ONE TIME // NUMBERS ONLY, LIKE 1600' },
+    { name: 'cuSetup', label: 'Custom setup price (USD)', type: 'money', value: c.setup || '', hint: 'ONE TIME // NUMBERS ONLY, LIKE 1600 // EMPTY OR 0 = MONTHLY FEE ONLY, NO SETUP FEE AND NO DEPOSIT' },
     { name: 'cuMonthly', label: 'Custom monthly price (USD)', type: 'money', value: c.monthly || '', hint: 'EMPTY OR 0 = NO MONTHLY FEE' },
-    { name: 'cuSetupItems', label: 'Included in the setup' + (full ? ' *' : ''), type: 'textarea', value: (c.setupItems || []).join('\n'), hint: 'ONE ITEM PER LINE' + later },
-    { name: 'cuMonthlyItems', label: 'Included every month', type: 'textarea', value: (c.monthlyItems || []).join('\n'), hint: 'ONE ITEM PER LINE' + later },
+    { name: 'cuSetupItems', label: 'Included in the setup' + (full ? ' (needed when there is a setup price)' : ''), type: 'textarea', value: (c.setupItems || []).join('\n'), hint: 'ONE ITEM PER LINE' + later },
+    { name: 'cuMonthlyItems', label: 'Included every month' + (full ? ' (needed when there is a monthly price)' : ''), type: 'textarea', value: (c.monthlyItems || []).join('\n'), hint: 'ONE ITEM PER LINE' + later },
   ];
 }
 /** Shows the custom boxes of the open form only while `box` (a select, or the CUSTOM checkbox) says CUSTOM. Call right after formModal(). */

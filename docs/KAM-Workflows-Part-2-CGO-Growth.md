@@ -55,6 +55,10 @@ The Growth system takes a business from **first contact to a signed contract**. 
 
 **Deal value** = setup + 12 × monthly fee. For a **CUSTOM** package, the deal's VALUE and MRR *are* the price. If you change them, the draft proposal changes too. A locked proposal needs **NEW VERSION →** to take the new price.
 
+**Monthly fee only (no setup fee):** pick **CUSTOM** and type **0** as the setup price, so VALUE = exactly 12 × MRR. The client pays no setup fee and no deposit, the contract says so, and billing starts with the first monthly invoice. List the work only under *Included every month*.
+
+**Account ownership and milestones:** every proposal and new contract now has an *Account ownership and admin access* section and a *Milestones and deliverables* section. They say KAM TEAM may set up milestones and assign deliverables as soon as the client's portal account exists, without waiting for a payment. A contract that was **Sent** before this change shows **UPDATE TO NEW TERMS →**; pressing it reissues the contract and the client signs the new version in the portal.
+
 ## Workflow B: proposal
 
 ![Level 2: proposal](img/flow/cgo-pro-l2.svg)

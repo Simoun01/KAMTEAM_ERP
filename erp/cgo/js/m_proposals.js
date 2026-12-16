@@ -63,6 +63,10 @@ export async function openProposal(id) {
     edit && p.Status1 === 'Sent' ? h('button', { class: 'sm', on: { click: () => withReason('MARK DECLINED', 'proposals', 'decide', { id: p.PROid1, decision: 'Declined' }, { label: 'Why the client declined', after: reopen }) } }, 'MARK DECLINED →') : null,
     edit && ['Draft', 'Scope Review', 'Pending Discount', 'Ready', 'Sent', 'Declined', 'Expired'].includes(p.Status1) && ['New', 'Contacted', 'Qualified', 'Discovery', 'Proposal Sent', 'Negotiation'].includes(p.DealStage) ? h('button', { class: 'sm', on: { click: () => act('proposals', 'new_version', { id: p.PROid1 }, 'NEW VERSION', (res) => { d.close(); openProposal(res.PROid1); }) } }, 'NEW VERSION →') : null,
     h('button', { class: 'sm', on: { click: () => printProposal(p.PROid1) } }, 'PRINT PROPOSAL →'),
+    p.canDelete ? h('button', { class: 'sm danger', on: { click: () => (p.deleteBlock ? toast(p.deleteBlock, 'err') : withReason('DELETE PROPOSAL', 'proposals', 'delete', { id: p.PROid1 }, {
+      label: 'Why delete it (kept in the audit log)', confirmLabel: 'DELETE →', danger: true, msg: 'DELETED',
+      text: (p.Sent1 ? 'The client will no longer see it in the portal. ' : '') + (p.contract && !['Cancelled', 'Ended'].includes(p.contract.Status1) ? `Its unsigned contract ${p.contract.No1} is cancelled. ` : '') + 'Open review tasks are closed. This cannot be undone.',
+      after: () => { d.close(); location.hash = '#/proposals'; } })) } }, 'DELETE PROPOSAL →') : null,
   ];
   const lineCols = [{ label: 'PACKAGE', render: (l) => h('span', { class: 'chip ink' }, l.SrvCode) }, { key: 'Description1', label: 'DESCRIPTION' }, { key: 'Billing1', label: 'BILLING' },
     { label: 'QTY', num: true, render: (l) => fmt.num(l.Qty1, 2) }, { label: 'RATE', num: true, render: (l) => money(l.Rate1) }, { label: 'AMOUNT', num: true, render: (l) => money(l.Amount1) },
@@ -73,7 +77,7 @@ export async function openProposal(id) {
   const d = drawer({
     title: `PRO-${p.PROid1} v${p.Version1} // ${p.Company1}`, subtitle: `${p.Title1} · ${p.Status1}`, actions,
     tabs: [
-      { id: 'ov', label: 'OVERVIEW', render: (x) => put(x, p.syncNote ? banner(p.syncNote.toUpperCase(), p.Status1 === 'Draft' ? 'red' : 'warn') : null,
+      { id: 'ov', label: 'OVERVIEW', render: (x) => put(x, p.Status1 === 'Deleted' ? banner('THIS PROPOSAL WAS DELETED // THE CLIENT CANNOT SEE IT. THE REASON IS IN NOTES · FILES · HISTORY', 'red') : null, p.syncNote ? banner(p.syncNote.toUpperCase(), p.Status1 === 'Draft' ? 'red' : 'warn') : null,
         p.Status1 === 'Pending Discount' ? banner(`DISCOUNT ${p.DiscountPct1}% IS ABOVE ${p.discountThreshold}% // WAITING FOR THE CFO`, 'warn') : null,
         sentBanner(p),
         edit && p.marketingNote ? h('div', { class: 'banner warn' }, 'THE SUMMARY DOES NOT MENTION THE MARKETING ', h('button', { class: 'sm', style: { marginLeft: '8px' }, on: { click: () => act('proposals', 'update', { id: p.PROid1, Summary1: [p.Summary1, p.marketingNote].filter(Boolean).join('\n\n') }, 'ADDED TO THE SUMMARY', reopen) } }, 'ADD IT →')) : null,
@@ -93,8 +97,11 @@ export async function openProposal(id) {
   });
 }
 
+/** Custom package with a monthly fee only: no setup fee, no deposit. */
+const noSetup = (p) => Number(p.setupAfterDiscount) === 0 && Number(p.money?.mrr) > 0;
 /** How the client pays: the 50% deposit, or the biweekly plan chosen with EDIT →. */
 function payRows(p) {
+  if (noSetup(p)) return [['SETUP FEE', 'NONE // MONTHLY FEE ONLY, NOTHING IS PAID BEFORE WORK STARTS'], ['BILLING', p.plan ? `BIWEEKLY // 2 INVOICES A MONTH OF ${money(p.plan.half)}` : 'MONTHLY']];
   if (!p.plan) return [['50% SETUP DEPOSIT', money(p.deposit)], ['BILLING', 'MONTHLY']];
   const { parts, half, part, together } = p.plan; const monthly = Number(p.money.mrr) > 0;
   return [parts ? ['SETUP DEPOSIT', 'NONE // NOTHING IS PAID BEFORE WORK STARTS'] : ['50% SETUP DEPOSIT', money(p.deposit)],
@@ -113,13 +120,13 @@ function sentBanner(p) {
 /** One-person mode: one form, one send. The contract PDF goes out with the proposal and the client signs once, in the portal. */
 async function sendToSign(p, reopen) {
   const day = (n) => { const d = new Date(Date.now() + n * 864e5); return new Date(d - d.getTimezoneOffset() * 6e4).toISOString().slice(0, 10); };
-  const plan = p.plan; const free = plan?.parts; // free = no setup deposit
+  const plan = p.plan; const none = noSetup(p); const free = none ? 0 : plan?.parts; // free = no setup deposit; none = no setup fee at all
   const asking = formModal({ title: `SEND TO ${p.Company1} TO SIGN`, wide: true, submitLabel: 'SEND TO CLIENT TO SIGN →',
-    intro: `The client gets this proposal and the contract together and signs once. Setup ${money(p.setupAfterDiscount)} (${free ? `no deposit: ${partsText(free, plan)} on the first biweekly invoices` : `${money(p.deposit)} now, the rest later`}), monthly ${money(p.money.mrr)}${plan ? `, billed biweekly: ${money(plan.half)} twice a month` : ''}. Check the dates: after sending, the contract is locked. By sending you approve it for KAM TEAM and your name is put on it.`,
+    intro: `The client gets this proposal and the contract together and signs once. ${none ? 'No setup fee: monthly fee only, nothing to pay before work starts' : `Setup ${money(p.setupAfterDiscount)} (${free ? `no deposit: ${partsText(free, plan)} on the first biweekly invoices` : `${money(p.deposit)} now, the rest later`})`}, monthly ${money(p.money.mrr)}${plan ? `, billed biweekly: ${money(plan.half)} twice a month` : ''}. Check the dates: after sending, the contract is locked. By sending you approve it for KAM TEAM and your name is put on it.`,
     fields: [{ name: 'Term1', label: 'Contract length', type: 'select', required: true, full: true, value: 'Fixed', options: [{ value: 'Fixed', label: 'Fixed: ends after a number of months' }, { value: 'Ongoing', label: 'Ongoing: no end date, runs until the client or KAM TEAM cancels' }],
         hint: 'ONGOING = NO RENEWAL NEEDED // EITHER SIDE ENDS IT WITH 30 DAYS WRITTEN NOTICE // THE CONTRACT TOTAL SHOWS THE FIRST 12 MONTHS' },
       { name: 'Start1', label: 'Contract starts', type: 'date', required: true, value: day(7) }, { name: 'Months1', label: 'Length in months *', type: 'number', value: 12, hint: '1 TO 60' },
-      { name: 'BalanceDue1', label: free ? 'First biweekly invoice' : 'Rest of the setup fee is due', type: 'date', required: true, value: day(free ? 22 : 37), hint: free ? 'THE NEXT ONE IS 15 DAYS LATER, THEN THE SAME 2 DAYS EVERY MONTH' : undefined }, ...(free && Number(p.money.mrr) > 0 ? [whenField(free, plan)] : []), { name: 'MonthlyStart1', label: free ? 'Monthly fee start date' : 'Monthly fee starts', type: 'date', required: !(free && Number(p.money.mrr) > 0), value: day(37) },
+      none ? null : { name: 'BalanceDue1', label: free ? 'First biweekly invoice' : 'Rest of the setup fee is due', type: 'date', required: true, value: day(free ? 22 : 37), hint: free ? 'THE NEXT ONE IS 15 DAYS LATER, THEN THE SAME 2 DAYS EVERY MONTH' : undefined }, ...(free && Number(p.money.mrr) > 0 ? [whenField(free, plan)] : []), { name: 'MonthlyStart1', label: free ? 'Monthly fee start date' : 'Monthly fee starts', type: 'date', required: !(free && Number(p.money.mrr) > 0), value: day(37) },
       { name: 'Special1', label: 'Anything agreed only with this client (optional)', type: 'textarea', hint: 'PRINTED IN THE CONTRACT // ' + CLAIMS_HINT }],
     onSubmit: (v) => post('proposals', 'send_agreement', { id: p.PROid1, ...v, Months1: v.Term1 === 'Ongoing' ? null : Number(v.Months1) || 0, Special1: v.Special1 || null }) });
   showTerm(); showWhen();

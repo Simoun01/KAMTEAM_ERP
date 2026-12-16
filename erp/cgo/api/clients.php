@@ -108,7 +108,7 @@ try {
                                     FROM cgo_deals_tb1 d JOIN cgo_clients_tb1 c ON c.CLIid1 = d.CLIid1 JOIN users_tb1 u ON u.Uid1 = d.OwnerUid1 WHERE d.CLIid1 = ? AND $ds ORDER BY d.DEALdate1 DESC", array_merge([$id], $dp));
             if (can('cgo.proposals.view')) {
                 $c['proposals'] = db_all("SELECT p.PROid1, p.DEALid1, p.Version1, p.Title1, p.Status1, p.Total1, p.Valid1, p.Sent1, p.Decided1 FROM cgo_proposals_tb1 p
-                                            JOIN cgo_deals_tb1 d ON d.DEALid1 = p.DEALid1 JOIN cgo_clients_tb1 c ON c.CLIid1 = d.CLIid1 WHERE d.CLIid1 = ? AND $ds ORDER BY p.PROid1 DESC", array_merge([$id], $dp));
+                                            JOIN cgo_deals_tb1 d ON d.DEALid1 = p.DEALid1 JOIN cgo_clients_tb1 c ON c.CLIid1 = d.CLIid1 WHERE d.CLIid1 = ? AND p.Status1 <> 'Deleted' AND $ds ORDER BY p.PROid1 DESC", array_merge([$id], $dp));
             }
             if (can('cgo.contracts.view')) {
                 $c['contracts'] = db_all('SELECT v.CTRid1, v.No1, v.Status1, v.Start1, v.End1, v.Setup1, v.MRR1, v.Total1, v.Signed1, v.EndReason1, v.Activation1 FROM vw_contracts1 v WHERE v.CLIid1 = ? ORDER BY v.CTRid1 DESC', [$id]);

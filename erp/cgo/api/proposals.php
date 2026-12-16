@@ -10,12 +10,33 @@
 // SEND TO CLIENT puts it in the client portal (08 PROPOSAL & CONTRACT); the client answers there, or staff record the answer.
 // SEND TO CLIENT TO SIGN (one-person mode) sends the contract PDF with it: the client signs once, in the portal.
 // ACCEPTED -> the Draft contract (its scope and prices stay the proposal's lines).
+// DELETE (All Access and the CGO, with a reason): Status1 = 'Deleted', its unsigned contract is cancelled and its open tasks closed.
+// A deleted proposal leaves every staff list and the client portal; the row and its audit trail stay. A signed contract blocks it.
 declare(strict_types=1);
 const APP_SYSTEM = 'cgo';
 require_once __DIR__ . '/../../shared/auth.php';
 require_once __DIR__ . '/_cgo.php';
 
 $user = require_login();
+
+/** All Access (one-person) accounts and the CGO delete proposals. */
+function can_delete_proposal(): bool
+{
+    return can('cgo.proposals.manage') && (one_person() || is_role('CGO'));
+}
+
+/** Why this proposal cannot be deleted, or null. A signed contract (by the client or both sides) stays. */
+function delete_block(int $proId): ?string
+{
+    if (db_val("SELECT 1 FROM cgo_contracts_tb1 WHERE PROid1 = ? AND Status1 IN ('Signed','Ended') LIMIT 1", [$proId])) {
+        return 'ITS CONTRACT IS SIGNED // END THE CONTRACT IN 04 CONTRACTS INSTEAD';
+    }
+    $k = live_contract($proId);
+    if ($k && client_signed_file((int) $k['CTRid1'])) {
+        return 'THE CLIENT ALREADY SIGNED ITS CONTRACT // IT CANNOT BE DELETED';
+    }
+    return null;
+}
 
 function require_draft(array $p): void
 {
@@ -54,7 +75,7 @@ function amount(string $qty, string $rate): string
 }
 
 try {
-    $a = action(['list', 'get', 'print'], ['create', 'update', 'add_package', 'update_custom', 'add_line', 'update_line', 'remove_line', 'submit_scope', 'send', 'send_agreement', 'decide', 'new_version']);
+    $a = action(['list', 'get', 'print'], ['create', 'update', 'add_package', 'update_custom', 'add_line', 'update_line', 'remove_line', 'submit_scope', 'send', 'send_agreement', 'decide', 'new_version', 'delete']);
     $in = input();
 
     switch ($a) {
@@ -69,6 +90,9 @@ try {
                 array_push($params, "%$qq%", "%$qq%");
             }
             $st = (string) q('Status1', '');
+            if ($st !== 'Deleted') {
+                $w[] = "p.Status1 <> 'Deleted'";
+            }
             if ($st === 'open') {
                 $w[] = "p.Status1 IN ('Draft','Scope Review','Pending Discount','Ready','Sent')";
             } elseif (in_array($st, PRO_STATUSES, true)) {
@@ -103,8 +127,10 @@ try {
             $p['discountThreshold'] = setting('cgo.discount_approval_pct', '15');
             $p['needsDiscountApproval'] = discount_needs_approval((string) $p['DiscountPct1']);
             $p['contract'] = db_one('SELECT CTRid1, No1, Status1 FROM cgo_contracts_tb1 WHERE PROid1 = ? ORDER BY CTRid1 DESC LIMIT 1', [$p['PROid1']]);
-            $p['versions'] = db_all('SELECT PROid1, Version1, Status1, Total1 FROM cgo_proposals_tb1 WHERE DEALid1 = ? ORDER BY Version1', [$p['DEALid1']]);
-            $p['canEdit'] = can('cgo.proposals.manage') && (cgo_sees_all() || (int) $p['OwnerUid1'] === me_id());
+            $p['versions'] = db_all("SELECT PROid1, Version1, Status1, Total1 FROM cgo_proposals_tb1 WHERE DEALid1 = ? AND Status1 <> 'Deleted' ORDER BY Version1", [$p['DEALid1']]);
+            $p['canEdit'] = $p['Status1'] !== 'Deleted' && can('cgo.proposals.manage') && (cgo_sees_all() || (int) $p['OwnerUid1'] === me_id());
+            $p['canDelete'] = $p['Status1'] !== 'Deleted' && can_delete_proposal();
+            $p['deleteBlock'] = $p['canDelete'] ? delete_block((int) $p['PROid1']) : null;
             json_out($p);
 
         case 'create':
@@ -324,7 +350,12 @@ try {
             }
             $parts = (int) ($p['SetupParts1'] ?? 0); // no setup deposit: BalanceDue1 is the first biweekly invoice
             $in = monthly_when($in, isset($in['BalanceDue1']) ? (string) $in['BalanceDue1'] : null, $parts); // 'after' = setup first, then the monthly fee
-            $v = validate($in, ['Term1' => ['enum', ['Fixed', 'Ongoing'], false], 'Start1' => ['date', true], 'BalanceDue1' => ['date', true], 'MonthlyStart1' => ['date', true], 'Special1' => ['text', 1000, false]]);
+            $pm = proposal_money((int) $p['PROid1']);
+            $noSetup = (float) $pm['setup'] === 0.0 && (float) $pm['mrr'] > 0; // custom package, monthly fee only: no setup fee to schedule
+            $v = validate($in, ['Term1' => ['enum', ['Fixed', 'Ongoing'], false], 'Start1' => ['date', true], 'BalanceDue1' => ['date', !$noSetup], 'MonthlyStart1' => ['date', true], 'Special1' => ['text', 1000, false]]);
+            if ($noSetup) {
+                $v['BalanceDue1'] = null;
+            }
             $ongoing = ($v['Term1'] ?? 'Fixed') === 'Ongoing'; // no end date: runs until either side cancels
             if (!$ongoing) {
                 if (!is_numeric($in['Months1'] ?? null) || (int) $in['Months1'] < 1 || (int) $in['Months1'] > 60) {
@@ -338,6 +369,9 @@ try {
                 json_error('THE START DATE CANNOT BE IN THE PAST', 422);
             }
             foreach (['BalanceDue1' => $parts ? 'FIRST BIWEEKLY INVOICE' : 'REST OF THE SETUP FEE', 'MonthlyStart1' => 'MONTHLY FEE'] as $f => $l) {
+                if ($v[$f] === null) {
+                    continue;
+                }
                 if ($v[$f] < $v['Start1']) {
                     json_error("THE $l DATE CANNOT BE BEFORE THE CONTRACT STARTS ({$v['Start1']})", 422);
                 }
@@ -394,9 +428,42 @@ try {
             $out = proposal_decide($p, $v['decision'], $v['Note1'] ?? null);
             json_out($out + ['message' => $v['decision'] === 'Accepted' ? 'ACCEPTED // CONTRACT ' . $out['No1'] : 'MARKED DECLINED']);
 
+        case 'delete':
+            if (!can_delete_proposal()) {
+                json_error('ONLY AN ALL ACCESS ACCOUNT OR THE CGO DELETES A PROPOSAL', 403);
+            }
+            $p = proposal_get(req_id());
+            if ($p['Status1'] === 'Deleted') {
+                json_error('THIS PROPOSAL IS ALREADY DELETED', 409);
+            }
+            if ($why = delete_block((int) $p['PROid1'])) {
+                json_error($why, 409);
+            }
+            $v = validate($in, ['Note1' => ['text', 1000, true]]);
+            db_tx(function () use ($p, $v) {
+                $ref = 'cgo_proposals_tb1:' . $p['PROid1'];
+                $k = live_contract((int) $p['PROid1']);
+                withdraw_contract((int) $p['PROid1'], 'Proposal deleted: ' . $v['Note1']);
+                $refs = [$ref];
+                if ($k) {
+                    $refs[] = 'cgo_contracts_tb1:' . $k['CTRid1'];
+                }
+                foreach ($refs as $r) {
+                    foreach (db_all("SELECT TSKid1 FROM tasks_tb1 WHERE Ref1 = ? AND Status1 = 'Open'", [$r]) as $t) {
+                        task_set_status((int) $t['TSKid1'], 'Cancelled', 'Proposal deleted');
+                    }
+                }
+                db_update('cgo_proposals_tb1', 'PROid1', (int) $p['PROid1'], ['Status1' => 'Deleted']);
+                audit('DELETE', $ref, ['Status1' => $p['Status1']], ['Status1' => 'Deleted', 'why' => $v['Note1'], 'wasSentToClient' => (bool) $p['Sent1'], 'contract' => $k['No1'] ?? null]);
+            });
+            json_out(['message' => $p['Sent1'] ? 'DELETED // IT IS GONE FROM THE CLIENT PORTAL TOO' : 'DELETED']);
+
         case 'new_version':
             require_perm('cgo.proposals.manage');
             $p = proposal_get(req_id());
+            if ($p['Status1'] === 'Deleted') {
+                json_error('THIS PROPOSAL IS DELETED // MAKE A NEW PROPOSAL FROM THE DEAL', 409);
+            }
             if (!cgo_sees_all() && (int) $p['OwnerUid1'] !== me_id()) {
                 json_error('ONLY THE DEAL OWNER OR THE CGO MAKES A NEW VERSION', 403);
             }

@@ -67,7 +67,7 @@ Each card is one task, step by step. Your position above lists the cards that ar
 1. Go to **CGO — Growth → 02 Pipeline** and click **NEW LEAD →**.
 2. Fill in the company, industry, contact name and contact email. The email matters: the client's login is made from it.
 3. Pick the **Package they want**. The value and the monthly fee fill in by themselves. Not sure yet? Leave it empty.
-4. Different price for this client? Pick **CUSTOM**, the last package, and type its name, setup price and monthly price.
+4. Different price for this client? Pick **CUSTOM**, the last package, and type its name, setup price and monthly price. **Monthly fee only?** Type **0** as the setup price: the client pays no setup fee and no deposit, and the VALUE is exactly 12 × the monthly fee.
 5. Ask the client who sent them. If it was an existing client, type that client's number (101 for CL-0101) in **Client referral code**.
 6. Tick the privacy-notice and marketing-consent boxes **only if the person really agreed**.
 7. Click **SAVE →**. The deal appears on the **BOARD** under **New**.

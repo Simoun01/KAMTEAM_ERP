@@ -79,8 +79,9 @@ function custom_from_deal(array $d, array $v): array
     }
     $mrr = (string) db_val('SELECT CAST(? AS DECIMAL(18,2))', [$v['MRR1'] ?? $d['MRR1']]);
     $setup = $diff('Value1') ? (string) db_val('SELECT CAST(? AS DECIMAL(18,2)) - CAST(? AS DECIMAL(18,2)) * 12', [$v['Value1'], $mrr]) : (string) $c['setup'];
-    if ((float) $setup <= 0) {
-        json_error('CUSTOM PACKAGE // VALUE = SETUP FEE + 12 x MRR. WITH AN MRR OF ' . $mrr . ' THE VALUE MUST BE MORE THAN ' . db_val('SELECT CAST(? AS DECIMAL(18,2)) * 12', [$mrr]) . ' // OR CHANGE ONLY THE MRR', 422);
+    // VALUE = 12 x MRR exactly: no setup fee (monthly fee only). Below it the setup fee would be negative.
+    if ((float) $setup < 0 || ((float) $setup === 0.0 && (float) $mrr <= 0)) {
+        json_error('CUSTOM PACKAGE // VALUE = SETUP FEE + 12 x MRR. WITH AN MRR OF ' . $mrr . ' THE VALUE MUST BE AT LEAST ' . db_val('SELECT CAST(? AS DECIMAL(18,2)) * 12', [$mrr]) . ' (= NO SETUP FEE, MONTHLY FEE ONLY) // OR CHANGE ONLY THE MRR', 422);
     }
     $intake['custom'] = ['setup' => $setup, 'monthly' => $mrr] + $c;
     $json = json_encode($intake, JSON_UNESCAPED_UNICODE);
@@ -394,7 +395,7 @@ try {
             require_perm('cgo.pipeline.view');
             $d = deal_get(req_id());
             $d['intake'] = json_decode((string) $d['Intake1'], true) ?: new stdClass();
-            $d['proposals'] = db_all('SELECT PROid1, Version1, Title1, Status1, Total1, Valid1, Sent1, Decided1 FROM cgo_proposals_tb1 WHERE DEALid1 = ? ORDER BY Version1 DESC', [$d['DEALid1']]);
+            $d['proposals'] = db_all('SELECT PROid1, Version1, Title1, Status1, Total1, Valid1, Sent1, Decided1 FROM cgo_proposals_tb1 WHERE DEALid1 = ? AND Status1 <> \'Deleted\' ORDER BY Version1 DESC', [$d['DEALid1']]);
             foreach ($d['proposals'] as &$pp) {
                 $pp = sync_proposal($pp + ['DiscountPct1' => db_val('SELECT DiscountPct1 FROM cgo_proposals_tb1 WHERE PROid1 = ?', [$pp['PROid1']])]);
             }

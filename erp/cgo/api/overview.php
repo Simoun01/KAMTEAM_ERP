@@ -71,7 +71,7 @@ try {
                 $moves = stage_moves("$mon 00:00:00", "$sun 23:59:59");
                 $out['qualified'] = count(array_filter($moves, fn ($m) => (json_decode((string) $m['After1'], true)['Stage1'] ?? '') === 'Qualified'));
                 $out['proposals'] = db_all("SELECT p.PROid1, p.Title1, p.Status1, p.Total1, p.Sent1, c.Company1 FROM cgo_proposals_tb1 p JOIN cgo_deals_tb1 d ON d.DEALid1 = p.DEALid1 JOIN cgo_clients_tb1 c ON c.CLIid1 = d.CLIid1
-                                             WHERE (p.Sent1 BETWEEN ? AND ? OR DATE(p.PROdate1) BETWEEN ? AND ?) AND $ds ORDER BY p.PROid1 DESC", array_merge([$mon, $sun, $mon, $sun], $dp));
+                                             WHERE (p.Sent1 BETWEEN ? AND ? OR DATE(p.PROdate1) BETWEEN ? AND ?) AND p.Status1 <> 'Deleted' AND $ds ORDER BY p.PROid1 DESC", array_merge([$mon, $sun, $mon, $sun], $dp));
                 $out['wins'] = deals_where("d.Stage1 = 'Closed Won' AND d.Closed1 BETWEEN ? AND ?", [$mon, $sun]);
                 $out['losses'] = deals_where("d.Stage1 = 'Closed Lost' AND d.Closed1 BETWEEN ? AND ?", [$mon, $sun], 'd.DEALid1, d.Title1, d.LostReason1, d.Value1, c.Company1, u.Unamefull1 AS OwnerName');
                 $out['referrals'] = deals_where('d.PTRid1 IS NOT NULL AND d.Referred1 BETWEEN ? AND ?', [$mon, $sun]);

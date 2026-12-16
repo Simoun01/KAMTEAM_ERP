@@ -54,12 +54,14 @@ Open **02 PIPELINE** and click **NEW LEAD →**.
 
 Fill in the company, industry, contact name, contact email and the **Package they want**, then click **SAVE →**. The deal title and amounts fill in by themselves, and you can edit them. Not sure of the package yet? Leave it empty. **Different price for this client?** Pick **CUSTOM**, the last package, and type its name, setup price and monthly price; what is included can wait until the proposal. The email matters: the client's login is made from it.
 
+**Monthly fee only, no setup fee?** Pick **CUSTOM** and type **0** as the setup price (or leave it empty). The client then pays no setup fee and no deposit: the contract says so, work can start as soon as the contract is signed, and billing begins with the first monthly invoice on the date you choose in step 5. On the proposal, list the work only under *Included every month*.
+
 **Changing the price of a custom package later.** The price you type on the deal is the price the client is billed.
 
 1. Go to **02 PIPELINE** and click the client's deal.
 2. Click **EDIT →**. The top of the form shows the price today: setup and monthly.
 3. To change the **monthly fee**, type it in **MRR**. Leave **VALUE** as it is: the setup fee stays the same.
-4. To change the **setup fee**, type a new **VALUE**. VALUE is the setup fee + 12 × the monthly fee. Example: setup $1,400 and monthly $1,400 → VALUE = 1,400 + 16,800 = **$18,200**.
+4. To change the **setup fee**, type a new **VALUE**. VALUE is the setup fee + 12 × the monthly fee. Example: setup $1,400 and monthly $1,400 → VALUE = 1,400 + 16,800 = **$18,200**. For a monthly fee only, VALUE = exactly 12 × the monthly fee (setup $0).
 5. Click **SAVE**. The message at the bottom shows the new price and which proposals changed.
 6. If the message says a proposal **IS LOCKED**, the proposal was already approved or sent. Open it in **03 PROPOSALS** and click **NEW VERSION →**. The new version has the new price. Approve it and send it again (Steps 4 and 5).
 
@@ -153,6 +155,8 @@ They type their name and title, sign with a finger or the mouse (or use their ty
 ![Signature](img/omt/16-signature.png)
 
 If something is wrong, they click **ASK FOR CHANGES →** and you get a task. Open the proposal, click **NEW VERSION →**, correct it and send it again.
+
+**Sent the wrong proposal, or the client walked away?** Open it in **03 PROPOSALS** and click **DELETE PROPOSAL →** at the bottom. Type why, then click **DELETE →**. The proposal is gone from the client's portal at once, its unsigned contract is cancelled, and its open tasks close. You find it again with the STATUS filter set to **Deleted**. Once the client has signed the contract it cannot be deleted: end the contract in **04 CONTRACTS** instead.
 
 ### Step 7. Mark it signed
 
@@ -350,12 +354,13 @@ When you approve your own proposal, contract or invoice, the history says the sa
 
 | You see | Do this |
 | --- | --- |
-| You cannot sign in | Check the username is all lowercase. If it still fails, ask the CTO account to reset your password. |
+| You cannot sign in | Capitals in the **username** do not matter. The **password** must match exactly, capitals included: watch for **CAPS LOCK IS ON** under the box, and press **SHOW** to check what you typed. If it still fails, ask the CTO account to reset your password. |
 | FILL THE INTAKE AND THE RECOMMENDED PACKAGE BEFORE QUALIFYING | Go back to step 3 and pick a package. |
 | DUPLICATE LEAD WARNING | The client may already be in the system. Click CANCEL and pick them under *Existing client*. |
 | THE PORTAL OPENS AFTER THE FIRST CALL | Open the deal and click **CALL WENT WELL: MAKE CLIENT LOGIN →**. |
 | The client does not see the contract | Check the proposal says **SENT**. Ask the client to refresh and open **08 PROPOSAL & CONTRACT**. |
-| A DETAIL IN THIS CONTRACT CHANGED AFTER WE SENT IT | The contract the client has is no longer the one in the ERP. Click **NEW VERSION →** on the proposal and send it again. |
+| A DETAIL IN THIS CONTRACT CHANGED AFTER WE SENT IT | The contract the client has is no longer the one in the ERP. Click **NEW VERSION →** on the proposal and send it again. If the contract is still **Sent** and only needs the new account and milestones terms, press **UPDATE TO NEW TERMS →** on the contract instead: the client then signs the new version in the portal. |
+| ITS CONTRACT IS SIGNED // END THE CONTRACT IN 04 CONTRACTS INSTEAD | A signed proposal cannot be deleted. Open the contract and click **END CONTRACT →**. |
 | THE SUMMARY DOES NOT MENTION THE MARKETING | Click **ADD IT →** next to the message. |
 | BIWEEKLY IS NOT SET UP IN THE DATABASE YET | Ask the CTO account to run the biweekly SQL file in Supabase once. |
 | **MARK SIGNED →** is grey | The client has not signed yet. For healthcare and other regulated clients, also upload the signed DPA. |

@@ -48,8 +48,9 @@ function compliance(array $c): array
     $gap = $none ? (plan_gap($c) ?? ($c['Frequency1'] !== BIWEEKLY ? 'Billing must be Biweekly' : null)) : null;
     $items = [
         ['label' => 'Fees match the official packages (or an approved discount)', 'ok' => !$mismatch, 'detail' => $mismatch ? implode('; ', $mismatch) : ('All catalog package rates at list price' . $custom . (dcmp($disc, '0') > 0 ? " · discount $disc% on setup" : ''))],
-        $none ? ['label' => 'No setup deposit: the setup fee is on the first biweekly invoices', 'ok' => !$gap, 'detail' => $gap ?? "Setup {$c['Setup1']} over " . setup_parts($c) . ' biweekly invoice(s)']
-            : ['label' => "$dp% setup deposit (DownPct1) and the deposit amount", 'ok' => dcmp((string) $c['DownPct1'], $dp) === 0, 'detail' => "DownPct1 {$c['DownPct1']}% · deposit " . deposit_of($c) . ' · marketing allocation ' . pct_setting('cfo.marketing_allocation_pct', '10') . '% of the deposit'],
+        no_setup_fee($c) ? ['label' => 'Monthly fee only: no setup fee and no deposit', 'ok' => true, 'detail' => "Monthly fee {$c['MRR1']} · {$c['Frequency1']}"]
+        : ($none ? ['label' => 'No setup deposit: the setup fee is on the first biweekly invoices', 'ok' => !$gap, 'detail' => $gap ?? "Setup {$c['Setup1']} over " . setup_parts($c) . ' biweekly invoice(s)']
+            : ['label' => "$dp% setup deposit (DownPct1) and the deposit amount", 'ok' => dcmp((string) $c['DownPct1'], $dp) === 0, 'detail' => "DownPct1 {$c['DownPct1']}% · deposit " . deposit_of($c) . ' · marketing allocation ' . pct_setting('cfo.marketing_allocation_pct', '10') . '% of the deposit']),
         ['label' => $none ? 'First biweekly invoice (BalanceDue1)' : 'Balance due date (BalanceDue1)', 'ok' => dcmp((string) $c['Setup1'], '0') === 0 || (bool) $c['BalanceDue1'], 'detail' => $c['BalanceDue1'] ?: 'missing'],
         ['label' => 'Monthly start date (MonthlyStart1)', 'ok' => dcmp((string) $c['MRR1'], '0') === 0 || (bool) $c['MonthlyStart1'], 'detail' => $c['MonthlyStart1'] ?: 'missing'],
         ['label' => 'Payment terms (Terms1 days)', 'ok' => (int) $c['Terms1'] > 0, 'detail' => $c['Terms1'] . ' days'],
@@ -229,7 +230,7 @@ try {
             require_perm('cfo.approvals.decide');
             $v = validate($in, ['CTRid1' => ['int', 1, null, true], 'PayBy1' => ['date', false], 'Note1' => ['text', 500, false]]);
             $c = contract_get((int) $v['CTRid1']);
-            if (empty($v['Note1']) && !no_deposit($c)) {
+            if (empty($v['Note1']) && !no_deposit($c) && !no_setup_fee($c)) {
                 json_error('GIVE THE REASON TO START BEFORE PAYMENT', 422);
             }
             $v['Note1'] = (string) ($v['Note1'] ?? '');
@@ -248,7 +249,7 @@ try {
             if (!$g['checks'][0]['ok']) {
                 json_error('THE CONTRACT REVIEW MUST BE APPROVED AND THE SIGNED CONTRACT UPLOADED FIRST', 409);
             }
-            if (no_deposit($c) && !$g['allOk']) {
+            if ((no_deposit($c) || no_setup_fee($c)) && !$g['allOk']) {
                 json_error('CHECK THE PAYMENT PLAN OF THIS CONTRACT // ' . strtoupper($g['checks'][1]['detail']), 409);
             }
             $v['Note1'] = same_person_note($t, $v['Note1']);
@@ -258,7 +259,7 @@ try {
             }
             db_tx(function () use ($t, $c, $ref, $g, $payBy, $v) {
                 if ($g['allOk']) { // deposit already verified: an ordinary authorization
-                    task_set_status((int) $t['TSKid1'], 'Approved', trim('ACTIVATION AUTHORIZED: ' . (!empty($g['noDeposit']) ? 'no setup deposit on this contract, all checks PASS. ' : 'all 5 checks PASS. ') . $v['Note1']));
+                    task_set_status((int) $t['TSKid1'], 'Approved', trim('ACTIVATION AUTHORIZED: ' . (!empty($g['noSetup']) ? 'monthly fee only, no setup fee, all checks PASS. ' : (!empty($g['noDeposit']) ? 'no setup deposit on this contract, all checks PASS. ' : 'all 5 checks PASS. ')) . $v['Note1']));
                     return;
                 }
                 db_update('tasks_tb1', 'TSKid1', (int) $t['TSKid1'], ['Due1' => "$payBy 18:00:00"]);
@@ -269,7 +270,7 @@ try {
                         "Work started before the deposit was paid. Draft the deposit invoice ({$g['required']}) if it is not drafted yet, have it approved, send it, and collect it by $payBy. This task closes itself when the deposit is paid in full.");
                 }
             });
-            json_out(['PayBy1' => $g['allOk'] ? null : $payBy, 'message' => $g['allOk'] ? (!empty($g['noDeposit']) ? 'ACTIVATION AUTHORIZED // NO SETUP DEPOSIT ON THIS CONTRACT' : 'DEPOSIT ALREADY VERIFIED // ACTIVATION AUTHORIZED') : "STARTED // DEPOSIT {$g['required']} DUE BY $payBy"]);
+            json_out(['PayBy1' => $g['allOk'] ? null : $payBy, 'message' => $g['allOk'] ? (!empty($g['noSetup']) ? 'ACTIVATION AUTHORIZED // MONTHLY FEE ONLY, NO SETUP FEE' : (!empty($g['noDeposit']) ? 'ACTIVATION AUTHORIZED // NO SETUP DEPOSIT ON THIS CONTRACT' : 'DEPOSIT ALREADY VERIFIED // ACTIVATION AUTHORIZED')) : "STARTED // DEPOSIT {$g['required']} DUE BY $payBy"]);
 
         case 'hold':
             require_perm('cfo.approvals.decide');

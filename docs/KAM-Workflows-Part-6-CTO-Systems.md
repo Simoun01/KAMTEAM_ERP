@@ -94,7 +94,7 @@ Disposal **anonymizes** data. Records are never hard-deleted, and another person
 ## Rules for Systems
 
 - Least privilege: give only what the role needs.
-- Credentials live **only in the vault** (SAVE SECRET →, ROTATE SECRET →). REVEAL LOGIN → is logged.
+- Credentials live **only in the vault** (SAVE SECRET →, ROTATE SECRET →). REVEAL LOGIN → opens without a code, hides after 30 seconds and is logged. Outside CTO / IT, only the client's project team can open a client's login.
 - IT staff cannot edit their own access. The CTO's own role, status, password and MFA need another admin.
 - A partner's ID is Restricted: view it in the ERP only; never download or forward it.
 - A lost device: **REPORT LOST →** at once, then **WIPE →**.

@@ -6,6 +6,10 @@ import { h, fmt } from './ui.js';
 /** Payment rows: the 50% deposit and monthly fee, or the biweekly plan (p.plan) chosen on the proposal. */
 function payRows(p) {
   const row = (text, amount, total) => h('tr', { class: total ? 'total' : '' }, h('td', {}, text), h('td', { class: 'num' }, amount)); const { plan } = p;
+  if (Number(p.setupAfterDiscount) === 0 && Number(p.money.mrr) > 0) { // custom package, monthly fee only
+    return [row('Setup fee (nothing is paid before work starts)', 'None'), row('Monthly fee, from the monthly billing start', fmt.money(p.money.mrr), true),
+      plan ? row('Monthly fee on each biweekly invoice (two invoices a month)', fmt.money(plan.half), true) : null];
+  }
   const deposit = [row('50% setup deposit, due on signing (work starts after it is received)', fmt.money(p.deposit), true), row('Remaining setup balance', 'per the order form')];
   if (!plan) return [...deposit, row('Monthly management fee, from the monthly billing start', fmt.money(p.money.mrr))];
   const even = plan.part === plan.lastPart;
@@ -22,15 +26,15 @@ export function proposalDoc(p) {
     p.Summary1 ? [h('h2', {}, 'Summary'), h('p', { style: { whiteSpace: 'pre-wrap' } }, p.Summary1)] : null,
     h('h2', {}, 'Packages and schedules'),
     p.schedules.map((s) => h('div', {}, h('strong', {}, `${s.code} ${s.name}`),
-      h('div', { class: 'meta' }, s.code === 'CUSTOM' ? 'Setup' : 'One-time setup'), h('ul', {}, s.setup.map((i) => h('li', {}, i))),
-      h('div', { class: 'meta' }, 'Monthly management'), h('ul', {}, s.monthly.map((i) => h('li', {}, i))))),
+      s.setup.length ? [h('div', { class: 'meta' }, s.code === 'CUSTOM' ? 'Setup' : 'One-time setup'), h('ul', {}, s.setup.map((i) => h('li', {}, i)))] : null,
+      s.monthly.length ? [h('div', { class: 'meta' }, 'Monthly management'), h('ul', {}, s.monthly.map((i) => h('li', {}, i)))] : null)),
     h('h2', {}, 'Fees'),
     h('table', {}, h('thead', {}, h('tr', {}, h('th', {}, 'Item'), h('th', {}, 'Billing'), h('th', { class: 'num' }, 'Qty'), h('th', { class: 'num' }, 'Rate'), h('th', { class: 'num' }, 'Amount'))),
       h('tbody', {}, p.lines.map((l) => h('tr', {}, h('td', {}, l.Description1), h('td', {}, l.Billing1), h('td', { class: 'num' }, fmt.num(l.Qty1, 2)), h('td', { class: 'num' }, fmt.money(l.Rate1)), h('td', { class: 'num' }, fmt.money(l.Amount1)))),
         Number(p.DiscountPct1) ? h('tr', {}, h('td', { colspan: 4 }, `Discount on setup (${fmt.num(p.DiscountPct1, 2)}%)`), h('td', { class: 'num' }, '− ' + fmt.money(p.discountAmount))) : null,
-        h('tr', { class: 'total' }, h('td', { colspan: 4 }, p.plan?.parts ? 'Total (setup + first monthly fee + extras)' : 'Total due in the first month (setup + first monthly fee + extras)'), h('td', { class: 'num' }, fmt.money(p.Total1))))),
+        h('tr', { class: 'total' }, h('td', { colspan: 4 }, Number(p.setupAfterDiscount) === 0 && Number(p.money.mrr) > 0 ? 'Total due in the first month (first monthly fee + extras)' : p.plan?.parts ? 'Total (setup + first monthly fee + extras)' : 'Total due in the first month (setup + first monthly fee + extras)'), h('td', { class: 'num' }, fmt.money(p.Total1))))),
     h('table', {}, h('tbody', {},
-      h('tr', {}, h('td', {}, 'Setup after discount'), h('td', { class: 'num' }, fmt.money(p.setupAfterDiscount))),
+      Number(p.setupAfterDiscount) === 0 && Number(p.money.mrr) > 0 ? null : h('tr', {}, h('td', {}, 'Setup after discount'), h('td', { class: 'num' }, fmt.money(p.setupAfterDiscount))),
       payRows(p))),
     p.AiLimit1 ? h('div', { class: 'legal' }, 'AI use limit agreed with the client: ' + p.AiLimit1) : null,
     h('div', { class: 'legal' }, 'Third-party costs (ad spend, hosting, subscriptions) are billed only when listed in the order form.'),

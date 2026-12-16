@@ -20,7 +20,7 @@ const OUTBOUND = ['Outbound', 'Email'];
 const STAGES = ['New', 'Contacted', 'Qualified', 'Discovery', 'Proposal Sent', 'Negotiation', 'Closed Won', 'Closed Lost'];
 const OPEN_STAGES = ['New', 'Contacted', 'Qualified', 'Discovery', 'Proposal Sent', 'Negotiation'];
 const LOST_REASONS = ['Budget', 'Timing', 'Chose competitor', 'No decision', 'Scope mismatch', 'Unqualified', 'Duplicate', 'Other'];
-const PRO_STATUSES = ['Draft', 'Scope Review', 'Pending Discount', 'Ready', 'Sent', 'Accepted', 'Declined', 'Expired'];
+const PRO_STATUSES = ['Draft', 'Scope Review', 'Pending Discount', 'Ready', 'Sent', 'Accepted', 'Declined', 'Expired', 'Deleted'];
 const LINE_BILLING = ['Setup', 'Monthly', 'Hourly', 'Milestone', 'One-time'];
 const CUSTOM_BILLING = ['One-time', 'Hourly', 'Milestone'];
 const FREQUENCIES = ['Monthly', 'Biweekly', 'Quarterly', 'Milestone', 'One-time'];
@@ -331,6 +331,9 @@ function contract_total(int $proId, string $start, ?string $end): array
 function order_defaults(array $p = []): array
 {
     $plan = empty($p['SetupParts1']) ? [] : ['refund' => 'Setup fee non-refundable once work starts', 'setupParts' => (int) $p['SetupParts1']]; // no setup deposit
+    if (!empty($p['PROid1']) && (float) proposal_money((int) $p['PROid1'])['setup'] === 0.0) {
+        $plan = ['refund' => 'Not applicable: no setup fee'] + $plan; // custom package, monthly fee only
+    }
     return $plan + [
         'acceptance' => 'Client reviews each deliverable within 5 business days; silence is not acceptance',
         'revisions' => '2 revision rounds per deliverable', 'supportHours' => 'Mon–Fri 9:00–18:00 client time', 'responseTarget' => '1 business day',
@@ -652,11 +655,12 @@ function clean_custom(mixed $raw, bool $full): array
     }
     claims_guard(['Package name' => $out['name'], 'What is included' => implode("\n", array_merge($out['setupItems'], $out['monthlyItems']))]);
     if ($full) {
-        if ($out['setup'] === '0.00') {
-            json_error('A CUSTOM PACKAGE NEEDS A SETUP PRICE // WORK STARTS AFTER THE SETUP DEPOSIT', 422);
+        // A setup price, a monthly price, or both. Setup 0 = monthly fee only: no setup fee and no deposit.
+        if ($out['setup'] === '0.00' && $out['monthly'] === '0.00') {
+            json_error('A CUSTOM PACKAGE NEEDS A SETUP PRICE, A MONTHLY PRICE, OR BOTH', 422);
         }
-        if (!$out['setupItems'] || ($out['monthly'] !== '0.00' && !$out['monthlyItems'])) {
-            json_error('LIST WHAT IS INCLUDED IN THE ' . (!$out['setupItems'] ? 'SETUP' : 'MONTHLY FEE') . ' // IT IS PRINTED IN THE CONTRACT', 422);
+        if (($out['setup'] !== '0.00' && !$out['setupItems']) || ($out['monthly'] !== '0.00' && !$out['monthlyItems'])) {
+            json_error('LIST WHAT IS INCLUDED IN THE ' . ($out['setup'] !== '0.00' && !$out['setupItems'] ? 'SETUP' : 'MONTHLY FEE') . ' // IT IS PRINTED IN THE CONTRACT', 422);
         }
     }
     return $out;
@@ -668,7 +672,7 @@ function save_custom(int $proId, array $c): void
     $srv = (int) (db_val('SELECT SRVid1 FROM cgo_services_tb1 WHERE Code1 = ? AND Active1 = 1', [CUSTOM_PKG]) ?? json_error('CUSTOM PACKAGES ARE NOT SET UP // RUN THE custom_package SQL FILE FIRST', 409));
     foreach ([['Setup', $c['setup'], $c['setupItems'], 'setup'], ['Monthly', $c['monthly'], $c['monthlyItems'], 'monthly management']] as [$billing, $rate, $items, $label]) {
         $old = db_one('SELECT * FROM cgo_prolines_tb1 WHERE PROid1 = ? AND SRVid1 = ? AND Billing1 = ? ORDER BY PLIid1 DESC LIMIT 1', [$proId, $srv, $billing]);
-        $on = $billing === 'Setup' || $rate !== '0.00'; // no monthly price: no monthly line
+        $on = $rate !== '0.00'; // no monthly price: no monthly line; no setup price (monthly fee only): no setup line
         if (!$old && !$on) {
             continue;
         }

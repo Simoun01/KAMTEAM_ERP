@@ -96,7 +96,7 @@ Each card is one task, step by step. Your position above lists the cards that ar
 
 1. **05 Assets & Devices → CLIENT ASSETS → ADD CLIENT ASSET →**: domains, hosting, accounts. **RENEWS ≤ 30 D** warns before something expires.
 2. The username goes on the asset. The password goes in the vault: **SAVE SECRET →**.
-3. **REVEAL LOGIN →** shows it when a task needs it. Every reveal is logged.
+3. **REVEAL LOGIN →** shows it at once (no code is asked) for 30 seconds, with a **COPY →** button. Every reveal is logged. CTO and IT can open every login. Anyone else with reveal rights, All Access included, can open a client's login only if they are on that client's project team: PM, Division Manager, recurring owner, producer of an open deliverable, or given hours in the last 30 days. Company tool passwords are for CTO / IT only.
 4. A contract ends: complete the **CLIENT OFFBOARDING WIPE** list.
 
 ### F. GoHighLevel (GHL Specialist)
