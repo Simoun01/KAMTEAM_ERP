@@ -1,6 +1,6 @@
 // CTO 01 // USERS & ACCESS (KT-IT-003): users, permission editor with SoD checks, joiners / movers / leavers SLAs,
 // revoke checklist. Activation of CHRO-created users is blocked until a signed IT Acknowledgment is on file.
-import { h, fmt, chip, card, kv, pageHead, tabset, dataTable, simpleTable, drawer, formModal, modal, toast, countdown, empty, checklist, put } from '../../shared/ui/ui.js';
+import { h, fmt, chip, card, kv, pageHead, tabset, dataTable, simpleTable, drawer, formModal, modal, toast, countdown, empty, checklist, put, secret } from '../../shared/ui/ui.js';
 import { app, get, post, rerender, download } from '../../shared/ui/core.js';
 import { recordPanels, showClientLogin } from '../../shared/ui/panels.js';
 import { act, withReason, yn } from './lib.js';
@@ -54,7 +54,7 @@ async function createUser() {
   });
   if (r && r.tempPassword) {
     modal({ title: 'TEMPORARY PASSWORD // SHOWN ONCE', body: h('div', { class: 'stack' },
-      h('div', { class: 'mono', style: { fontSize: '20px', background: 'var(--sand)', padding: '12px', borderRadius: '6px', textAlign: 'center' } }, r.tempPassword),
+      secret(r.tempPassword),
       h('div', { class: 'banner warn' }, r.note)) });
     rerender();
   }
@@ -147,7 +147,7 @@ async function resetMfa(u) {
 async function resetPassword(u) {
   const r = await formModal({ title: `RESET PASSWORD // ${u.Unamefull1}`, submitLabel: 'RESET →', fields: [{ name: 'Note1', label: 'Reason / how the identity was confirmed', type: 'textarea', required: true }],
     onSubmit: (v) => post('users', 'reset_password', { id: u.Uid1, ...v }) });
-  if (r && r.tempPassword) modal({ title: 'TEMPORARY PASSWORD // SHOWN ONCE', body: h('div', { class: 'stack' }, h('div', { class: 'mono', style: { fontSize: '20px', background: 'var(--sand)', padding: '12px', textAlign: 'center' } }, r.tempPassword), h('div', { class: 'banner warn' }, 'GIVE IT BY PHONE OR IN PERSON, NEVER IN CHAT')) });
+  if (r && r.tempPassword) modal({ title: 'TEMPORARY PASSWORD // SHOWN ONCE', body: h('div', { class: 'stack' }, secret(r.tempPassword), h('div', { class: 'banner warn' }, 'GIVE IT BY PHONE OR IN PERSON, NEVER IN CHAT')) });
 }
 
 async function tasksTab(el) {

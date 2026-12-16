@@ -313,6 +313,20 @@ export function simpleTable(columns, rows, { onRow, empty } = {}) {
   return dataTable({ columns, load: async () => rows, search: false, onRow, empty });
 }
 
+/**
+ * A password or username shown once: exactly as stored (never in capitals like the rest of the mono text,
+ * since passwords care about capitals), with COPY → that copies the real value, not what the screen shows.
+ */
+export function secret(value, { big = true } = {}) {
+  const text = h('span', { class: 'secret' + (big ? ' big' : '') }, value);
+  const btn = h('button', { class: 'sm', type: 'button', on: { click: async () => {
+    try { await navigator.clipboard.writeText(value); btn.textContent = 'COPIED ✓'; }
+    catch (e) { const r = document.createRange(); r.selectNodeContents(text); const s = getSelection(); s.removeAllRanges(); s.addRange(r); btn.textContent = 'PRESS CTRL+C'; }
+    setTimeout(() => { btn.textContent = 'COPY →'; }, 2500);
+  } } }, 'COPY →');
+  return h('span', { class: 'secret-row' }, text, btn);
+}
+
 export function kv(pairs) {
   return h('dl', { class: 'kv' }, pairs.filter(Boolean).flatMap(([k, v]) => [h('dt', {}, k), h('dd', {}, v === null || v === undefined || v === '' ? '—' : v)]));
 }

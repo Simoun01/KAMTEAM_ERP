@@ -48,10 +48,12 @@ function input(id, label, type = 'text', attrs = {}) {
 }
 
 function showLogin() {
-  const u = input('u', 'Username', 'text', { autocomplete: 'username' });
-  const p = input('p', 'Password', 'password', { autocomplete: 'current-password' });
+  // No automatic capitals or corrections: phones otherwise turn k.manalese into K.manalese.
+  const u = input('u', 'Username', 'text', { autocomplete: 'username', autocapitalize: 'none', autocorrect: 'off', spellcheck: 'false' });
+  const p = input('p', 'Password', 'password', { autocomplete: 'current-password', autocapitalize: 'none', autocorrect: 'off', spellcheck: 'false' });
+  u.i.addEventListener('input', () => { const s = u.i.selectionStart; u.i.value = u.i.value.toLowerCase(); u.i.setSelectionRange(s, s); });
   step.replaceChildren(h('h2', {}, 'Sign in'), form([u.el, p.el], 'SIGN IN →', async () => {
-    const r = await call('login', 'login', { username: u.i.value.trim(), password: p.i.value });
+    const r = await call('login', 'login', { username: u.i.value.trim().toLowerCase(), password: p.i.value });
     next(r.next);
   }), h('p', { class: 'small muted', style: { marginTop: '14px' } }, 'Want to refer businesses to KAM? ', h('a', { href: '../partner/apply.html' }, 'Become a Growth Partner →')));
   u.i.focus();

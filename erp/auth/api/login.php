@@ -40,7 +40,8 @@ try {
     }
 
     $in = input();
-    $name = trim((string) ($in['username'] ?? ''));
+    // Usernames are always lowercase (users.php / _chro.php rule), but phones capitalize the first letter by themselves.
+    $name = strtolower(trim((string) ($in['username'] ?? '')));
     $pass = (string) ($in['password'] ?? '');
     if ($name === '' || $pass === '' || strlen($name) > 50 || strlen($pass) > 256) {
         json_error('ENTER YOUR USERNAME AND PASSWORD', 422);
@@ -62,7 +63,14 @@ try {
         audit('LOGIN_FAIL', "users_tb1:$uid", null, ['reason' => 'locked'], $uid);
         json_error('ACCOUNT LOCKED UNTIL ' . date('H:i', strtotime($u['Ulock1'])) . ' // OR ASK IT TO UNLOCK', 423);
     }
-    if (!password_verify($pass, $u['Upass1'])) {
+    // A password copied from notes often carries a space or line break at the end. The exact password is tried first;
+    // the one without spaces at both ends only when they differ (spaces inside a passphrase always count).
+    $ok = password_verify($pass, $u['Upass1']);
+    if (!$ok && ($trimmed = trim($pass)) !== $pass && $trimmed !== '') {
+        $ok = password_verify($trimmed, $u['Upass1']);
+        $pass = $ok ? $trimmed : $pass;
+    }
+    if (!$ok) {
         $fails = (int) $u['Ufails1'] + 1;
         if ($fails >= 5) {
             db_exec('UPDATE users_tb1 SET Ufails1 = 0, Ulock1 = DATE_ADD(NOW(), INTERVAL 15 MINUTE) WHERE Uid1 = ?', [$uid]);

@@ -11,7 +11,9 @@ const USER_STATUSES = ['Pending', 'Active', 'Suspended', 'Disabled'];
 
 function temp_password(): string
 {
-    $alphabet = 'abcdefghjkmnpqrstuvwxyzABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+    // Small letters and digits only: it is read out by phone, so no capitals to get wrong. No look-alikes (i l o 0 1).
+    // 31 characters x 20 = about 99 bits, and it must be changed at the first sign-in.
+    $alphabet = 'abcdefghjkmnpqrstuvwxyz23456789';
     $parts = [];
     for ($p = 0; $p < 4; $p++) {
         $s = '';

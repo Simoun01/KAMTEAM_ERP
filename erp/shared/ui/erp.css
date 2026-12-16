@@ -165,6 +165,10 @@ textarea { min-height: 90px; resize: vertical; }
 .toasts { position: fixed; right: 16px; bottom: 16px; display: flex; flex-direction: column; gap: 8px; z-index: 60; }
 .toast { background: var(--ink); color: var(--paper); padding: 10px 14px; border-radius: 6px; font-family: var(--mono); font-size: 12px; letter-spacing: .1em; text-transform: uppercase; max-width: 420px; border-left: 5px solid var(--green); }
 .toast.err { border-left-color: var(--rust); } .toast.warn { border-left-color: var(--orange); }
+/* A password shown once: exact characters, no capitals transform, no wide letter spacing (see ui.js secret()). */
+.secret-row { display: inline-flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.secret { font-family: var(--mono); text-transform: none !important; letter-spacing: .02em; background: var(--sand); padding: 6px 10px; border-radius: 6px; user-select: all; overflow-wrap: anywhere; }
+.secret.big { font-size: 20px; }
 dl.kv { display: grid; grid-template-columns: 180px 1fr; gap: 6px 14px; margin: 0; font-size: 14px; }
 dl.kv dt { font-family: var(--mono); font-size: 11px; letter-spacing: .1em; text-transform: uppercase; color: var(--graphite); padding-top: 2px; }
 dl.kv dd { margin: 0; overflow-wrap: anywhere; }

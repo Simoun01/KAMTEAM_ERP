@@ -2,7 +2,7 @@
 // KAM ERP shared record panels: notes thread, files panel (asks for Class1), history
 // timeline (audit_tb1 by Ref1), linked tasks, RAISE ISSUE / ESCALATE, MY QUEUE.
 // ============================================================================
-import { h, fmt, chip, toast, formModal, confirmModal, tabset, empty, countdown, classBadge, errorBox, modal, kv } from './ui.js';
+import { h, fmt, chip, toast, formModal, confirmModal, tabset, empty, countdown, classBadge, errorBox, modal, kv, secret } from './ui.js';
 import { app, get, post, upload, download, users, rerender } from './core.js';
 
 const NOTE_TYPES = ['Comment', 'Internal', 'Reminder', 'Health', 'Blocker', 'Kickoff', 'Review', 'Timeline', 'Reply'];
@@ -140,6 +140,6 @@ export async function userOptions(role) { return (await users(role)).map((u) => 
 export function showClientLogin(r, title) {
   if (!r?.tempPassword) return;
   modal({ title: 'CLIENT LOGIN // SHOWN ONCE', body: h('div', { class: 'stack' }, title ? h('div', { class: 'banner' }, title) : null,
-    kv([['USERNAME', h('span', { class: 'mono' }, r.Uname1)], ['TEMPORARY PASSWORD', h('span', { class: 'mono', style: { fontSize: '18px' } }, r.tempPassword)]]),
+    kv([['USERNAME', secret(r.Uname1, { big: false })], ['TEMPORARY PASSWORD', secret(r.tempPassword)]]),
     h('div', { class: 'banner warn' }, r.note)) });
 }

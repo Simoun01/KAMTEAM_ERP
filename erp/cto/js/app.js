@@ -12,6 +12,7 @@ import { controls } from './m_controls.js';
 import { privacy } from './m_privacy.js';
 import { exceptions } from './m_exceptions.js';
 import { scope } from './m_scope.js';
+import { logs } from './m_logs.js';
 import { OFFLINE } from './offline.js';
 
 createApp({
@@ -30,6 +31,7 @@ createApp({
     { id: 'exceptions', code: '09', label: 'POLICY EXCEPTIONS', perm: ['cto.exceptions.request', 'cto.exceptions.approve', 'cto.security.view'], render: exceptions },
     { id: 'scope', code: '10', label: 'TECH SCOPE & QA EXC.', perm: 'cto.scope.review', render: scope },
     { id: 'kpi', code: '11', label: 'KPI CLOSE', perm: 'cto.kpi.view', render: (el) => kpiModule(el, { cols: KPI_COLS, pillar: 'cto' }) },
+    { id: 'logs', code: '12', label: 'SYSTEM LOGS', perm: 'cto.audit.view', render: logs },
   ],
   offline: OFFLINE,
 });
