@@ -25,6 +25,8 @@ function copy(from, to) {
 
 fs.rmSync(out, { recursive: true, force: true });
 for (const f of folders) copy(path.join('erp', f), path.join(out, 'erp', f));
+// Browsers and link previews also ask for /favicon.ico at the root of the site.
+fs.copyFileSync(path.join('erp', 'shared', 'brand', 'favicon.ico'), path.join(out, 'favicon.ico'));
 for (const f of folders.filter((x) => x !== 'shared')) {
   if (!fs.existsSync(path.join(out, 'erp', f, 'index.html'))) throw new Error(`erp/${f}/index.html is missing`);
 }
