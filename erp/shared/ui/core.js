@@ -4,7 +4,7 @@
 // "● <SYSTEM> // OFFLINE" + "SAMPLE DATA", a PREVIEW AS role switcher appears, and
 // writes stay in memory only (toast "NOT SAVED // OFFLINE PREVIEW").
 // ============================================================================
-import { h, clear, toast, formModal, modal, periodOf, errorBox } from './ui.js';
+import { h, clear, toast, notice, fmt, formModal, modal, periodOf, errorBox } from './ui.js';
 import { initHelp, helpButton, helpAfterRoute } from './help.js';
 
 export const app = {
@@ -174,12 +174,59 @@ function renderShell(cfg) {
     app.offline ? null : systemSwitcher(),
     cfg.hidePeriod ? null : periodSel,
     helpButton(),
+    staff && !app.offline ? signBell() : null,
     h('span', { class: 'who', title: 'Signed in' }, `${app.me.Unamefull1 || ''}${app.me.title ? ' · ' + app.me.title : ' · ' + (app.me.Utype1 || '')}`),
     staff ? h('button', { class: 'sm btn-sec', on: { click: reportSecurity } }, 'REPORT SECURITY INCIDENT →') : null,
     h('button', { class: 'sm btn-ghost ghost', on: { click: logout } }, 'LOG OUT →'));
   const main = h('main', { class: 'main', id: 'main', tabindex: '-1' });
   for (const m of visibleModules()) nav.append(h('a', { href: `#/${m.id}`, dataset: { id: m.id } }, h('span', { class: 'n' }, m.code), h('span', {}, m.label)));
   document.body.replaceChildren(h('a', { href: '#main', class: 'sr-only' }, 'Skip to content'), top, nav, main);
+}
+
+/**
+ * Staff bell: a client signed a proposal and contract in the portal. Checks every 20 seconds while the tab is open
+ * (Vercel has no live socket), at once when the tab comes back. The count is what this person has not opened yet
+ * (kept in this browser). A new signature also shows a message with OPEN →.
+ */
+const BELL_EVERY = 20000;
+function signBell() {
+  const seenKey = `erp.bellSeen.${app.me.Uid1}`;
+  let items = []; let newest = 0; let first = true;
+  const badge = h('span', { class: 'bell-n', hidden: true });
+  const btn = h('button', { class: 'sm btn-ghost ghost bell', type: 'button', title: 'Client signatures', 'aria-label': 'Client signatures', on: { click: openList } }, '🔔', badge);
+  const seen = () => Number(localStorage.getItem(seenKey) || 0);
+  const paint = () => {
+    const n = items.filter((x) => x.id > seen()).length;
+    badge.hidden = !n; badge.textContent = n > 9 ? '9+' : String(n);
+    btn.setAttribute('aria-label', n ? `Client signatures, ${n} new` : 'Client signatures');
+  };
+  const canOpen = (app.me.systems || []).includes('cgo');
+  const goTo = (x) => { if (!canOpen) return; const url = `../cgo/#/contracts/${x.CTRid1}`; if (app.system === 'cgo') location.hash = `#/contracts/${x.CTRid1}`; else location.href = url; };
+  async function check() {
+    if (document.hidden) return;
+    try {
+      const fresh = await get('common', 'signings', newest ? { after: newest } : {});
+      if (fresh.length) {
+        items = [...fresh, ...items].slice(0, 20); newest = Math.max(newest, ...fresh.map((x) => x.id));
+        if (!first) for (const x of fresh.slice(0, 3)) notice(`CLIENT SIGNED // ${x.Company1} // ${x.No1}${x.name ? ' // ' + x.name : ''}`, canOpen ? 'OPEN →' : null, () => goTo(x));
+      }
+      first = false; paint();
+    } catch (e) { /* signed out or offline: try again next time */ }
+  }
+  function openList() {
+    if (newest) localStorage.setItem(seenKey, String(newest));
+    const body = items.length
+      ? h('div', { class: 'stack' }, items.map((x) => h('div', { class: 'note' },
+          h('div', { class: 'mono small muted' }, `${fmt.dt(x.at)} · ${x.No1} · ${x.Status1 === 'Signed' ? 'MARKED SIGNED' : 'TO MARK SIGNED'}`),
+          h('div', { class: 'row' }, h('span', {}, h('b', {}, x.Company1), ` signed${x.name ? ' by ' + x.name : ''}${x.title ? ', ' + x.title : ''}.`), h('span', { class: 'spacer' }),
+            canOpen ? h('button', { class: 'sm' + (x.Status1 === 'Signed' ? '' : ' primary'), on: { click: () => { m.close(); goTo(x); } } }, 'OPEN →') : null))))
+      : h('div', { class: 'empty' }, 'NO CLIENT SIGNATURES IN THE LAST 30 DAYS');
+    const m = modal({ title: 'CLIENT SIGNATURES // LAST 30 DAYS', body });
+    paint();
+  }
+  check(); setInterval(check, BELL_EVERY);
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) check(); });
+  return btn;
 }
 
 const SYSTEM_LABELS = { ceo: 'CEO DASHBOARD', cgo: 'CGO // GROWTH', coo: 'COO // DELIVERY', cfo: 'CFO // FINANCE', chro: 'CHRO // PEOPLE', cto: 'CTO // SYSTEMS', portal: 'CLIENT PORTAL' };

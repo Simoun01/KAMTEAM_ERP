@@ -75,7 +75,7 @@ function issue_assignee(int $level, string $toSys): array
 
 try {
     $a = action(
-        ['notes', 'files', 'file', 'history', 'queue', 'tasks', 'users', 'settings', 'security_reports'],
+        ['notes', 'files', 'file', 'history', 'queue', 'tasks', 'users', 'settings', 'security_reports', 'signings'],
         ['note_add', 'file_upload', 'file_link', 'issue_raise', 'issue_escalate', 'task_done', 'security_report', 'setting_set']
     );
     $in = input();
@@ -255,6 +255,27 @@ try {
             }
             $note = validate($in, ['Note1' => ['text', 4000, true]])['Note1'];
             json_out(task_set_status((int) $t['TSKid1'], 'Done', $note));
+
+        case 'signings':
+            // The staff bell: contracts a client signed in the portal (audit CLIENT_SIGN) in the last 30 days, newest first.
+            // Only what the bell shows: company, contract number, who signed and when. ?after=<AUDid1> returns only newer ones.
+            $after = max(0, (int) q('after', '0'));
+            $rows = db_all("SELECT AUDid1, Ref1, After1, AUDdate1 FROM audit_tb1 WHERE Action1 = 'CLIENT_SIGN' AND AUDid1 > ? AND AUDdate1 >= ? ORDER BY AUDid1 DESC LIMIT 20",
+                [$after, date('Y-m-d H:i:s', strtotime('-30 days'))]);
+            $out = [];
+            foreach ($rows as $r) {
+                if (!preg_match('/^cgo_contracts_tb1:(\d+)$/', (string) $r['Ref1'], $m)) {
+                    continue;
+                }
+                $c = db_one('SELECT CTRid1, No1, Company1, Status1 FROM vw_contracts1 WHERE CTRid1 = ?', [(int) $m[1]]);
+                if (!$c) {
+                    continue;
+                }
+                $a = json_decode((string) $r['After1'], true) ?: [];
+                $out[] = ['id' => (int) $r['AUDid1'], 'at' => $r['AUDdate1'], 'CTRid1' => (int) $c['CTRid1'], 'No1' => $c['No1'], 'Company1' => $c['Company1'],
+                    'Status1' => $c['Status1'], 'name' => $a['name'] ?? null, 'title' => $a['title'] ?? null];
+            }
+            json_out($out);
 
         case 'security_reports':
             // The department's SECURITY REPORT stream: reports sent from this system and how far the CTO team has taken

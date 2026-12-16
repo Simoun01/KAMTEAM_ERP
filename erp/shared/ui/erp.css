@@ -44,6 +44,9 @@ a { color: var(--ink); text-decoration-color: var(--orange); text-underline-offs
 .topbar select, .topbar input { background: transparent; color: var(--paper); border: 1px solid var(--graphite); border-radius: 6px; padding: 5px 8px; font-family: var(--mono); font-size: 12px; }
 .topbar select option { color: var(--ink); }
 .topbar .btn-ghost { color: var(--paper); border-color: var(--graphite); }
+.topbar .bell { position: relative; font-size: 14px; line-height: 1; }
+.topbar .bell-n { position: absolute; top: -7px; right: -7px; min-width: 17px; height: 17px; padding: 0 4px; border-radius: 9px; background: var(--orange); color: var(--paper); font-family: var(--mono); font-size: 10px; line-height: 17px; text-align: center; }
+.topbar .bell-n[hidden] { display: none; }
 .topbar .btn-sec { background: var(--rust); color: var(--paper); border-color: var(--rust); }
 .offline-flag { font-family: var(--mono); font-size: 11px; letter-spacing: .12em; background: var(--orange); color: var(--ink); padding: 3px 8px; border-radius: 4px; }
 .nav {
