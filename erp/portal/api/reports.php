@@ -1,17 +1,21 @@
 <?php
 // Client Portal - 03 // REPORTS: Sent reports only (the frozen, approved snapshot) and their visible report files.
+// work: the team's WORK PERFORMED reports on every task (also before QA), so the client follows the work between reports.
 declare(strict_types=1);
 const APP_SYSTEM = 'portal';
 require_once __DIR__ . '/../../shared/auth.php';
 require_once __DIR__ . '/_portal.php';
 
 try {
-    $a = action(['list', 'get'], []);
+    $a = action(['list', 'get', 'work'], []);
     portal_client();
     switch ($a) {
         case 'list':
             json_out(db_all("SELECT r.REPid1, r.Type1, r.From1, r.To1, r.Version1, r.Sent1, r.PrevREPid1, p.Code1 AS Project, p.Package1 FROM coo_reports_tb1 r JOIN coo_projects_tb1 p ON p.PRJid1 = r.PRJid1
                                JOIN vw_contracts1 v ON v.CTRid1 = p.CTRid1 WHERE v.CLIid1 = ? AND r.Status1 = 'Sent' ORDER BY r.To1 DESC, r.REPid1 DESC", [cli_id()]));
+
+        case 'work': // the team's WORK PERFORMED reports, one per hand-in, also before QA
+            json_out(client_work_reports());
 
         case 'get':
             $id = req_id();

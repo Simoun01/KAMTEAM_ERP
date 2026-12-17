@@ -153,7 +153,7 @@ async function addAsset(t) {
       { name: 'file', label: 'Or a file (PDF, PNG, JPG, DOCX, XLSX, CSV)', type: 'file', full: true }],
     onSubmit: (v) => {
       if (!v.Url1 === !v.file) throw new Error(v.file ? 'ADD A LINK OR A FILE, ONE AT A TIME' : 'ADD A LINK OR CHOOSE A FILE');
-      const meta = { ref: 'coo_deliverables_tb1:' + t.DLVid1, Kind1: 'Other', Class1: 'Confidential', Visible1: 1, Name1: v.Name1 };
+      const meta = { ref: 'coo_deliverables_tb1:' + t.DLVid1, Kind1: 'Other', Class1: 'Internal', Visible1: 1, Name1: v.Name1 };
       return v.file ? upload('common', 'file_upload', meta, v.file) : post('common', 'file_link', { ...meta, Url1: v.Url1 });
     } });
   if (r) { toast('ASSET ADDED'); rerender(); }

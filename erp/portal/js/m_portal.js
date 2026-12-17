@@ -99,7 +99,8 @@ export async function reviews(el, params = []) {
   el.append(card('WORK IN PROGRESS // THE LATEST WORK OF YOUR TEAM', h('p', { class: 'small muted' }, 'So you can follow the progress. Work here is not checked by QA yet and may still change: you are asked to accept it once it passed QA.'),
     simpleTable([{ key: 'Project', label: 'PROJECT', mono: true }, { key: 'Title1', label: 'WORK' }, { key: 'Workstream1', label: 'AREA' }, { key: 'By', label: 'BY' },
       { label: 'WHERE IT IS', render: (d) => h('span', { class: 'chip' + (d.Status1 === 'For Review' ? ' a' : '') }, d.stage) }, { label: 'LAST UPDATE', render: (d) => fmt.date(d.updated) }, { label: 'DUE', render: (d) => fmt.date(d.Due1) },
-      { label: 'DRAFT', render: (d) => assetLinks(d.assets) }], r.progress || [], { onRow: (d) => { location.hash = '#/reviews/' + d.DLVid1; }, empty: 'NOTHING IN PROGRESS RIGHT NOW' })));
+      { label: 'LATEST REPORT', render: (d) => (d.report ? h('span', { class: 'small', title: d.report.text }, `${fmt.date(d.report.at)} · ${d.report.text.length > 140 ? d.report.text.slice(0, 140) + '… (open it to read all)' : d.report.text}`) : '—') },
+      { label: 'THE PRODUCT', render: (d) => assetLinks(d.assets) }], r.progress || [], { onRow: (d) => { location.hash = '#/reviews/' + d.DLVid1; }, empty: 'NOTHING IN PROGRESS RIGHT NOW' })));
   el.append(card('YOUR PAST DECISIONS', simpleTable([{ key: 'Project', label: 'PROJECT', mono: true }, { key: 'Title1', label: 'ITEM' }, { label: 'DECISION', render: (d) => chip(d.ClientDecision1) }, { key: 'ClientComment1', label: 'YOUR COMMENT' }],
     r.decided, { onRow: (d) => { location.hash = '#/reviews/' + d.DLVid1; }, empty: 'NO DECISIONS YET' })));
   el.append(card('REQUESTS YOU SENT', simpleTable([{ key: 'No1', label: 'REQUEST', mono: true }, { key: 'Subject1', label: 'SUBJECT' }, { key: 'Project', label: 'PROJECT', mono: true }, { label: 'STATUS', render: (t) => chip(t.Status1) }, { label: 'SENT', render: (t) => fmt.date(t.TKTdate1) }],
@@ -111,7 +112,9 @@ async function reviewPage(el, id) {
   el.append(card('ITEM', kv([['PROJECT', `${d.Project} (${d.Package1})`], ['AREA', d.Workstream1], ['VERSION', d.Version1], ['LINK', d.Url1 ? h('a', { href: d.Url1, target: '_blank', rel: 'noopener' }, 'OPEN THE DELIVERABLE →') : '—'],
     ['STATUS', d.awaiting ? h('span', { class: 'chip a' }, '▲ WAITING FOR YOUR DECISION') : chip(d.ClientDecision1 || d.Status1)], ['YOUR COMMENT', d.ClientComment1]])));
   const mine = splitPictures(d.files.filter((f) => Number(f.fromClient))).pictures;
-  put(el, card('EVIDENCE', fileList(d.files.filter((f) => !Number(f.fromClient)))), mine.length ? card('PICTURES YOU SENT', pictures(mine)) : null, card('MESSAGES', thread(d.notes)));
+  put(el, card('WORK REPORT // WHAT THE TEAM DID, NEWEST FIRST', d.reports?.length ? h('div', { class: 'stack' }, d.reports.map((w) => h('div', { class: 'note' }, h('div', { class: 'mono small muted' }, `${w.by} · ${fmt.dt(w.at)}`), h('div', { style: { whiteSpace: 'pre-wrap' } }, w.text))))
+    : h('div', { class: 'small muted' }, 'No work report yet. The team writes one each time they hand the work in.')),
+  card('THE PRODUCT // FILES AND LINKS', fileList(d.files.filter((f) => !Number(f.fromClient)))), mine.length ? card('PICTURES YOU SENT', pictures(mine)) : null, card('MESSAGES', thread(d.notes)));
   if (d.awaiting) {
     el.append(h('div', { class: 'row' },
       h('button', { class: 'primary', on: { click: async () => {
@@ -133,9 +136,15 @@ async function reviewPage(el, id) {
 export async function reports(el, params = []) {
   if (params[0]) { await reportPage(el, Number(params[0])); return; }
   await header(el, '03 // REPORTS', 'Your', 'reports');
-  const rows = await get('reports', 'list');
-  el.append(simpleTable([{ key: 'Project', label: 'PROJECT', mono: true }, { key: 'Type1', label: 'TYPE' }, { label: 'PERIOD', render: (r) => `${fmt.date(r.From1)} → ${fmt.date(r.To1)}` },
+  const [rows, work] = await Promise.all([get('reports', 'list'), get('reports', 'work').catch(() => [])]);
+  const sent = (x) => x.append(simpleTable([{ key: 'Project', label: 'PROJECT', mono: true }, { key: 'Type1', label: 'TYPE' }, { label: 'PERIOD', render: (r) => `${fmt.date(r.From1)} → ${fmt.date(r.To1)}` },
     { label: 'VERSION', render: (r) => 'v' + r.Version1 + (r.PrevREPid1 ? ' (CORRECTED)' : '') }, { label: 'SENT', render: (r) => fmt.date(r.Sent1) }], rows, { onRow: (r) => { location.hash = '#/reports/' + r.REPid1; }, empty: 'NO REPORTS YET' }));
+  const done = (x) => x.append(h('p', { class: 'small muted' }, 'What the team did, written each time they hand in a piece of work, newest first. Work that QA has not checked yet may still change.'),
+    work.length ? h('div', { class: 'stack' }, work.map((w) => h('div', { class: 'note' },
+      h('div', { class: 'row' }, h('a', { href: '#/reviews/' + w.DLVid1 }, w.Title1), h('span', { class: 'mono small muted' }, `${w.Project} · ${w.by} · ${fmt.dt(w.at)}`), chip(w.Status1),
+        w.url ? h('a', { class: 'btn sm', href: w.url, target: '_blank', rel: 'noopener noreferrer' }, 'OPEN THE PRODUCT →') : null),
+      h('div', { style: { whiteSpace: 'pre-wrap', marginTop: '6px' } }, w.text)))) : h('div', { class: 'small muted' }, 'NO WORK REPORTS YET'));
+  el.append(tabset([{ id: 'sent', label: 'REPORTS' + (rows.length ? ` (${rows.length})` : ''), render: sent }, { id: 'work', label: 'WORK REPORTS' + (work.length ? ` (${work.length})` : ''), render: done }]));
 }
 async function reportPage(el, id) {
   const r = await get('reports', 'get', { id });
@@ -251,6 +260,9 @@ export async function assets(el) {
   el.append(tabset([
     { id: 'work', label: 'FINISHED WORK' + n(d.work), render: (x) => x.append(card('FINISHED WORK // LINKS AND FILES OF EVERY PIECE OF WORK WE COMPLETED', simpleTable([{ label: 'WORK', render: (w) => h('span', {}, w.Title1, ' ', Number(w.Milestone1) ? h('span', { class: 'chip ink' }, 'MILESTONE') : null) }, { label: 'PROJECT', render: (w) => h('a', { href: '#/projects/' + w.PRJid1, class: 'mono' }, w.Project) }, { key: 'Workstream1', label: 'AREA' },
     { label: 'COMPLETED', render: (w) => (w.Status1 === 'Completed' ? fmt.date(w.Completed1) : h('a', { href: '#/reviews/' + w.DLVid1 }, 'WAITING FOR YOUR REVIEW →')) }, { label: 'ASSETS', render: (w) => assetLinks(w.assets) }], d.work, { empty: 'NO FINISHED WORK YET // IT SHOWS UP HERE BY ITSELF' }))) },
+    { id: 'progress', label: 'WORK IN PROGRESS' + n(d.progress || []), render: (x) => x.append(card('WORK IN PROGRESS // THE PRODUCT SO FAR, NOT CHECKED BY QA YET (IT MAY STILL CHANGE)', simpleTable([{ key: 'Title1', label: 'WORK' },
+      { key: 'Project', label: 'PROJECT', mono: true }, { key: 'Workstream1', label: 'AREA' }, { key: 'By', label: 'BY' }, { label: 'WHERE IT IS', render: (w) => h('span', { class: 'chip' }, w.stage) },
+      { label: 'LAST UPDATE', render: (w) => fmt.date(w.updated) }, { label: 'THE PRODUCT', render: (w) => assetLinks(w.assets) }], d.progress || [], { onRow: (w) => { location.hash = '#/reviews/' + w.DLVid1; }, empty: 'NOTHING IN PROGRESS WITH A PRODUCT YET' }))) },
     { id: 'accounts', label: 'ACCOUNTS & PLATFORMS' + n(d.assets), render: (x) => x.append(card('YOUR ACCOUNTS AND PLATFORMS', simpleTable([{ key: 'Type1', label: 'TYPE' }, { key: 'Name1', label: 'ASSET' }, { key: 'Provider1', label: 'PROVIDER' }, { key: 'OwnedBy1', label: 'OWNED BY' },
     { label: 'KAM ACCESS', render: (a) => a.Access1 || '—' }, { label: 'MFA', render: (a) => a.Mfa1 || '—' }, { label: 'RENEWAL', render: (a) => fmt.date(a.Renewal1) }, { label: 'STATUS', render: (a) => chip(a.Status1) }], d.assets, { empty: 'NO ASSETS RECORDED' }))) },
     { id: 'ghl', label: 'GOHIGHLEVEL' + n(d.ghl), render: (x) => x.append(card('GOHIGHLEVEL ACCOUNTS', simpleTable([{ key: 'Name1', label: 'ACCOUNT' }, { key: 'Plan1', label: 'PLAN' }, { key: 'Snapshot1', label: 'SNAPSHOT' }, { label: 'LIVE', render: (g) => fmt.date(g.Live1) }, { label: 'STATUS', render: (g) => chip(g.Status1) }], d.ghl, { empty: 'NO GHL ACCOUNTS' }))) },

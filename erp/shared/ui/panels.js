@@ -35,7 +35,7 @@ export async function notesPanel(el, ref, { canEdit = true, noteTypes = NOTE_TYP
       const r = await formModal({ title: 'ADD NOTE', fields: [
         { name: 'Type1', label: 'Type', type: 'select', required: true, options: noteTypes, value: noteTypes[0] },
         { name: 'Due1', label: 'Due / target date', type: 'date' },
-        portalToggle ? { name: 'Visible1', label: 'Client can see it in the portal', type: 'checkbox' } : null,
+        portalToggle ? { name: 'Visible1', label: 'Client can see it in the portal (on by default // untick to keep it inside KAM)', type: 'checkbox', value: 1 } : null,
         { name: 'Body1', label: 'Note', type: 'textarea', required: true, hint: hint || 'NEVER WRITE PASSWORDS OR KEYS HERE // USE THE ERP VAULT' },
       ], onSubmit: (v) => post('common', 'note_add', { ref, ...v }) });
       if (r) { toast('NOTE SAVED'); load(); }
@@ -57,10 +57,10 @@ export async function filesPanel(el, ref, { canEdit = true, kinds = FILE_KINDS, 
   if (canEdit) {
     const fields = (withFile) => [
       { name: 'Kind1', label: 'Kind', type: 'select', required: true, options: kinds, value: defaultKind },
-      { name: 'Class1', label: 'Data class', type: 'select', required: true, options: CLASSES, value: 'Confidential', hint: 'WHEN UNSURE, CONFIDENTIAL. RESTRICTED NEVER GOES TO THE PORTAL' },
+      { name: 'Class1', label: 'Data class', type: 'select', required: true, options: CLASSES, value: portalToggle ? 'Internal' : 'Confidential', hint: portalToggle ? 'CLIENT WORK IS SHOWN TO THE CLIENT BY DEFAULT // RESTRICTED NEVER GOES TO THE PORTAL' : 'WHEN UNSURE, CONFIDENTIAL. RESTRICTED NEVER GOES TO THE PORTAL' },
       { name: 'Name1', label: 'Name', type: 'text', required: !withFile, hint: 'EVIDENCE: ClientID_TaskID_EvidenceType_YYYY-MM-DD_v01' },
       { name: 'Expires1', label: 'Expires', type: 'date' },
-      portalToggle ? { name: 'Visible1', label: 'Client can see it in the portal', type: 'checkbox' } : null,
+      portalToggle ? { name: 'Visible1', label: 'Client can see it in the portal (on by default // untick to keep it inside KAM)', type: 'checkbox', value: 1 } : null,
       withFile ? { name: 'file', label: 'File (PDF, PNG, JPG, DOCX, XLSX, CSV · max 10 MB)', type: 'file', required: true, full: true } : { name: 'Url1', label: 'Link (https://…)', type: 'url', required: true, full: true },
     ];
     el.append(h('div', { class: 'row no-print', style: { marginBottom: '10px' } },
