@@ -93,9 +93,13 @@ export async function reviews(el, params = []) {
   const r = await get('reviews', 'list');
   const asked = (await get('support', 'list')).filter((t) => t.Type1 === 'Change Request');
   el.append(h('div', { class: 'row' }, h('button', { class: 'primary', on: { click: () => newTicket(CHANGE) } }, 'SEND A REQUEST →')));
-  el.append(h('p', { class: 'small muted' }, 'Each item passed KAM TEAM quality assurance before it was sent to you. Accept it, or request changes with a comment.'));
+  el.append(h('p', { class: 'small muted' }, 'Items waiting for your decision passed KAM TEAM quality assurance before they were sent to you. Accept them, or request changes with a comment.'));
   el.append(card('WAITING FOR YOUR DECISION', simpleTable([{ key: 'Project', label: 'PROJECT', mono: true }, { key: 'Title1', label: 'ITEM' }, { key: 'Version1', label: 'VERSION' },
     { label: '', render: () => h('span', { class: 'chip a' }, '▲ YOUR REVIEW') }], r.waiting, { onRow: (d) => { location.hash = '#/reviews/' + d.DLVid1; }, empty: 'NOTHING WAITING // ALL CAUGHT UP' })));
+  el.append(card('WORK IN PROGRESS // THE LATEST WORK OF YOUR TEAM', h('p', { class: 'small muted' }, 'So you can follow the progress. Work here is not checked by QA yet and may still change: you are asked to accept it once it passed QA.'),
+    simpleTable([{ key: 'Project', label: 'PROJECT', mono: true }, { key: 'Title1', label: 'WORK' }, { key: 'Workstream1', label: 'AREA' }, { key: 'By', label: 'BY' },
+      { label: 'WHERE IT IS', render: (d) => h('span', { class: 'chip' + (d.Status1 === 'For Review' ? ' a' : '') }, d.stage) }, { label: 'LAST UPDATE', render: (d) => fmt.date(d.updated) }, { label: 'DUE', render: (d) => fmt.date(d.Due1) },
+      { label: 'DRAFT', render: (d) => assetLinks(d.assets) }], r.progress || [], { onRow: (d) => { location.hash = '#/reviews/' + d.DLVid1; }, empty: 'NOTHING IN PROGRESS RIGHT NOW' })));
   el.append(card('YOUR PAST DECISIONS', simpleTable([{ key: 'Project', label: 'PROJECT', mono: true }, { key: 'Title1', label: 'ITEM' }, { label: 'DECISION', render: (d) => chip(d.ClientDecision1) }, { key: 'ClientComment1', label: 'YOUR COMMENT' }],
     r.decided, { onRow: (d) => { location.hash = '#/reviews/' + d.DLVid1; }, empty: 'NO DECISIONS YET' })));
   el.append(card('REQUESTS YOU SENT', simpleTable([{ key: 'No1', label: 'REQUEST', mono: true }, { key: 'Subject1', label: 'SUBJECT' }, { key: 'Project', label: 'PROJECT', mono: true }, { label: 'STATUS', render: (t) => chip(t.Status1) }, { label: 'SENT', render: (t) => fmt.date(t.TKTdate1) }],
