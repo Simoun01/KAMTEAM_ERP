@@ -1,6 +1,6 @@
 <?php
-// POST login (username + password) -> next step: mfa | mfa_setup | change | done.
-// Brute force: 5 failures -> Ulock1 = NOW() + 15 min; max 20 failures per IP per 15 minutes.
+// POST login (username + password) -> next step: change (first sign-in) | done. The authenticator code (mfa | mfa_setup) only when switched on (mfa_on).
+// Brute force: 10 failures -> Ulock1 = NOW() + 15 min; max 100 failures per IP per 15 minutes (a whole office shares one IP).
 declare(strict_types=1);
 const APP_SYSTEM = 'auth';
 require_once __DIR__ . '/../../shared/auth.php';
@@ -19,15 +19,20 @@ function dev_skip_mfa(): bool
     return erp_config('dev_skip_mfa', false) === true && in_array($_SERVER['REMOTE_ADDR'] ?? '', ['127.0.0.1', '::1'], true);
 }
 
+/** Is the 6-digit authenticator code asked at sign-in? Staff: setting auth.staff_mfa ('1' = on; off by default since
+ *  2026-12-18, owner decision: sign in with username + password only). Clients and partners: auth.client_mfa, as before. */
+function mfa_on(array $u): bool
+{
+    $client = in_array($u['Utype1'], ['CLIENT', 'PARTNER'], true);
+    return setting($client ? 'auth.client_mfa' : 'auth.staff_mfa', '0') === '1';
+}
+
 function next_stage(array $u): string
 {
-    if (dev_skip_mfa()) {
+    if (dev_skip_mfa() || !mfa_on($u)) {
         return (int) $u['Umust1'] === 1 ? 'change' : 'done';
     }
     if ($u['Umfa1'] === null) {
-        if (in_array($u['Utype1'], ['CLIENT', 'PARTNER'], true) && setting('auth.client_mfa', '0') !== '1') {
-            return (int) $u['Umust1'] === 1 ? 'change' : 'done';
-        }
         return 'mfa_setup';
     }
     return 'mfa';
@@ -48,7 +53,7 @@ try {
     }
 
     $ipFails = (int) db_val("SELECT COUNT(*) FROM audit_tb1 WHERE Ip1 = ? AND Action1 = 'LOGIN_FAIL' AND AUDdate1 > DATE_SUB(NOW(), INTERVAL 15 MINUTE)", [client_ip()]);
-    if ($ipFails >= 20) {
+    if ($ipFails >= 100) { // one office shares one internet address: 100 wrong tries in 15 minutes before it waits
         json_error('TOO MANY ATTEMPTS FROM THIS NETWORK // WAIT 15 MINUTES', 429);
     }
 
@@ -74,7 +79,7 @@ try {
     $pass = $hit ?? $pass;
     if (!$ok) {
         $fails = (int) $u['Ufails1'] + 1;
-        if ($fails >= 5) {
+        if ($fails >= 10) { // 10 wrong tries in a row lock the account for 15 minutes
             db_exec('UPDATE users_tb1 SET Ufails1 = 0, Ulock1 = DATE_ADD(NOW(), INTERVAL 15 MINUTE) WHERE Uid1 = ?', [$uid]);
             audit('LOCK', "users_tb1:$uid", null, ['minutes' => 15], $uid);
         } else {

@@ -26,7 +26,8 @@ try {
                 'loginFails' => (int) db_val("SELECT COUNT(*) FROM audit_tb1 WHERE Action1 IN ('LOGIN_FAIL','MFA_FAIL') AND AUDdate1 >= ?", [$since]),
                 'loginFailTop' => db_all("SELECT Ip1, COUNT(*) AS n FROM audit_tb1 WHERE Action1 IN ('LOGIN_FAIL','MFA_FAIL') AND AUDdate1 >= ? GROUP BY Ip1 ORDER BY n DESC LIMIT 5", [$since]),
                 'locked' => db_all('SELECT Uid1, Unamefull1, Utype1, Ulock1 FROM users_tb1 WHERE Ulock1 > NOW()'),
-                'noMfa' => db_all("SELECT Uid1, Unamefull1, Utype1, Ustats1 FROM users_tb1 WHERE Umfa1 IS NULL AND Utype1 NOT IN ('CLIENT','PARTNER') AND Ustats1 IN ('Active','Pending') ORDER BY Unamefull1"),
+                'noMfa' => setting('auth.staff_mfa', '0') !== '1' ? [] // the code is switched off for staff: nothing to warn about
+                    : db_all("SELECT Uid1, Unamefull1, Utype1, Ustats1 FROM users_tb1 WHERE Umfa1 IS NULL AND Utype1 NOT IN ('CLIENT','PARTNER') AND Ustats1 IN ('Active','Pending') ORDER BY Unamefull1"),
                 'openTasks' => db_all("SELECT t.TSKid1, t.Type1, t.Title1, t.Due1, t.Ref1, IF(t.Due1 < NOW(), 1, 0) AS late FROM tasks_tb1 t
                                         WHERE t.ToSys1 = 'cto' AND t.Status1 = 'Open' AND t.Type1 IN ('SECURITY','ACCESS_GRANT','ACCESS_REVOKE','CLIENT_NOTICE') ORDER BY t.Due1"),
                 'incidents' => $incidents,
