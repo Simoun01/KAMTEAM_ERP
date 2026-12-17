@@ -39,7 +39,7 @@ The portals are what **clients and Growth Partners** see. Clients and partners o
 | **Assets** | Finished work links and files; domains, hosting and renewals (no passwords) | Delivery, CTO | Any time |
 | **Health Center** | **SUPPORT / COMPLAINT →** with up to 5 pictures; **REPLY →**, **RATE →** | Delivery (support) | Any time; SLA applies |
 | **Services** | Active services, next invoice date, package training, **ASK ABOUT THIS →**, referral code | Growth (Account Manager) | Any time |
-| **Proposal & Contract** | **READ AND SIGN →**, **GO TO SIGNATURE →**, **SIGN CONTRACT →**, **ASK FOR CHANGES →** | Growth | When a proposal or contract is sent |
+| **Proposal & Contract** | **READ AND SIGN →**, **GO TO SIGNATURE →**, **SIGN CONTRACT →**, **ASK FOR CHANGES →**, **DECLINE PROPOSAL →** (until signed) | Growth | When a proposal or contract is sent |
 
 ## Workflow A: the client's journey
 

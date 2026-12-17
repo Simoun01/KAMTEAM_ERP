@@ -3,7 +3,7 @@
 // 07 SERVICES (active services + what each includes; tokens; other KAM services: ASK ABOUT THIS →) ·
 // 08 PROPOSAL & CONTRACT (read, e-sign inside the contract, signed PDF; ASK FOR CHANGES →).
 // Plain client language; no internal notes, producer hours or guarantees of results.
-import { h, fmt, chip, card, simpleTable, pageHead, formModal, kv, toast, stat, printDoc, confirmModal, put, modal } from '../../shared/ui/ui.js';
+import { h, fmt, chip, card, simpleTable, pageHead, formModal, kv, toast, stat, printDoc, confirmModal, put, modal, tabset } from '../../shared/ui/ui.js';
 import { qrSvg } from '../../shared/ui/qr.js';
 import { proposalDoc, contractDoc } from '../../shared/ui/client-docs.js';
 import { picturePicker, sendPictures, splitPictures, pictureGrid, MAX_PICTURES } from '../../shared/ui/pictures.js';
@@ -243,11 +243,14 @@ export async function assets(el) {
   await header(el, '05 // ASSETS', 'Your digital', 'assets');
   const d = await get('assets', 'list');
   el.append(h('div', { class: 'banner warn', role: 'note' }, d.note));
-  el.append(card('FINISHED WORK // LINKS AND FILES OF EVERY PIECE OF WORK WE COMPLETED', simpleTable([{ label: 'WORK', render: (w) => h('span', {}, w.Title1, ' ', Number(w.Milestone1) ? h('span', { class: 'chip ink' }, 'MILESTONE') : null) }, { label: 'PROJECT', render: (w) => h('a', { href: '#/projects/' + w.PRJid1, class: 'mono' }, w.Project) }, { key: 'Workstream1', label: 'AREA' },
-    { label: 'COMPLETED', render: (w) => (w.Status1 === 'Completed' ? fmt.date(w.Completed1) : h('a', { href: '#/reviews/' + w.DLVid1 }, 'WAITING FOR YOUR REVIEW →')) }, { label: 'ASSETS', render: (w) => assetLinks(w.assets) }], d.work, { empty: 'NO FINISHED WORK YET // IT SHOWS UP HERE BY ITSELF' })));
-  el.append(card('YOUR ACCOUNTS AND PLATFORMS', simpleTable([{ key: 'Type1', label: 'TYPE' }, { key: 'Name1', label: 'ASSET' }, { key: 'Provider1', label: 'PROVIDER' }, { key: 'OwnedBy1', label: 'OWNED BY' },
-    { label: 'KAM ACCESS', render: (a) => a.Access1 || '—' }, { label: 'MFA', render: (a) => a.Mfa1 || '—' }, { label: 'RENEWAL', render: (a) => fmt.date(a.Renewal1) }, { label: 'STATUS', render: (a) => chip(a.Status1) }], d.assets, { empty: 'NO ASSETS RECORDED' })));
-  el.append(card('GOHIGHLEVEL ACCOUNTS', simpleTable([{ key: 'Name1', label: 'ACCOUNT' }, { key: 'Plan1', label: 'PLAN' }, { key: 'Snapshot1', label: 'SNAPSHOT' }, { label: 'LIVE', render: (g) => fmt.date(g.Live1) }, { label: 'STATUS', render: (g) => chip(g.Status1) }], d.ghl, { empty: 'NO GHL ACCOUNTS' })));
+  const n = (rows) => (rows.length ? ` (${rows.length})` : '');
+  el.append(tabset([
+    { id: 'work', label: 'FINISHED WORK' + n(d.work), render: (x) => x.append(card('FINISHED WORK // LINKS AND FILES OF EVERY PIECE OF WORK WE COMPLETED', simpleTable([{ label: 'WORK', render: (w) => h('span', {}, w.Title1, ' ', Number(w.Milestone1) ? h('span', { class: 'chip ink' }, 'MILESTONE') : null) }, { label: 'PROJECT', render: (w) => h('a', { href: '#/projects/' + w.PRJid1, class: 'mono' }, w.Project) }, { key: 'Workstream1', label: 'AREA' },
+    { label: 'COMPLETED', render: (w) => (w.Status1 === 'Completed' ? fmt.date(w.Completed1) : h('a', { href: '#/reviews/' + w.DLVid1 }, 'WAITING FOR YOUR REVIEW →')) }, { label: 'ASSETS', render: (w) => assetLinks(w.assets) }], d.work, { empty: 'NO FINISHED WORK YET // IT SHOWS UP HERE BY ITSELF' }))) },
+    { id: 'accounts', label: 'ACCOUNTS & PLATFORMS' + n(d.assets), render: (x) => x.append(card('YOUR ACCOUNTS AND PLATFORMS', simpleTable([{ key: 'Type1', label: 'TYPE' }, { key: 'Name1', label: 'ASSET' }, { key: 'Provider1', label: 'PROVIDER' }, { key: 'OwnedBy1', label: 'OWNED BY' },
+    { label: 'KAM ACCESS', render: (a) => a.Access1 || '—' }, { label: 'MFA', render: (a) => a.Mfa1 || '—' }, { label: 'RENEWAL', render: (a) => fmt.date(a.Renewal1) }, { label: 'STATUS', render: (a) => chip(a.Status1) }], d.assets, { empty: 'NO ASSETS RECORDED' }))) },
+    { id: 'ghl', label: 'GOHIGHLEVEL' + n(d.ghl), render: (x) => x.append(card('GOHIGHLEVEL ACCOUNTS', simpleTable([{ key: 'Name1', label: 'ACCOUNT' }, { key: 'Plan1', label: 'PLAN' }, { key: 'Snapshot1', label: 'SNAPSHOT' }, { label: 'LIVE', render: (g) => fmt.date(g.Live1) }, { label: 'STATUS', render: (g) => chip(g.Status1) }], d.ghl, { empty: 'NO GHL ACCOUNTS' }))) },
+  ]));
 }
 
 // ---------------- 06 health center (module id: support) ----------------

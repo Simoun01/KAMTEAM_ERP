@@ -97,6 +97,8 @@ A Growth Partner sent the client? Click **NEW CLIENT (GROWTH PARTNER) →** inst
 1. The client answers in their portal. You get a task in **00 OVERVIEW → MY QUEUE**.
 2. They answered by phone instead? Open the proposal and click **MARK ACCEPTED →**, or **MARK DECLINED →** with the reason.
 3. They want changes? Click **NEW VERSION →**, change it, and go through card C again. The old version is kept.
+4. The client can also press **DECLINE PROPOSAL →** in the portal, until they sign. Its contract is cancelled and you get a task with their reason.
+5. Sent by mistake, or the client walked away? **DELETE PROPOSAL →** (All Access accounts and the CGO, with a reason). It leaves every list and the client's portal, and its unsigned contract is cancelled. A signed contract blocks it: end the contract instead. Deleted ones are found with the STATUS filter **Deleted**.
 4. An accepted proposal makes a **Draft** contract in **04 Contracts** by itself.
 
 ### E. Prepare the contract

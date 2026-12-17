@@ -70,8 +70,9 @@ The Growth system takes a business from **first contact to a signed contract**. 
 | 3 | Delivery division manager (and the CTO for technical work) | **APPROVE SCOPE →** or **REJECT →** with a reason | As soon as it reaches MY QUEUE |
 | 4 | CFO | Only for a big discount: **APPROVE →** (never your own discount) | When it is Pending Discount |
 | 5 | Sales | Status **Ready** → **SEND TO CLIENT →** (or SEND TO CLIENT TO SIGN →). The ERP does not email the client, so tell them it is there | Same day it is Ready |
-| 6 | Client | Accepts, signs, or presses **ASK FOR CHANGES →** | Usually within days |
+| 6 | Client | Accepts, signs, presses **ASK FOR CHANGES →**, or **DECLINE PROPOSAL →** (possible until they sign; the unsigned contract is then cancelled) | Usually within days |
 | 7 | Sales | A PROPOSAL_REPLY task arrives. Phone answer? **MARK ACCEPTED →** / **MARK DECLINED →** | When the client answers |
+| 8 | All Access or CGO | Wrong proposal, or the client walked away: **DELETE PROPOSAL →** with a reason. It leaves the lists and the client portal; the unsigned contract is cancelled and open tasks close. Blocked once the contract is signed | When needed |
 
 ![Level 3: proposal statuses](img/flow/cgo-pro-l3.svg)
 

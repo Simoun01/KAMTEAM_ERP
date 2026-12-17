@@ -624,7 +624,7 @@ export const HELP = {
   'portal.assets': {
     purpose: 'The links and files of all finished work, and the domains, hosting and accounts KAM manages for you.',
     who: 'You, the client.',
-    steps: [{ t: 'Your finished work', d: 'FINISHED WORK lists every completed piece of work with its links and files. The same buttons are on the milestone in 01 PROJECTS.', find: 'FINISHED WORK' }, { t: 'Check renewals', d: 'See each account\'s provider, owner and renewal date.' }],
+    steps: [{ t: 'Your finished work', d: 'FINISHED WORK lists every completed piece of work with its links and files. The same buttons are on the milestone in 01 PROJECTS.', find: 'FINISHED WORK' }, { t: 'Check renewals', d: 'Open the ACCOUNTS & PLATFORMS tab to see each account\'s provider, owner and renewal date. Your GoHighLevel accounts are in the GOHIGHLEVEL tab.', find: 'ACCOUNTS & PLATFORMS' }],
     rules: ['Passwords are never shown here.'],
   },
   'portal.support': {
