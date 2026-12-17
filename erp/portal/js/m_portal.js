@@ -16,7 +16,9 @@ const fileList = (files) => (files.length ? h('ul', {}, files.map((f) => h('li',
 const pictures = (files) => pictureGrid(files, (f) => `api/file.php?id=${f.FILid1}`);
 const pictureField = () => ({ name: 'pictures', label: `Pictures for reference (optional, up to ${MAX_PICTURES})`, type: 'custom', full: true, control: picturePicker(), hint: 'PNG or JPG. Never send a picture of a password, a card or an ID' });
 /** Links and files of one finished task (05 ASSETS, and the milestone itself in 01 PROJECTS). */
-const assetLinks = (list) => (list?.length ? h('div', { class: 'row' }, list.map((a) => (a.url ? h('a', { class: 'btn sm', href: a.url, target: '_blank', rel: 'noopener noreferrer' }, 'OPEN THE WORK →')
+/** Tells KAM TEAM the client opened a product link (staff see it as SEEN BY CLIENT). Never blocks the link. */
+const tellOpened = (dlvId) => { if (dlvId && !app.offline) post('seen', 'link', { ref: 'coo_deliverables_tb1:' + dlvId }).catch(() => {}); };
+const assetLinks = (list, dlvId) => (list?.length ? h('div', { class: 'row' }, list.map((a) => (a.url ? h('a', { class: 'btn sm', href: a.url, target: '_blank', rel: 'noopener noreferrer', on: { click: (e) => { e.stopPropagation(); tellOpened(dlvId); } } }, 'OPEN THE WORK →')
   : h('button', { class: 'sm', type: 'button', on: { click: (e) => { e.stopPropagation(); download('file', a.FILid1); } } }, (a.isLink ? 'OPEN ' : 'DOWNLOAD ') + a.name)))) : '—');
 const sdt = (v) => `${Number(v).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} SDT`; // display only
 const thread = (notes) => (notes.length ? h('div', { class: 'stack' }, notes.map((n) => h('div', { class: 'note' }, h('div', { class: 'mono small muted' }, `${n.fromClient ? 'YOU' : n.Author} · ${fmt.dt(n.NOTdate1)}`), h('div', { style: { whiteSpace: 'pre-wrap' } }, n.Body1)))) : h('div', { class: 'small muted' }, 'No messages yet.'));
@@ -41,17 +43,25 @@ export async function overview(el) {
   const c = await header(el, '00 // OVERVIEW', 'Your', 'overview');
   const d = await get('overview', 'list');
   if (c.newClient && !c.proposals) el.append(h('div', { class: 'banner' }, 'WELCOME // WE ARE PREPARING YOUR PROPOSAL AND CONTRACT. THEY SHOW UP HERE WHEN THEY ARE READY TO SIGN'));
-  el.append(card('NEEDS ATTENTION // MOST URGENT FIRST', d.todo.length
+  el.append(h('div', { id: 'attention' }), card('NEEDS ATTENTION // MOST URGENT FIRST', d.todo.length
     ? h('ol', { class: 'att' }, d.todo.map((n) => h('li', { class: 'ov-' + LEVEL[n.level][0] },
       h('span', { class: 'chip' }, LEVEL[n.level][1]),
       h('div', { class: 'att-text' }, h('strong', {}, n.text), h('div', { class: 'mono small muted' }, timeLeft(n))),
       h('a', { class: 'btn sm' + (n.level < 3 ? ' primary' : ''), href: n.page }, n.action))))
     : h('div', { class: 'empty' }, 'NOTHING NEEDS YOUR ATTENTION // ALL CAUGHT UP')));
-  const tile = (colour, ...s) => { const t = stat(...s); t.classList.add('tile', 'tile-' + colour); return t; };
+  // Every box opens its page (Enter works too). The attention box jumps to the list above it.
+  const tile = (colour, go, ...s) => {
+    const t = stat(...s); t.classList.add('tile', 'tile-' + colour, 'tile-link');
+    const open = () => (typeof go === 'function' ? go() : (location.hash = go));
+    Object.assign(t, { tabIndex: 0, title: 'Open' }); t.setAttribute('role', 'link');
+    t.addEventListener('click', open); t.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); open(); } });
+    t.append(h('div', { class: 'mono small tile-go' }, 'OPEN →')); return t;
+  };
+  const toAttention = () => (d.todo.length === 1 ? (location.hash = d.todo[0].page) : document.getElementById('attention')?.scrollIntoView({ behavior: 'smooth', block: 'start' }));
   const count = [1, 2, 3].map((l) => [d.todo.filter((n) => n.level === l).length, LEVEL[l][1].slice(2)]).filter(([n]) => n).map(([n, l]) => `${n} ${l}`).join(' · ');
   const bill = Math.min(3, ...d.todo.filter((n) => n.page === '#/invoices').map((n) => n.level)); // the most urgent unpaid invoice sets the colour
-  el.append(h('div', { class: 'grid g4' }, tile('ink', d.todo.length, d.todo.length === 1 ? 'THING NEEDS YOUR ATTENTION' : 'THINGS NEED YOUR ATTENTION', { sub: count || 'ALL CAUGHT UP' }),
-    tile('blue', d.projects, 'YOUR PROJECTS'), tile(LEVEL[bill][0], fmt.money(d.outstanding), 'OUTSTANDING BALANCE', { sub: Number(d.outstanding) > 0 ? BILL[bill] : 'ALL PAID' }), tile('sand', c.AcctName || '—', 'YOUR ACCOUNT MANAGER')));
+  el.append(h('div', { class: 'grid g4' }, tile('ink', toAttention, d.todo.length, d.todo.length === 1 ? 'THING NEEDS YOUR ATTENTION' : 'THINGS NEED YOUR ATTENTION', { sub: count || 'ALL CAUGHT UP' }),
+    tile('blue', '#/projects', d.projects, 'YOUR PROJECTS'), tile(LEVEL[bill][0], '#/invoices', fmt.money(d.outstanding), 'OUTSTANDING BALANCE', { sub: Number(d.outstanding) > 0 ? BILL[bill] : 'ALL PAID' }), tile('sand', '#/support', c.AcctName || '—', 'YOUR ACCOUNT MANAGER', { sub: 'ASK OR SEND A REQUEST' })));
   el.append(card('LATEST NEWS', d.news.length
     ? h('ul', { class: 'att' }, d.news.map((n) => h('li', { class: 'ov-blue' }, h('div', { class: 'att-text' }, n.text, h('div', { class: 'mono small muted' }, fmt.date(n.at))), h('a', { class: 'btn sm', href: n.page }, 'OPEN →'))))
     : h('p', { class: 'small muted' }, 'No news yet. Project updates, reports, payments and replies show up here by themselves.')));
@@ -80,10 +90,10 @@ async function projectPage(el, id) {
   const p = await get('projects', 'get', { id });
   el.append(pageHead(`01 // ${p.Code1}`, p.PackageName || p.Name1, '', [h('a', { href: '#/projects', class: 'btn' }, '← PROJECTS')]));
   el.append(card('PROJECT', kv([['PACKAGE', pkg(p.Package1, p.PackageName)], ['STATUS', chip(p.Status1)], ['STARTED', fmt.date(p.Start1)], ['TARGET', fmt.date(p.Due1)], ['DELIVERED', fmt.date(p.Delivered1)], ['PROJECT MANAGER', p.PmName]])));
-  el.append(card('MILESTONES', simpleTable([{ key: 'Title1', label: 'MILESTONE' }, { label: 'TARGET', render: (m) => fmt.date(m.Due1) }, { label: 'STATUS', render: (m) => chip(m.Status1) }, { label: 'COMPLETED', render: (m) => fmt.date(m.Completed1) }, { label: 'ASSETS', render: (m) => assetLinks(m.assets) }], p.milestones, { empty: 'NO MILESTONES' })));
+  el.append(card('MILESTONES', simpleTable([{ key: 'Title1', label: 'MILESTONE' }, { label: 'TARGET', render: (m) => fmt.date(m.Due1) }, { label: 'STATUS', render: (m) => chip(m.Status1) }, { label: 'COMPLETED', render: (m) => fmt.date(m.Completed1) }, { label: 'ASSETS', render: (m) => assetLinks(m.assets, m.DLVid1) }], p.milestones, { empty: 'NO MILESTONES' })));
   el.append(card('IN PROGRESS', simpleTable([{ key: 'Title1', label: 'ITEM' }, { key: 'Workstream1', label: 'AREA' }, { label: 'TARGET', render: (t) => fmt.date(t.Due1) }, { label: 'STATUS', render: (t) => chip(t.Status1) }], p.inProgress, { empty: 'NOTHING IN PROGRESS' })));
   el.append(card('COMPLETED WORK (VERIFIED)', simpleTable([{ key: 'Title1', label: 'ITEM' }, { key: 'Workstream1', label: 'AREA' }, { key: 'Phase1', label: 'PHASE' }, { label: 'COMPLETED', render: (t) => fmt.date(t.Completed1) },
-    { label: 'YOUR DECISION', render: (t) => (t.ClientDecision1 ? chip(t.ClientDecision1) : '—') }, { label: 'ASSETS', render: (t) => assetLinks(t.assets) }], p.completed, { empty: 'NOTHING COMPLETED YET' })));
+    { label: 'YOUR DECISION', render: (t) => (t.ClientDecision1 ? chip(t.ClientDecision1) : '—') }, { label: 'ASSETS', render: (t) => assetLinks(t.assets, t.DLVid1) }], p.completed, { empty: 'NOTHING COMPLETED YET' })));
 }
 
 // ---------------- 02 reviews ----------------
@@ -100,7 +110,7 @@ export async function reviews(el, params = []) {
     simpleTable([{ key: 'Project', label: 'PROJECT', mono: true }, { key: 'Title1', label: 'WORK' }, { key: 'Workstream1', label: 'AREA' }, { key: 'By', label: 'BY' },
       { label: 'WHERE IT IS', render: (d) => h('span', { class: 'chip' + (d.Status1 === 'For Review' ? ' a' : '') }, d.stage) }, { label: 'LAST UPDATE', render: (d) => fmt.date(d.updated) }, { label: 'DUE', render: (d) => fmt.date(d.Due1) },
       { label: 'LATEST REPORT', render: (d) => (d.report ? h('span', { class: 'small', title: d.report.text }, `${fmt.date(d.report.at)} · ${d.report.text.length > 140 ? d.report.text.slice(0, 140) + '… (open it to read all)' : d.report.text}`) : '—') },
-      { label: 'THE PRODUCT', render: (d) => assetLinks(d.assets) }], r.progress || [], { onRow: (d) => { location.hash = '#/reviews/' + d.DLVid1; }, empty: 'NOTHING IN PROGRESS RIGHT NOW' })));
+      { label: 'THE PRODUCT', render: (d) => assetLinks(d.assets, d.DLVid1) }], r.progress || [], { onRow: (d) => { location.hash = '#/reviews/' + d.DLVid1; }, empty: 'NOTHING IN PROGRESS RIGHT NOW' })));
   el.append(card('YOUR PAST DECISIONS', simpleTable([{ key: 'Project', label: 'PROJECT', mono: true }, { key: 'Title1', label: 'ITEM' }, { label: 'DECISION', render: (d) => chip(d.ClientDecision1) }, { key: 'ClientComment1', label: 'YOUR COMMENT' }],
     r.decided, { onRow: (d) => { location.hash = '#/reviews/' + d.DLVid1; }, empty: 'NO DECISIONS YET' })));
   el.append(card('REQUESTS YOU SENT', simpleTable([{ key: 'No1', label: 'REQUEST', mono: true }, { key: 'Subject1', label: 'SUBJECT' }, { key: 'Project', label: 'PROJECT', mono: true }, { label: 'STATUS', render: (t) => chip(t.Status1) }, { label: 'SENT', render: (t) => fmt.date(t.TKTdate1) }],
@@ -109,7 +119,7 @@ export async function reviews(el, params = []) {
 async function reviewPage(el, id) {
   const d = await get('reviews', 'get', { id });
   el.append(pageHead(`02 // ${d.Project}`, d.Title1, '', [h('a', { href: '#/reviews', class: 'btn' }, '← REVIEWS')]));
-  el.append(card('ITEM', kv([['PROJECT', `${d.Project} (${d.Package1})`], ['AREA', d.Workstream1], ['VERSION', d.Version1], ['LINK', d.Url1 ? h('a', { href: d.Url1, target: '_blank', rel: 'noopener' }, 'OPEN THE DELIVERABLE →') : '—'],
+  el.append(card('ITEM', kv([['PROJECT', `${d.Project} (${d.Package1})`], ['AREA', d.Workstream1], ['VERSION', d.Version1], ['LINK', d.Url1 ? h('a', { href: d.Url1, target: '_blank', rel: 'noopener', on: { click: () => tellOpened(d.DLVid1) } }, 'OPEN THE DELIVERABLE →') : '—'],
     ['STATUS', d.awaiting ? h('span', { class: 'chip a' }, '▲ WAITING FOR YOUR DECISION') : chip(d.ClientDecision1 || d.Status1)], ['YOUR COMMENT', d.ClientComment1]])));
   const mine = splitPictures(d.files.filter((f) => Number(f.fromClient))).pictures;
   put(el, card('WORK REPORT // WHAT THE TEAM DID, NEWEST FIRST', d.reports?.length ? h('div', { class: 'stack' }, d.reports.map((w) => h('div', { class: 'note' }, h('div', { class: 'mono small muted' }, `${w.by} · ${fmt.dt(w.at)}`), h('div', { style: { whiteSpace: 'pre-wrap' } }, w.text))))
@@ -142,7 +152,7 @@ export async function reports(el, params = []) {
   const done = (x) => x.append(h('p', { class: 'small muted' }, 'What the team did, written each time they hand in a piece of work, newest first. Work that QA has not checked yet may still change.'),
     work.length ? h('div', { class: 'stack' }, work.map((w) => h('div', { class: 'note' },
       h('div', { class: 'row' }, h('a', { href: '#/reviews/' + w.DLVid1 }, w.Title1), h('span', { class: 'mono small muted' }, `${w.Project} · ${w.by} · ${fmt.dt(w.at)}`), chip(w.Status1),
-        w.url ? h('a', { class: 'btn sm', href: w.url, target: '_blank', rel: 'noopener noreferrer' }, 'OPEN THE PRODUCT →') : null),
+        w.url ? h('a', { class: 'btn sm', href: w.url, target: '_blank', rel: 'noopener noreferrer', on: { click: () => tellOpened(w.DLVid1) } }, 'OPEN THE PRODUCT →') : null),
       h('div', { style: { whiteSpace: 'pre-wrap', marginTop: '6px' } }, w.text)))) : h('div', { class: 'small muted' }, 'NO WORK REPORTS YET'));
   el.append(tabset([{ id: 'sent', label: 'REPORTS' + (rows.length ? ` (${rows.length})` : ''), render: sent }, { id: 'work', label: 'WORK REPORTS' + (work.length ? ` (${work.length})` : ''), render: done }]));
 }
@@ -259,10 +269,10 @@ export async function assets(el) {
   const n = (rows) => (rows.length ? ` (${rows.length})` : '');
   el.append(tabset([
     { id: 'work', label: 'FINISHED WORK' + n(d.work), render: (x) => x.append(card('FINISHED WORK // LINKS AND FILES OF EVERY PIECE OF WORK WE COMPLETED', simpleTable([{ label: 'WORK', render: (w) => h('span', {}, w.Title1, ' ', Number(w.Milestone1) ? h('span', { class: 'chip ink' }, 'MILESTONE') : null) }, { label: 'PROJECT', render: (w) => h('a', { href: '#/projects/' + w.PRJid1, class: 'mono' }, w.Project) }, { key: 'Workstream1', label: 'AREA' },
-    { label: 'COMPLETED', render: (w) => (w.Status1 === 'Completed' ? fmt.date(w.Completed1) : h('a', { href: '#/reviews/' + w.DLVid1 }, 'WAITING FOR YOUR REVIEW →')) }, { label: 'ASSETS', render: (w) => assetLinks(w.assets) }], d.work, { empty: 'NO FINISHED WORK YET // IT SHOWS UP HERE BY ITSELF' }))) },
+    { label: 'COMPLETED', render: (w) => (w.Status1 === 'Completed' ? fmt.date(w.Completed1) : h('a', { href: '#/reviews/' + w.DLVid1 }, 'WAITING FOR YOUR REVIEW →')) }, { label: 'ASSETS', render: (w) => assetLinks(w.assets, w.DLVid1) }], d.work, { empty: 'NO FINISHED WORK YET // IT SHOWS UP HERE BY ITSELF' }))) },
     { id: 'progress', label: 'WORK IN PROGRESS' + n(d.progress || []), render: (x) => x.append(card('WORK IN PROGRESS // THE PRODUCT SO FAR, NOT CHECKED BY QA YET (IT MAY STILL CHANGE)', simpleTable([{ key: 'Title1', label: 'WORK' },
       { key: 'Project', label: 'PROJECT', mono: true }, { key: 'Workstream1', label: 'AREA' }, { key: 'By', label: 'BY' }, { label: 'WHERE IT IS', render: (w) => h('span', { class: 'chip' }, w.stage) },
-      { label: 'LAST UPDATE', render: (w) => fmt.date(w.updated) }, { label: 'THE PRODUCT', render: (w) => assetLinks(w.assets) }], d.progress || [], { onRow: (w) => { location.hash = '#/reviews/' + w.DLVid1; }, empty: 'NOTHING IN PROGRESS WITH A PRODUCT YET' }))) },
+      { label: 'LAST UPDATE', render: (w) => fmt.date(w.updated) }, { label: 'THE PRODUCT', render: (w) => assetLinks(w.assets, w.DLVid1) }], d.progress || [], { onRow: (w) => { location.hash = '#/reviews/' + w.DLVid1; }, empty: 'NOTHING IN PROGRESS WITH A PRODUCT YET' }))) },
     { id: 'accounts', label: 'ACCOUNTS & PLATFORMS' + n(d.assets), render: (x) => x.append(card('YOUR ACCOUNTS AND PLATFORMS', simpleTable([{ key: 'Type1', label: 'TYPE' }, { key: 'Name1', label: 'ASSET' }, { key: 'Provider1', label: 'PROVIDER' }, { key: 'OwnedBy1', label: 'OWNED BY' },
     { label: 'KAM ACCESS', render: (a) => a.Access1 || '—' }, { label: 'MFA', render: (a) => a.Mfa1 || '—' }, { label: 'RENEWAL', render: (a) => fmt.date(a.Renewal1) }, { label: 'STATUS', render: (a) => chip(a.Status1) }], d.assets, { empty: 'NO ASSETS RECORDED' }))) },
     { id: 'ghl', label: 'GOHIGHLEVEL' + n(d.ghl), render: (x) => x.append(card('GOHIGHLEVEL ACCOUNTS', simpleTable([{ key: 'Name1', label: 'ACCOUNT' }, { key: 'Plan1', label: 'PLAN' }, { key: 'Snapshot1', label: 'SNAPSHOT' }, { label: 'LIVE', render: (g) => fmt.date(g.Live1) }, { label: 'STATUS', render: (g) => chip(g.Status1) }], d.ghl, { empty: 'NO GHL ACCOUNTS' }))) },

@@ -359,3 +359,11 @@ export function printDoc(node) {
   window.print();
   setTimeout(done, 1000);
 }
+
+/** Staff only: when the client opened this in the portal (API field clientSeen). sent = it was put in the portal. */
+export function seenMark(s, sent = true) {
+  if (!sent) return null;
+  if (!s) return h('div', { class: 'banner warn' }, '👁 NOT OPENED BY THE CLIENT YET // ONLY KAM SEES THIS');
+  const d = (x) => new Date(String(x).replace(' ', 'T')).toLocaleString('en-US', { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' }).toUpperCase();
+  return h('div', { class: 'banner' }, `👁 SEEN BY CLIENT${s.by ? ' (' + s.by + ')' : ''} // FIRST ${d(s.first)} · LAST ${d(s.last)} · ${s.times} TIME${s.times === 1 ? '' : 'S'} // ONLY KAM SEES THIS`);
+}

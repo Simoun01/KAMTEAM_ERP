@@ -75,7 +75,7 @@ function issue_assignee(int $level, string $toSys): array
 
 try {
     $a = action(
-        ['notes', 'files', 'file', 'history', 'queue', 'tasks', 'users', 'settings', 'security_reports', 'signings'],
+        ['notes', 'files', 'file', 'history', 'queue', 'tasks', 'users', 'settings', 'security_reports', 'signings', 'client_activity'],
         ['note_add', 'file_upload', 'file_link', 'issue_raise', 'issue_escalate', 'task_done', 'security_report', 'setting_set']
     );
     $in = input();
@@ -274,6 +274,51 @@ try {
                 $a = json_decode((string) $r['After1'], true) ?: [];
                 $out[] = ['id' => (int) $r['AUDid1'], 'at' => $r['AUDdate1'], 'CTRid1' => (int) $c['CTRid1'], 'No1' => $c['No1'], 'Company1' => $c['Company1'],
                     'Status1' => $c['Status1'], 'name' => $a['name'] ?? null, 'title' => $a['title'] ?? null];
+            }
+            json_out($out);
+
+        case 'client_activity':
+            // The staff bell: what clients did in the portal in the last 30 days, newest first. kind sign = signed a contract
+            // (audit CLIENT_SIGN); kind view = opened a proposal, a task or a report, its product link or a file (CLIENT_VIEW).
+            // sys + hash = where staff open it; the page shows only the items of systems the person can open.
+            if (in_array($user['Utype1'], ['CLIENT', 'PARTNER'], true)) {
+                json_error('NOT ALLOWED', 403);
+            }
+            $after = max(0, (int) q('after', '0'));
+            $rows = db_all("SELECT a.AUDid1, a.Action1, a.Ref1, a.After1, a.AUDdate1, u.Unamefull1 AS ByName FROM audit_tb1 a LEFT JOIN users_tb1 u ON u.Uid1 = a.Uid1
+                             WHERE a.Action1 IN ('CLIENT_SIGN','CLIENT_VIEW') AND a.AUDid1 > ? AND a.AUDdate1 >= ? ORDER BY a.AUDid1 DESC LIMIT 40",
+                [$after, date('Y-m-d H:i:s', strtotime('-30 days'))]);
+            $out = [];
+            foreach ($rows as $r) {
+                if (!preg_match('/^([a-z0-9_]+):(\d+)$/', (string) $r['Ref1'], $m)) {
+                    continue;
+                }
+                $id = (int) $m[2];
+                $a = json_decode((string) $r['After1'], true) ?: [];
+                $base = ['id' => (int) $r['AUDid1'], 'at' => $r['AUDdate1'], 'who' => $r['ByName']];
+                if ($r['Action1'] === 'CLIENT_SIGN') {
+                    $c = $m[1] === 'cgo_contracts_tb1' ? db_one('SELECT CTRid1, No1, Company1, Status1 FROM vw_contracts1 WHERE CTRid1 = ?', [$id]) : null;
+                    if ($c) {
+                        $out[] = $base + ['kind' => 'sign', 'sys' => 'cgo', 'hash' => '#/contracts/' . $c['CTRid1'], 'CTRid1' => (int) $c['CTRid1'], 'No1' => $c['No1'], 'Company1' => $c['Company1'],
+                            'Status1' => $c['Status1'], 'name' => $a['name'] ?? null, 'title' => $a['title'] ?? null, 'what' => 'signed contract ' . $c['No1']];
+                    }
+                    continue;
+                }
+                $item = match ($m[1]) {
+                    'cgo_proposals_tb1' => db_one("SELECT c.Company1, CONCAT('proposal PRO-', p.PROid1, ' v', p.Version1) AS label, 'cgo' AS sys, CONCAT('#/proposals/', p.PROid1) AS hash
+                                                     FROM cgo_proposals_tb1 p JOIN cgo_deals_tb1 d ON d.DEALid1 = p.DEALid1 JOIN cgo_clients_tb1 c ON c.CLIid1 = d.CLIid1 WHERE p.PROid1 = ?", [$id]),
+                    'coo_deliverables_tb1' => db_one("SELECT v.Company1, CONCAT('task \"', d.Title1, '\"') AS label, 'coo' AS sys, CONCAT('#/projects/task/', d.DLVid1) AS hash
+                                                     FROM coo_deliverables_tb1 d JOIN coo_projects_tb1 p ON p.PRJid1 = d.PRJid1 JOIN vw_contracts1 v ON v.CTRid1 = p.CTRid1 WHERE d.DLVid1 = ?", [$id]),
+                    'coo_reports_tb1' => db_one("SELECT v.Company1, CONCAT(r.Type1, ' report REP-', r.REPid1) AS label, 'coo' AS sys, CONCAT('#/reports/', r.REPid1) AS hash
+                                                     FROM coo_reports_tb1 r JOIN coo_projects_tb1 p ON p.PRJid1 = r.PRJid1 JOIN vw_contracts1 v ON v.CTRid1 = p.CTRid1 WHERE r.REPid1 = ?", [$id]),
+                    default => null,
+                };
+                if (!$item) {
+                    continue;
+                }
+                $w = (string) ($a['what'] ?? 'opened');
+                $verb = $w === 'link' ? 'opened the product link of the' : (str_starts_with($w, 'file:') ? 'downloaded "' . ($a['name'] ?? 'a file') . '" from the' : 'opened the');
+                $out[] = $base + ['kind' => 'view', 'sys' => $item['sys'], 'hash' => $item['hash'], 'Company1' => $item['Company1'], 'what' => "$verb {$item['label']}"];
             }
             json_out($out);
 

@@ -1,7 +1,7 @@
 // COO 02 // PROJECTS & TASKS (PM). Project page (tasks by status, milestones, budget vs actual hours, team, weekly health,
 // package workstream templates) and the TASK RECORD (B4) with its explicit status moves: START → · SUBMIT FOR QA → ·
 // BLOCK → · HOLD → · CANCEL → · RESUME →. Completed comes only from QA (and client acceptance where required).
-import { h, fmt, chip, card, stat, simpleTable, dataTable, pageHead, tabset, formModal, kv, toast, confirmModal, countdown } from '../../shared/ui/ui.js';
+import { h, fmt, chip, card, stat, simpleTable, dataTable, pageHead, tabset, formModal, kv, toast, confirmModal, countdown, seenMark } from '../../shared/ui/ui.js';
 import { app, get, post, users, upload, rerender } from '../../shared/ui/core.js';
 import { recordPanels } from '../../shared/ui/panels.js';
 import { clientPictures } from '../../shared/ui/pictures.js';
@@ -165,6 +165,7 @@ async function taskPage(el, id) {
   const p = t.project;
   el.append(pageHead(`COO // 02 // T-${t.DLVid1} // ${p.Code1}`, t.Title1, '', [h('a', { href: '#/projects/' + t.PRJid1, class: 'btn' }, '← PROJECT'), h('a', { href: '#/projects/board', class: 'btn' }, 'BOARD')]));
   if (p.AiLimit1) el.append(aiBanner(p));
+  { const mk = seenMark(t.clientSeen, !!t.clientSeen || !!t.Submitted1); if (mk) el.append(mk); }
   if (t.security) el.append(banner(t.security, 'red'));
   if (t.gate) el.append(banner(t.gate));
   el.append(h('div', { class: 'row', style: { alignItems: 'center' } }, taskStatus(t), t.lastQa ? h('span', { class: 'mono small muted' }, `LAST QA: ROUND ${t.lastQa.Round1} ${t.lastQa.Result1 || 'IN QA'} (${t.lastQa.Reviewer})`) : null,

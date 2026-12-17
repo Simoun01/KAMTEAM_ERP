@@ -197,6 +197,7 @@ try {
             $r['trace'] = array_map(fn ($x) => ['task' => $x['task'], 'evidence' => (bool) $x['evidence'], 'inPeriod' => $x['completed'] >= $r['From1'] && $x['completed'] <= $r['To1']], $r['register']['accomplishments'] ?? []);
             $r['versions'] = db_all('SELECT REPid1, Version1, Status1, PrevREPid1, Sent1 FROM coo_reports_tb1 WHERE PRJid1 = ? AND From1 = ? AND To1 = ? AND Type1 = ? ORDER BY Version1', [$r['PRJid1'], $r['From1'], $r['To1'], $r['Type1']]);
             $r['retry'] = task_latest('ISSUE', 'coo_reports_tb1:' . $r['REPid1']);
+            $r['clientSeen'] = client_seen('coo_reports_tb1:' . $r['REPid1']); // staff only: when the client opened it in the portal
             $r['canQa'] = can('coo.reports.qa') && (int) $r['Uid1'] !== me_id();
             $r['canApprove'] = can('coo.reports.approve') && (int) $r['Uid1'] !== me_id() && ((int) $r['project']['AcctUid1'] === me_id() || is_role('COO'));
             json_out($r);

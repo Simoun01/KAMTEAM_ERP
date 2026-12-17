@@ -42,3 +42,17 @@ function audit_diff(array $before, array $after): array
     }
     return [$b, $a];
 }
+
+/**
+ * When the client opened a record in the portal (audit CLIENT_VIEW, written by portal/api/_portal.php client_viewed).
+ * Staff only: the SEEN BY CLIENT mark. null = never opened.
+ */
+function client_seen(string $ref): ?array
+{
+    $r = db_one("SELECT MIN(a.AUDdate1) AS first, MAX(a.AUDdate1) AS last, COUNT(*) AS n, MAX(a.AUDid1) AS lastId FROM audit_tb1 a WHERE a.Ref1 = ? AND a.Action1 = 'CLIENT_VIEW'", [$ref]);
+    if (!$r || !(int) $r['n']) {
+        return null;
+    }
+    $by = db_val('SELECT u.Unamefull1 FROM audit_tb1 a JOIN users_tb1 u ON u.Uid1 = a.Uid1 WHERE a.AUDid1 = ?', [$r['lastId']]);
+    return ['first' => $r['first'], 'last' => $r['last'], 'times' => (int) $r['n'], 'by' => $by];
+}

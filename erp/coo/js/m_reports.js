@@ -1,7 +1,7 @@
 // COO 07 // CLIENT REPORTS (SOP-OPS-001, Reporting Forms). Schedule from the contract cadence, reports built from verified
 // records only, KPI register (N/A with a reason, never 0), report QA by someone other than the preparer, Account Manager
 // approval freezes the snapshot, delivery record, failed delivery -> retry task, correction = a new version. Printable.
-import { h, fmt, chip, card, simpleTable, dataTable, pageHead, tabset, formModal, modal, kv, toast, confirmModal, printDoc } from '../../shared/ui/ui.js';
+import { h, fmt, chip, card, simpleTable, dataTable, pageHead, tabset, formModal, modal, kv, toast, confirmModal, printDoc, seenMark } from '../../shared/ui/ui.js';
 import { app, get, post, rerender } from '../../shared/ui/core.js';
 import { recordPanels } from '../../shared/ui/panels.js';
 import { REP_STATUSES, act, withReason, banner, flag, aiBanner, pkgTag } from './lib.js';
@@ -60,6 +60,7 @@ async function reportPage(el, id) {
   const p = r.project; const reg = r.register;
   const mine = r.Uid1 === app.me.Uid1;
   el.append(pageHead(`COO // 07 // REP-${r.REPid1} v${r.Version1}`, p.Company1, `${r.Type1} report`, [h('a', { href: '#/reports', class: 'btn' }, '← REPORTS')]));
+  { const mk = seenMark(r.clientSeen, ['Sent', 'Superseded'].includes(r.Status1)); if (mk) el.append(mk); }
   if (p.AiLimit1) el.append(aiBanner(p));
   if (r.retry && r.retry.Status1 === 'Open') el.append(banner(`DELIVERY FAILED // RETRY TASK TSK-${r.retry.TSKid1} OPEN FOR THE ACCOUNT MANAGER`, 'red'));
   el.append(h('div', { class: 'row' }, chip(r.Status1), r.QaResult1 ? h('span', {}, 'QA ', chip(r.QaResult1 === 'Return' ? 'Returned' : r.QaResult1)) : null, r.frozen ? flag('G', 'SNAPSHOT FROZEN') : flag('A', 'LIVE FROM RECORDS UNTIL APPROVED'),

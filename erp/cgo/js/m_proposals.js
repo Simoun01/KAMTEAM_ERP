@@ -1,7 +1,7 @@
 // CGO 03 // PROPOSALS: packages add Setup + Monthly lines, custom extras, SUBMIT FOR SCOPE REVIEW (COO + CTO; CFO when
 // the discount is above the threshold), status follows those reviews, printable branded proposal (50% deposit and the
 // no-guarantee line), NEW VERSION, MARK ACCEPTED -> Draft contract. PACKAGES tab: the official service prices.
-import { h, fmt, chip, card, kv, pageHead, tabset, dataTable, drawer, formModal, toast, simpleTable, modal, printDoc, put } from '../../shared/ui/ui.js';
+import { h, fmt, chip, card, kv, pageHead, tabset, dataTable, drawer, formModal, toast, simpleTable, modal, printDoc, put, seenMark } from '../../shared/ui/ui.js';
 import { app, get, post } from '../../shared/ui/core.js';
 import { recordPanels } from '../../shared/ui/panels.js';
 import { proposalDoc } from '../../shared/ui/client-docs.js';
@@ -77,7 +77,7 @@ export async function openProposal(id) {
   const d = drawer({
     title: `PRO-${p.PROid1} v${p.Version1} // ${p.Company1}`, subtitle: `${p.Title1} · ${p.Status1}`, actions,
     tabs: [
-      { id: 'ov', label: 'OVERVIEW', render: (x) => put(x, p.Status1 === 'Deleted' ? banner('THIS PROPOSAL WAS DELETED // THE CLIENT CANNOT SEE IT. THE REASON IS IN NOTES · FILES · HISTORY', 'red') : null, p.syncNote ? banner(p.syncNote.toUpperCase(), p.Status1 === 'Draft' ? 'red' : 'warn') : null,
+      { id: 'ov', label: 'OVERVIEW', render: (x) => put(x, seenMark(p.clientSeen, !!p.Sent1 && p.Status1 !== 'Deleted'), p.Status1 === 'Deleted' ? banner('THIS PROPOSAL WAS DELETED // THE CLIENT CANNOT SEE IT. THE REASON IS IN NOTES · FILES · HISTORY', 'red') : null, p.syncNote ? banner(p.syncNote.toUpperCase(), p.Status1 === 'Draft' ? 'red' : 'warn') : null,
         p.Status1 === 'Pending Discount' ? banner(`DISCOUNT ${p.DiscountPct1}% IS ABOVE ${p.discountThreshold}% // WAITING FOR THE CFO`, 'warn') : null,
         sentBanner(p),
         edit && p.marketingNote ? h('div', { class: 'banner warn' }, 'THE SUMMARY DOES NOT MENTION THE MARKETING ', h('button', { class: 'sm', style: { marginLeft: '8px' }, on: { click: () => act('proposals', 'update', { id: p.PROid1, Summary1: [p.Summary1, p.marketingNote].filter(Boolean).join('\n\n') }, 'ADDED TO THE SUMMARY', reopen) } }, 'ADD IT →')) : null,

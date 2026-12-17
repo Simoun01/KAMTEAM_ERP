@@ -130,6 +130,7 @@ try {
             $p['versions'] = db_all("SELECT PROid1, Version1, Status1, Total1 FROM cgo_proposals_tb1 WHERE DEALid1 = ? AND Status1 <> 'Deleted' ORDER BY Version1", [$p['DEALid1']]);
             $p['canEdit'] = $p['Status1'] !== 'Deleted' && can('cgo.proposals.manage') && (cgo_sees_all() || (int) $p['OwnerUid1'] === me_id());
             $p['canDelete'] = $p['Status1'] !== 'Deleted' && can_delete_proposal();
+            $p['clientSeen'] = client_seen('cgo_proposals_tb1:' . $p['PROid1']); // staff only: when the client opened it in the portal
             $p['deleteBlock'] = $p['canDelete'] ? delete_block((int) $p['PROid1']) : null;
             json_out($p);
 

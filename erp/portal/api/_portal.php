@@ -204,11 +204,29 @@ function progress_rows(): array
 /** Every WORK PERFORMED report on this client's tasks, newest first, with the task and its product (03 REPORTS). */
 function client_work_reports(): array
 {
-    $rows = db_all("SELECT n.Body1, n.NOTdate1, u.Unamefull1 AS ByName, d.DLVid1, d.Title1, d.Workstream1, d.Status1, d.Url1, p.Code1 AS Project
+    $rows = db_all("SELECT n.NOTid1, n.Body1, n.NOTdate1, u.Unamefull1 AS ByName, d.DLVid1, d.Title1, d.Workstream1, d.Status1, d.Url1, p.Code1 AS Project
                       FROM notes_tb1 n JOIN users_tb1 u ON u.Uid1 = n.Uid1 JOIN coo_deliverables_tb1 d ON n.Ref1 = CONCAT('coo_deliverables_tb1:', d.DLVid1)
                       JOIN coo_projects_tb1 p ON p.PRJid1 = d.PRJid1 JOIN vw_contracts1 v ON v.CTRid1 = p.CTRid1
                      WHERE v.CLIid1 = ? AND p.Status1 <> 'Cancelled' AND n.Type1 = 'Comment' AND n.Body1 LIKE 'WORK PERFORMED:%' AND u.Utype1 <> 'CLIENT'
                      ORDER BY n.NOTid1 DESC LIMIT 200", [cli_id()]);
-    return array_map(fn ($r) => ['DLVid1' => (int) $r['DLVid1'], 'Title1' => $r['Title1'], 'Workstream1' => $r['Workstream1'], 'Status1' => $r['Status1'], 'Project' => $r['Project'],
+    return array_map(fn ($r) => ['NOTid1' => (int) $r['NOTid1'], 'DLVid1' => (int) $r['DLVid1'], 'Title1' => $r['Title1'], 'Workstream1' => $r['Workstream1'], 'Status1' => $r['Status1'], 'Project' => $r['Project'],
         'text' => trim(substr((string) $r['Body1'], strlen('WORK PERFORMED:'))), 'at' => $r['NOTdate1'], 'by' => short_name((string) $r['ByName']), 'url' => $r['Url1']], $rows);
+}
+
+/**
+ * Records that the signed-in client opened a record, a product link or a file (audit CLIENT_VIEW). Only staff see it:
+ * the bell and the SEEN BY CLIENT marks. The same thing is recorded at most once an hour, so a refresh adds nothing.
+ * $what: opened | link | file:<FILid1>.
+ */
+function client_viewed(string $ref, string $what, array $extra = []): void
+{
+    try {
+        if (db_val("SELECT 1 FROM audit_tb1 WHERE Ref1 = ? AND Uid1 = ? AND Action1 = 'CLIENT_VIEW' AND After1 LIKE ? AND AUDdate1 >= ? LIMIT 1",
+            [$ref, me_id(), '%"what":"' . $what . '"%', date('Y-m-d H:i:s', strtotime('-1 hour'))])) {
+            return;
+        }
+        audit('CLIENT_VIEW', $ref, null, ['what' => $what] + $extra);
+    } catch (Throwable $e) {
+        // never stop the client from reading because the record could not be written
+    }
 }

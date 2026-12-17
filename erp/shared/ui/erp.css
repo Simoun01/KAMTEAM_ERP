@@ -374,3 +374,7 @@ button.linkish { background: none; border: 0; padding: 0; color: var(--ink); tex
 .pic-full { display: block; max-width: 100%; max-height: 74vh; margin: 0 auto; }
 .pic-input { color: transparent; } /* hides the browser's "No file chosen": the thumbnails show what was chosen */
 .pic-input::file-selector-button { color: var(--ink); }
+/* client overview: every number box opens its page */
+.tile-link { cursor: pointer; transition: transform .12s ease, box-shadow .12s ease; }
+.tile-link:hover, .tile-link:focus-visible { transform: translateY(-2px); box-shadow: 0 6px 16px rgba(0,0,0,.12); outline: 2px solid var(--orange, #f26a1b); outline-offset: 2px; }
+.tile-link .tile-go { margin-top: 6px; opacity: .75; }

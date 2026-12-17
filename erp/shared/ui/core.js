@@ -184,31 +184,38 @@ function renderShell(cfg) {
 }
 
 /**
- * Staff bell: a client signed a proposal and contract in the portal. Checks every 20 seconds while the tab is open
- * (Vercel has no live socket), at once when the tab comes back. The count is what this person has not opened yet
- * (kept in this browser). A new signature also shows a message with OPEN →.
+ * Staff bell: what clients do in the portal. A client signed a contract, or opened a proposal, a task, a report,
+ * a product link or a file (only staff ever see this). Checks every 20 seconds while the tab is open (Vercel has
+ * no live socket), at once when the tab comes back. The count is what this person has not opened yet (kept in
+ * this browser). Signatures show to every staff account; the rest only to people who can open that system.
  */
 const BELL_EVERY = 20000;
 function signBell() {
   const seenKey = `erp.bellSeen.${app.me.Uid1}`;
+  const systems = app.me.systems || [];
   let items = []; let newest = 0; let first = true;
   const badge = h('span', { class: 'bell-n', hidden: true });
-  const btn = h('button', { class: 'sm btn-ghost ghost bell', type: 'button', title: 'Client signatures', 'aria-label': 'Client signatures', on: { click: openList } }, '🔔', badge);
+  const btn = h('button', { class: 'sm btn-ghost ghost bell', type: 'button', title: 'Client activity', 'aria-label': 'Client activity', on: { click: openList } }, '🔔', badge);
   const seen = () => Number(localStorage.getItem(seenKey) || 0);
   const paint = () => {
     const n = items.filter((x) => x.id > seen()).length;
     badge.hidden = !n; badge.textContent = n > 9 ? '9+' : String(n);
-    btn.setAttribute('aria-label', n ? `Client signatures, ${n} new` : 'Client signatures');
+    btn.setAttribute('aria-label', n ? `Client activity, ${n} new` : 'Client activity');
   };
-  const canOpen = (app.me.systems || []).includes('cgo');
-  const goTo = (x) => { if (!canOpen) return; const url = `../cgo/#/contracts/${x.CTRid1}`; if (app.system === 'cgo') location.hash = `#/contracts/${x.CTRid1}`; else location.href = url; };
+  const canOpen = (x) => systems.includes(x.sys);
+  const goTo = (x) => { if (!canOpen(x)) return; if (app.system === x.sys) location.hash = x.hash; else location.href = `../${x.sys}/${x.hash}`; };
+  const line = (x) => x.kind === 'sign'
+    ? `CLIENT SIGNED // ${x.Company1} // ${x.No1}${x.name ? ' // ' + x.name : ''}`
+    : `SEEN BY CLIENT // ${x.Company1} // ${String(x.what).toUpperCase()}`;
   async function check() {
     if (document.hidden) return;
     try {
-      const fresh = await get('common', 'signings', newest ? { after: newest } : {});
+      const all = await get('common', 'client_activity', newest ? { after: newest } : {});
+      if (all.length) newest = Math.max(newest, ...all.map((x) => x.id));
+      const fresh = all.filter((x) => x.kind === 'sign' || canOpen(x));
       if (fresh.length) {
-        items = [...fresh, ...items].slice(0, 20); newest = Math.max(newest, ...fresh.map((x) => x.id));
-        if (!first) for (const x of fresh.slice(0, 3)) notice(`CLIENT SIGNED // ${x.Company1} // ${x.No1}${x.name ? ' // ' + x.name : ''}`, canOpen ? 'OPEN →' : null, () => goTo(x));
+        items = [...fresh, ...items].slice(0, 40);
+        if (!first) for (const x of fresh.slice(0, 3)) notice(line(x), canOpen(x) ? 'OPEN →' : null, () => goTo(x));
       }
       first = false; paint();
     } catch (e) { /* signed out or offline: try again next time */ }
@@ -217,11 +224,13 @@ function signBell() {
     if (newest) localStorage.setItem(seenKey, String(newest));
     const body = items.length
       ? h('div', { class: 'stack' }, items.map((x) => h('div', { class: 'note' },
-          h('div', { class: 'mono small muted' }, `${fmt.dt(x.at)} · ${x.No1} · ${x.Status1 === 'Signed' ? 'MARKED SIGNED' : 'TO MARK SIGNED'}`),
-          h('div', { class: 'row' }, h('span', {}, h('b', {}, x.Company1), ` signed${x.name ? ' by ' + x.name : ''}${x.title ? ', ' + x.title : ''}.`), h('span', { class: 'spacer' }),
-            canOpen ? h('button', { class: 'sm' + (x.Status1 === 'Signed' ? '' : ' primary'), on: { click: () => { m.close(); goTo(x); } } }, 'OPEN →') : null))))
-      : h('div', { class: 'empty' }, 'NO CLIENT SIGNATURES IN THE LAST 30 DAYS');
-    const m = modal({ title: 'CLIENT SIGNATURES // LAST 30 DAYS', body });
+          h('div', { class: 'mono small muted' }, `${fmt.dt(x.at)} · ${x.kind === 'sign' ? `${x.No1} · ${x.Status1 === 'Signed' ? 'MARKED SIGNED' : 'TO MARK SIGNED'}` : 'SEEN BY CLIENT // ONLY KAM SEES THIS'}`),
+          h('div', { class: 'row' }, x.kind === 'sign'
+            ? h('span', {}, h('b', {}, x.Company1), ` signed${x.name ? ' by ' + x.name : ''}${x.title ? ', ' + x.title : ''}.`)
+            : h('span', {}, h('b', {}, x.Company1), ` (${x.who || 'client'}) ${x.what}.`), h('span', { class: 'spacer' }),
+            canOpen(x) ? h('button', { class: 'sm' + (x.kind === 'sign' && x.Status1 !== 'Signed' ? ' primary' : ''), on: { click: () => { m.close(); goTo(x); } } }, 'OPEN →') : null))))
+      : h('div', { class: 'empty' }, 'NO CLIENT ACTIVITY IN THE LAST 30 DAYS');
+    const m = modal({ title: 'CLIENT ACTIVITY // LAST 30 DAYS', body });
     paint();
   }
   check(); setInterval(check, BELL_EVERY);

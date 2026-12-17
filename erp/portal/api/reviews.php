@@ -31,6 +31,7 @@ try {
 
         case 'get':
             $d = client_task(req_id());
+            client_viewed('coo_deliverables_tb1:' . $d['DLVid1'], 'opened');
             $d['awaiting'] = awaiting((int) $d['DLVid1']);
             $d['files'] = visible_files('coo_deliverables_tb1:' . $d['DLVid1']);
             $d['notes'] = visible_notes('coo_deliverables_tb1:' . $d['DLVid1']);

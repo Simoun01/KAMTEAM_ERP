@@ -36,6 +36,7 @@ try {
 
         case 'get':
             $p = proposal_document(my_proposal(req_id()));
+            client_viewed('cgo_proposals_tb1:' . $p['PROid1'], 'opened');
             // client-facing fields only: no owner ids, deal stage or internal review notes
             $out = array_intersect_key($p, array_flip(['PROid1', 'Version1', 'Title1', 'Summary1', 'Valid1', 'Status1', 'Sent1', 'Decided1', 'DiscountPct1', 'Subtotal1', 'Total1', 'Company1', 'Legal1', 'Country1', 'Currency1', 'AiLimit1',
                 'money', 'deposit', 'plan', 'setupAfterDiscount', 'discountAmount', 'noGuarantee', 'schedules', 'preparedBy', 'accountTerms']));

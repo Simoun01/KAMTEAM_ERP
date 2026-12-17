@@ -11,6 +11,7 @@ try {
     if (!$f || !(int) $f['Visible1'] || $f['Class1'] === 'Restricted' || !client_owns_ref((string) $f['Ref1'])) {
         json_error('NOT FOUND', 404);
     }
+    client_viewed((string) $f['Ref1'], 'file:' . $f['FILid1'], ['name' => $f['Name1']]);
     file_send($f);
 } catch (Throwable $e) {
     fail_server($e);

@@ -27,6 +27,7 @@ try {
             $r['Kpis1'] = json_decode((string) $r['Kpis1'], true) ?: [];
             $r['Snapshot1'] = json_decode((string) $r['Snapshot1'], true) ?: ['accomplishments' => [], 'pending' => [], 'plan' => [], 'decisions' => []];
             $r['files'] = visible_files("coo_reports_tb1:$id");
+            client_viewed("coo_reports_tb1:$id", 'opened');
             json_out($r);
     }
 } catch (Throwable $e) {

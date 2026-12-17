@@ -1,6 +1,7 @@
 <?php
 // Client Portal - what is new and what waits for the client. One source for the NEWS bell, the menu counts (updates.php) and
-// 00 // OVERVIEW (overview.php), so they always agree. Only facts the client already sees in 01-08; never drafts, internal notes or files.
+// 00 // OVERVIEW (overview.php), so they always agree. Only facts the client already sees in 01-08 (also the team's work reports and the
+// files staff made visible, as soon as they are added); never internal notes or hidden files.
 //   news   : [{key, page, text, at, todo, level?, action?, by?, days?}] newest first.
 //   todo   : every item waiting for the client, most urgent first. level 1 = urgent (an invoice due today or late, or a proposal about to expire),
 //            2 = important (sign, review, answer, an invoice due within a week), 3 = when you can (a later invoice, a rating).
@@ -93,6 +94,20 @@ function portal_updates(array $c): array
         $add("work:$k", $w['Status1'] === 'Completed' ? '#/assets' : "#/reviews/$k", "FINISHED WORK ADDED TO YOUR ASSETS // {$w['Project']} {$w['Title1']}", $w['Status1'] === 'Completed' ? $w['added'] : null);
     }
 
+    // The team's work as it happens, also before QA (02 REVIEWS · WORK IN PROGRESS, 03 REPORTS · WORK REPORTS, 05 ASSETS).
+    $workReports = client_work_reports();
+    foreach ($workReports as $w) {
+        $add("wrk:{$w['NOTid1']}", "#/reviews/{$w['DLVid1']}", "NEW WORK FROM YOUR TEAM // {$w['Project']} {$w['Title1']} (BY " . strtoupper($w['by']) . ')', $w['at']);
+    }
+    $uploads = db_all("SELECT f.FILid1, f.Name1, f.FILdate1, d.DLVid1, d.Title1, p.Code1 FROM files_tb1 f JOIN users_tb1 u ON u.Uid1 = f.Uid1
+                         JOIN coo_deliverables_tb1 d ON f.Ref1 = CONCAT('coo_deliverables_tb1:', d.DLVid1) JOIN coo_projects_tb1 p ON p.PRJid1 = d.PRJid1 JOIN vw_contracts1 v ON v.CTRid1 = p.CTRid1
+                        WHERE v.CLIid1 = ? AND p.Status1 <> 'Cancelled' AND f.Visible1 = 1 AND f.Class1 <> 'Restricted' AND u.Utype1 <> 'CLIENT' AND f.FILdate1 >= ?
+                        ORDER BY f.FILid1 DESC LIMIT 40", [$id, $since]);
+    foreach ($uploads as $f) {
+        $add("upl:{$f['FILid1']}", "#/reviews/{$f['DLVid1']}", "NEW FILE FROM YOUR TEAM // {$f['Name1']} ON {$f['Code1']} {$f['Title1']}", $f['FILdate1']);
+    }
+    $progress = progress_rows();
+
     $tickets = db_all('SELECT TKTid1, No1, Subject1, Status1, Csat1, Resolved1 FROM coo_tickets_tb1 WHERE CLIid1 = ? ORDER BY TKTid1 DESC LIMIT 100', [$id]);
     $replies = db_all("SELECT n.NOTid1, n.NOTdate1, t.TKTid1, t.No1, t.Subject1 FROM coo_tickets_tb1 t JOIN notes_tb1 n ON n.Ref1 = CONCAT('coo_tickets_tb1:', t.TKTid1) JOIN users_tb1 u ON u.Uid1 = n.Uid1
                         WHERE t.CLIid1 = ? AND n.Visible1 = 1 AND n.Type1 <> 'Internal' AND u.Utype1 <> 'CLIENT' ORDER BY n.NOTid1 DESC LIMIT 20", [$id]);
@@ -123,7 +138,7 @@ function portal_updates(array $c): array
     usort($todo, fn ($a, $b) => [$a['level'], $a['by'] ?? '9999', $a['at'] ?? '', $a['key']] <=> [$b['level'], $b['by'] ?? '9999', $b['at'] ?? '', $b['key']]);
     return ['news' => array_slice($news, 0, 40), 'todo' => $todo, 'stamps' => [
         'overview' => $stamp(date('Y-m-d'), $c, $todo, $news, $projects, $invoices, $tickets),
-        'projects' => $stamp($work, $projects, $tasks, $pros, $invoices, $tickets), 'reviews' => $stamp($tasks, $tickets), 'reports' => $stamp($reports), 'invoices' => $stamp($invoices, $told, $tokens),
-        'assets' => $stamp($assets, $work), 'support' => $stamp($tickets, $replies), 'services' => $stamp($tokens, $pros, $projects, $invoices), 'proposals' => $stamp($pros),
+        'projects' => $stamp($work, $projects, $tasks, $pros, $invoices, $tickets), 'reviews' => $stamp($tasks, $tickets, $progress, $uploads), 'reports' => $stamp($reports, $workReports), 'invoices' => $stamp($invoices, $told, $tokens),
+        'assets' => $stamp($assets, $work, $progress, $uploads), 'support' => $stamp($tickets, $replies), 'services' => $stamp($tokens, $pros, $projects, $invoices), 'proposals' => $stamp($pros),
     ]];
 }

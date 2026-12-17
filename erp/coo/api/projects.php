@@ -166,6 +166,7 @@ try {
                                 WHERE q.DLVid1 = ? ORDER BY q.Round1', [$d['DLVid1']]);
             $d['defects'] = db_all('SELECT f.*, q.Round1, a.Unamefull1 AS AssignName, r.Unamefull1 AS LoggedBy FROM coo_defects_tb1 f JOIN coo_qa_tb1 q ON q.QAid1 = f.QAid1
                                      JOIN users_tb1 a ON a.Uid1 = f.AssignUid1 JOIN users_tb1 r ON r.Uid1 = f.Uid1 WHERE q.DLVid1 = ? ORDER BY f.DEFid1', [$d['DLVid1']]);
+            $d['clientSeen'] = client_seen('coo_deliverables_tb1:' . $d['DLVid1']); // staff only: when the client opened it in the portal
             $d['gaps'] = submit_gaps($d);
             $d['gate'] = tech_gate($d, $d['project']);
             $d['gateTask'] = in_array($d['Workstream1'], TECH_GATE_WS, true) ? task_latest('SCOPE', 'coo_deliverables_tb1:' . $d['DLVid1']) : null;
