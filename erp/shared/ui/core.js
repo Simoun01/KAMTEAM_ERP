@@ -44,9 +44,10 @@ function goLogin() {
 }
 
 /** GET api/<module>.php?action=...  (offline: app.offlineHandlers['module.action']) */
-export async function get(module, action, params = {}) {
+export async function get(module, action, params = {}, opt = {}) {
   if (app.offline) return offlineCall(module, action, params, false);
-  return realFetch(`api/${module}.php?${qs({ action, ...params })}`);
+  // background: an automatic check (the bell), which never keeps an unattended session alive
+  return realFetch(`api/${module}.php?${qs({ action, ...params })}`, opt.background ? { headers: { 'X-ERP-Background': '1' } } : undefined);
 }
 
 /** POST api/<module>.php with JSON body and the CSRF header. */
@@ -139,6 +140,47 @@ export async function createApp(cfg) {
   route();
   if (cfg.afterStart) cfg.afterStart(app);
   autoMonthly();
+  idleGuard();
+}
+
+// ---------------- 30-minute sign-out ----------------
+// The server ends a session after 30 minutes without use (shared/auth.php SESSION_IDLE_SECONDS). This does the same on the
+// screen: after 30 minutes with no click, key or scroll in ANY open ERP tab, the page signs out and shows the login, so a
+// shared or borrowed computer is never left signed in. Reading a page while moving the mouse counts as use: the server
+// is told every few minutes so it does not end a session the person is still using.
+const IDLE_MS = 30 * 60 * 1000;
+const WARN_MS = 28 * 60 * 1000;
+const ACT_KEY = 'erp.lastActive';
+function idleGuard() {
+  if (app.offline) return;
+  const stamp = () => { try { return Number(localStorage.getItem(ACT_KEY)) || 0; } catch (e) { return 0; } };
+  let lastWrite = 0; let lastPing = Date.now(); let warned = false; let ended = false;
+  const mark = () => {
+    const now = Date.now();
+    if (now - lastWrite < 10000) return;
+    lastWrite = now; warned = false;
+    try { localStorage.setItem(ACT_KEY, String(now)); } catch (e) { /* private mode: this tab alone */ }
+  };
+  mark();
+  for (const ev of ['pointerdown', 'pointermove', 'keydown', 'wheel', 'touchstart', 'scroll']) window.addEventListener(ev, mark, { passive: true, capture: true });
+  const tick = async () => {
+    if (ended) return;
+    const now = Date.now(); const last = Math.max(stamp(), lastWrite);
+    if (now - last >= IDLE_MS) {
+      ended = true;
+      try { await post('../../auth/api/logout', 'logout'); } catch (e) { /* the server already ended it */ }
+      location.href = `../auth/?timeout=1&next=${encodeURIComponent(location.pathname + location.hash)}`;
+      return;
+    }
+    if (now - last >= WARN_MS && !warned) { warned = true; notice('NO ACTIVITY // SIGNING OUT IN 2 MINUTES', 'STAY SIGNED IN', () => { lastWrite = 0; mark(); }); }
+    // used in the last 5 minutes but nothing sent to the server: tell it this person is still here
+    if (now - last < 5 * 60 * 1000 && now - lastPing > 5 * 60 * 1000) {
+      lastPing = now;
+      try { await realFetch('../auth/api/me.php'); } catch (e) { /* 401 already sends them to the login */ }
+    }
+  };
+  setInterval(tick, 20000);
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) tick(); });
 }
 
 /** This month's monthly invoices draft themselves: once a day, when a person who drafts invoices opens any system. Another person still approves. */
@@ -210,7 +252,7 @@ function signBell() {
   async function check() {
     if (document.hidden) return;
     try {
-      const all = await get('common', 'client_activity', newest ? { after: newest } : {});
+      const all = await get('common', 'client_activity', newest ? { after: newest } : {}, { background: true });
       if (all.length) newest = Math.max(newest, ...all.map((x) => x.id));
       const fresh = all.filter((x) => x.kind === 'sign' || canOpen(x));
       if (fresh.length) {

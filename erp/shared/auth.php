@@ -77,7 +77,9 @@ function erp_session_start(): void
             audit('LOGOUT', "users_tb1:$uid", null, ['reason' => 'timeout'], $uid);
             erp_session_reset();
         } else {
-            if (!defined('APP_BACKGROUND')) { // an automatic check (client portal news) is not the person using the page
+            // An automatic check (client portal news, the staff bell: header X-ERP-Background) is not the person using the page,
+            // so an open but unattended screen still signs out after 30 minutes. (The header can only shorten a session.)
+            if (!defined('APP_BACKGROUND') && ($_SERVER['HTTP_X_ERP_BACKGROUND'] ?? '') !== '1') {
                 $_SESSION['seen'] = $now;
             }
         }

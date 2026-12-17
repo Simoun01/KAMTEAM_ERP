@@ -20,6 +20,9 @@ try {
     $p = session_get_cookie_params();
     setcookie(session_name(), '', ['expires' => time() - 3600, 'path' => $p['path'], 'domain' => $p['domain'], 'secure' => $p['secure'], 'httponly' => true, 'samesite' => 'Lax']);
     session_destroy();
+    // The browser drops its saved copies of the ERP pages and scripts, so the next person on this computer
+    // (or the same person after an update) always gets the current version. Cookies and saved settings stay.
+    header('Clear-Site-Data: "cache"');
     json_out(['done' => true]);
 } catch (Throwable $e) {
     fail_server($e);

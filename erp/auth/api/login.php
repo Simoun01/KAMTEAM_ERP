@@ -60,15 +60,21 @@ try {
     // Username: capitals never matter (MySQL ignores them, Supabase/Postgres does not, so compare in lowercase on both).
     // Password: always exact, capitals included.
     $u = db_one('SELECT * FROM users_tb1 WHERE LOWER(Uname1) = ? ORDER BY Uid1 LIMIT 1', [$name]);
+    if (!$u && str_contains($name, '@')) { // typed their email instead of the username: accepted when exactly one account has it
+        $byMail = db_all('SELECT * FROM users_tb1 WHERE LOWER(Uemail1) = ? ORDER BY Uid1 LIMIT 2', [$name]);
+        $u = count($byMail) === 1 ? $byMail[0] : null;
+    }
     if (!$u) {
         password_verify($pass, DUMMY_HASH); // equal timing
         audit('LOGIN_FAIL', null, null, ['username' => mb_substr($name, 0, 50)], null);
         json_error('USERNAME OR PASSWORD IS INCORRECT', 401);
     }
     $uid = (int) $u['Uid1'];
-    if ($u['Ulock1'] !== null && strtotime($u['Ulock1']) > time()) {
+    // Lock compared on the database clock, the same clock that set it.
+    $lockLeft = $u['Ulock1'] === null ? 0 : (int) db_val('SELECT TIMESTAMPDIFF(SECOND, NOW(), Ulock1) FROM users_tb1 WHERE Uid1 = ?', [$uid]);
+    if ($lockLeft > 0) {
         audit('LOGIN_FAIL', "users_tb1:$uid", null, ['reason' => 'locked'], $uid);
-        json_error('ACCOUNT LOCKED UNTIL ' . date('H:i', strtotime($u['Ulock1'])) . ' // OR ASK IT TO UNLOCK', 423);
+        json_error('ACCOUNT LOCKED FOR ' . max(1, (int) ceil($lockLeft / 60)) . ' MORE MINUTES // OR ASK THE CTO TO UNLOCK IT', 423);
     }
     // A password copied from notes often carries a space or line break at the end. The exact password is tried first;
     // the one without spaces at both ends only when they differ (spaces inside a passphrase always count).

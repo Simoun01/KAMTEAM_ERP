@@ -61,6 +61,24 @@
           "value": "noindex"
         }
       ]
+    },
+    {
+      "source": "/erp/(.*)\\.(js|css|html|json)",
+      "headers": [
+        {
+          "key": "Cache-Control",
+          "value": "no-cache, must-revalidate"
+        }
+      ]
+    },
+    {
+      "source": "/erp/(.*)/",
+      "headers": [
+        {
+          "key": "Cache-Control",
+          "value": "no-cache, must-revalidate"
+        }
+      ]
     }
   ]
 }

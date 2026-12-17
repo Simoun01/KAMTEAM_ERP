@@ -42,10 +42,12 @@ function load_user(int $id): array
 function public_user(array $u): array
 {
     $perms = json_decode((string) $u['Upermission1'], true) ?: [];
+    static $dbNow = null; // the lock time is compared on the database clock that set it
+    $dbNow ??= (string) db_val("SELECT DATE_FORMAT(NOW(), '%Y-%m-%d %H:%i:%s')");
     return [
         'Uid1' => (int) $u['Uid1'], 'Uname1' => $u['Uname1'], 'Unamefull1' => $u['Unamefull1'], 'Utype1' => $u['Utype1'], 'Ustats1' => $u['Ustats1'], 'Uemail1' => $u['Uemail1'],
         'Ulocation1' => $u['Ulocation1'], 'mfa' => $u['Umfa1'] !== null && $u['Umfa1'] !== '' ? 1 : 0, 'Ufails1' => (int) $u['Ufails1'], 'Ulock1' => $u['Ulock1'],
-        'locked' => $u['Ulock1'] && $u['Ulock1'] > date('Y-m-d H:i:s') ? 1 : 0, 'Umust1' => (int) $u['Umust1'], 'Usess1' => (int) $u['Usess1'], 'Ulast1' => $u['Ulast1'], 'Udate1' => $u['Udate1'],
+        'locked' => $u['Ulock1'] && substr((string) $u['Ulock1'], 0, 19) > $dbNow ? 1 : 0, 'Umust1' => (int) $u['Umust1'], 'Usess1' => (int) $u['Usess1'], 'Ulast1' => $u['Ulast1'], 'Udate1' => $u['Udate1'],
         'EMPid1' => $u['EMPid1'] ?? null, 'Title1' => $u['Title1'] ?? null, 'Division1' => $u['Division1'] ?? null, 'EmpStatus1' => $u['EmpStatus1'] ?? null,
         'perms' => $perms, 'sod' => sod_conflicts($perms),
         'extraPositions' => array_map(fn ($x) => $x + ['active' => extra_pos_active($x)], extra_positions((int) $u['Uid1'], false)),
