@@ -144,7 +144,7 @@ async function reviewPage(el, id) {
 
 // ---------------- 03 reports ----------------
 export async function reports(el, params = []) {
-  if (params[0]) { await reportPage(el, Number(params[0])); return; }
+  if (params[0] && params[0] !== 'work') { await reportPage(el, Number(params[0])); return; }
   await header(el, '03 // REPORTS', 'Your', 'reports');
   const [rows, work] = await Promise.all([get('reports', 'list'), get('reports', 'work').catch(() => [])]);
   const sent = (x) => x.append(simpleTable([{ key: 'Project', label: 'PROJECT', mono: true }, { key: 'Type1', label: 'TYPE' }, { label: 'PERIOD', render: (r) => `${fmt.date(r.From1)} → ${fmt.date(r.To1)}` },
@@ -154,7 +154,7 @@ export async function reports(el, params = []) {
       h('div', { class: 'row' }, h('a', { href: '#/reviews/' + w.DLVid1 }, w.Title1), h('span', { class: 'mono small muted' }, `${w.Project} · ${w.by} · ${fmt.dt(w.at)}`), chip(w.Status1),
         w.url ? h('a', { class: 'btn sm', href: w.url, target: '_blank', rel: 'noopener noreferrer', on: { click: () => tellOpened(w.DLVid1) } }, 'OPEN THE PRODUCT →') : null),
       h('div', { style: { whiteSpace: 'pre-wrap', marginTop: '6px' } }, w.text)))) : h('div', { class: 'small muted' }, 'NO WORK REPORTS YET'));
-  el.append(tabset([{ id: 'sent', label: 'REPORTS' + (rows.length ? ` (${rows.length})` : ''), render: sent }, { id: 'work', label: 'WORK REPORTS' + (work.length ? ` (${work.length})` : ''), render: done }]));
+  el.append(tabset([{ id: 'sent', label: 'REPORTS' + (rows.length ? ` (${rows.length})` : ''), render: sent }, { id: 'work', label: 'WORK REPORTS' + (work.length ? ` (${work.length})` : ''), render: done }], params[0] === 'work' ? 'work' : undefined));
 }
 async function reportPage(el, id) {
   const r = await get('reports', 'get', { id });
@@ -262,7 +262,7 @@ async function paidNotice(i, methods) {
 }
 
 // ---------------- 05 assets ----------------
-export async function assets(el) {
+export async function assets(el, params = []) { // #/assets/<tab>: work, progress, accounts or ghl (from the news)
   await header(el, '05 // ASSETS', 'Your digital', 'assets');
   const d = await get('assets', 'list');
   el.append(h('div', { class: 'banner warn', role: 'note' }, d.note));
@@ -276,7 +276,7 @@ export async function assets(el) {
     { id: 'accounts', label: 'ACCOUNTS & PLATFORMS' + n(d.assets), render: (x) => x.append(card('YOUR ACCOUNTS AND PLATFORMS', simpleTable([{ key: 'Type1', label: 'TYPE' }, { key: 'Name1', label: 'ASSET' }, { key: 'Provider1', label: 'PROVIDER' }, { key: 'OwnedBy1', label: 'OWNED BY' },
     { label: 'KAM ACCESS', render: (a) => a.Access1 || '—' }, { label: 'MFA', render: (a) => a.Mfa1 || '—' }, { label: 'RENEWAL', render: (a) => fmt.date(a.Renewal1) }, { label: 'STATUS', render: (a) => chip(a.Status1) }], d.assets, { empty: 'NO ASSETS RECORDED' }))) },
     { id: 'ghl', label: 'GOHIGHLEVEL' + n(d.ghl), render: (x) => x.append(card('GOHIGHLEVEL ACCOUNTS', simpleTable([{ key: 'Name1', label: 'ACCOUNT' }, { key: 'Plan1', label: 'PLAN' }, { key: 'Snapshot1', label: 'SNAPSHOT' }, { label: 'LIVE', render: (g) => fmt.date(g.Live1) }, { label: 'STATUS', render: (g) => chip(g.Status1) }], d.ghl, { empty: 'NO GHL ACCOUNTS' }))) },
-  ]));
+  ], ['work', 'progress', 'accounts', 'ghl'].includes(params[0]) ? params[0] : undefined));
 }
 
 // ---------------- 06 health center (module id: support) ----------------

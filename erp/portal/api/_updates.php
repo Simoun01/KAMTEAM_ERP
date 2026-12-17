@@ -91,20 +91,20 @@ function portal_updates(array $c): array
     }
     $work = work_assets();
     foreach ($work as $k => $w) {
-        $add("work:$k", $w['Status1'] === 'Completed' ? '#/assets' : "#/reviews/$k", "FINISHED WORK ADDED TO YOUR ASSETS // {$w['Project']} {$w['Title1']}", $w['Status1'] === 'Completed' ? $w['added'] : null);
+        $add("work:$k", $w['Status1'] === 'Completed' ? '#/assets/work' : "#/reviews/$k", "WORK FINISHED // {$w['Title1']}", $w['Status1'] === 'Completed' ? $w['added'] : null);
     }
 
     // The team's work as it happens, also before QA (02 REVIEWS · WORK IN PROGRESS, 03 REPORTS · WORK REPORTS, 05 ASSETS).
     $workReports = client_work_reports();
     foreach ($workReports as $w) {
-        $add("wrk:{$w['NOTid1']}", "#/reviews/{$w['DLVid1']}", "NEW WORK FROM YOUR TEAM // {$w['Project']} {$w['Title1']} (BY " . strtoupper($w['by']) . ')', $w['at']);
+        $add("wrk:{$w['NOTid1']}", '#/reports/work', "NEW WORK // {$w['Title1']}", $w['at']);
     }
-    $uploads = db_all("SELECT f.FILid1, f.Name1, f.FILdate1, d.DLVid1, d.Title1, p.Code1 FROM files_tb1 f JOIN users_tb1 u ON u.Uid1 = f.Uid1
+    $uploads = db_all("SELECT f.FILid1, f.Name1, f.FILdate1, d.DLVid1, d.Title1, d.Status1, p.Code1 FROM files_tb1 f JOIN users_tb1 u ON u.Uid1 = f.Uid1
                          JOIN coo_deliverables_tb1 d ON f.Ref1 = CONCAT('coo_deliverables_tb1:', d.DLVid1) JOIN coo_projects_tb1 p ON p.PRJid1 = d.PRJid1 JOIN vw_contracts1 v ON v.CTRid1 = p.CTRid1
                         WHERE v.CLIid1 = ? AND p.Status1 <> 'Cancelled' AND f.Visible1 = 1 AND f.Class1 <> 'Restricted' AND u.Utype1 <> 'CLIENT' AND f.FILdate1 >= ?
                         ORDER BY f.FILid1 DESC LIMIT 40", [$id, $since]);
     foreach ($uploads as $f) {
-        $add("upl:{$f['FILid1']}", "#/reviews/{$f['DLVid1']}", "NEW FILE FROM YOUR TEAM // {$f['Name1']} ON {$f['Code1']} {$f['Title1']}", $f['FILdate1']);
+        $add("upl:{$f['FILid1']}", $f['Status1'] === 'Completed' ? '#/assets/work' : '#/assets/progress', "NEW FILE // {$f['Name1']}", $f['FILdate1']);
     }
     $progress = progress_rows();
 
