@@ -99,8 +99,8 @@ function strength(pw) {
   return Math.min(100, s);
 }
 function showChange() {
-  const p1 = input('n1', 'New password (at least 14 characters)', 'password', { autocomplete: 'new-password', minlength: 14, maxlength: 128 });
-  const p2 = input('n2', 'Repeat new password', 'password', { autocomplete: 'new-password' });
+  const p1 = input('n1', 'New password (at least 14 characters)', 'password', { autocomplete: 'new-password', minlength: 14, maxlength: 128, autocapitalize: 'none', autocorrect: 'off', spellcheck: 'false' });
+  const p2 = input('n2', 'Repeat new password', 'password', { autocomplete: 'new-password', autocapitalize: 'none', autocorrect: 'off', spellcheck: 'false' });
   const bar = h('span'); const meterTxt = h('div', { class: 'mono small muted' }, 'STRENGTH: —');
   p1.i.addEventListener('input', () => { const s = strength(p1.i.value); bar.style.width = s + '%'; meterTxt.textContent = 'STRENGTH: ' + (p1.i.value.length < 14 ? 'TOO SHORT' : s >= 80 ? 'STRONG' : s >= 60 ? 'GOOD' : 'WEAK'); });
   const gen = h('button', { type: 'button', class: 'sm', on: { click: async () => {

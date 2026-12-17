@@ -70,3 +70,53 @@ function secret_mask(?string $sealed): ?string
 {
     return ($sealed === null || $sealed === '') ? null : '••••••••';
 }
+
+/**
+ * password_verify that also works where PHP was built without argon2 (some hosts, e.g. Vercel's PHP runtime):
+ * an $argon2id$ hash is then checked with libsodium, which PHP ships by default. Exact password, capitals included.
+ */
+function pass_verify(string $pass, string $hash): bool
+{
+    if (password_verify($pass, $hash)) {
+        return true;
+    }
+    if (str_starts_with($hash, '$argon2id$') && !defined('PASSWORD_ARGON2ID') && function_exists('sodium_crypto_pwhash_str_verify')) {
+        try {
+            return sodium_crypto_pwhash_str_verify($hash, $pass);
+        } catch (Throwable $e) {
+            return false;
+        }
+    }
+    return false;
+}
+
+/**
+ * A password as the ERP keeps it, the same on every device: Unicode NFC (an accented letter has two internal forms,
+ * phones and computers pick different ones), invisible characters removed, non-breaking spaces and curly quotes
+ * from copy-paste made plain, spaces at both ends removed. Capitals and spaces inside are never touched.
+ */
+function pass_clean(string $p): string
+{
+    if (class_exists('Normalizer')) {
+        $p = Normalizer::normalize($p, Normalizer::FORM_C) ?: $p;
+    }
+    $p = str_replace(["\u{200B}", "\u{200C}", "\u{200D}", "\u{2060}", "\u{FEFF}"], '', $p);
+    $p = str_replace(["\u{00A0}", "\u{2007}", "\u{202F}"], ' ', $p);
+    $p = str_replace(["\u{2018}", "\u{2019}", "\u{201B}", "\u{2032}"], "'", $p);
+    $p = str_replace(["\u{201C}", "\u{201D}", "\u{2033}"], '"', $p);
+    return trim($p);
+}
+
+/**
+ * Checks a typed password against the stored hash: exactly as typed first, then cleaned (pass_clean), so a password
+ * saved from one device also works from another. Returns the form that matched (to re-save it cleaned), or null.
+ */
+function pass_check(string $typed, string $hash): ?string
+{
+    foreach (array_unique([$typed, pass_clean($typed)]) as $try) {
+        if ($try !== '' && pass_verify($try, $hash)) {
+            return $try;
+        }
+    }
+    return null;
+}

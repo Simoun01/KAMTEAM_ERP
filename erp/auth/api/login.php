@@ -67,11 +67,11 @@ try {
     }
     // A password copied from notes often carries a space or line break at the end. The exact password is tried first;
     // the one without spaces at both ends only when they differ (spaces inside a passphrase always count).
-    $ok = password_verify($pass, $u['Upass1']);
-    if (!$ok && ($trimmed = trim($pass)) !== $pass && $trimmed !== '') {
-        $ok = password_verify($trimmed, $u['Upass1']);
-        $pass = $ok ? $trimmed : $pass;
-    }
+    // Exactly as typed first, then the same password cleaned of what devices add by themselves (pass_clean: spaces at the
+    // ends, invisible characters, curly quotes, accent forms). Capitals always count.
+    $hit = pass_check($pass, (string) $u['Upass1']);
+    $ok = $hit !== null;
+    $pass = $hit ?? $pass;
     if (!$ok) {
         $fails = (int) $u['Ufails1'] + 1;
         if ($fails >= 5) {
@@ -98,7 +98,9 @@ try {
     }
 
     $algo = defined('PASSWORD_ARGON2ID') ? PASSWORD_ARGON2ID : PASSWORD_BCRYPT;
-    if (password_needs_rehash($u['Upass1'], $algo)) {
+    if (pass_clean($pass) !== $pass) { // saved with extra characters from a device: keep it cleaned from now on
+        db_exec('UPDATE users_tb1 SET Upass1 = ? WHERE Uid1 = ?', [password_hash(pass_clean($pass), $algo), $uid]);
+    } elseif (password_needs_rehash($u['Upass1'], $algo)) {
         db_exec('UPDATE users_tb1 SET Upass1 = ? WHERE Uid1 = ?', [password_hash($pass, $algo), $uid]);
     }
     db_exec('UPDATE users_tb1 SET Ufails1 = 0 WHERE Uid1 = ?', [$uid]);

@@ -36,7 +36,7 @@ try {
         'Sponsor1' => ['str', 30, false],
         'Uname1'   => ['str', 50, true],
     ]);
-    $pass = (string) ($in['Password1'] ?? '');
+    $pass = pass_clean((string) ($in['Password1'] ?? '')); // saved the same way on every device (shared/crypto.php)
     $uname = strtolower($v['Uname1']);
     if (!preg_match('/^[a-z0-9._-]{3,50}$/', $uname)) {
         json_error('USERNAME: 3-50 LOWERCASE LETTERS, DIGITS, DOT, DASH OR UNDERSCORE', 422);

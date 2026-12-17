@@ -30,7 +30,7 @@ try {
     }
 
     $in = input();
-    $new = (string) ($in['new'] ?? '');
+    $new = pass_clean((string) ($in['new'] ?? '')); // saved the same way on every device (shared/crypto.php)
     $duringLogin = ($_SESSION['stage'] ?? '') === 'change' && !empty($_SESSION['pending_uid']);
     if ($duringLogin) {
         $uid = (int) $_SESSION['pending_uid'];
@@ -39,14 +39,14 @@ try {
         $uid = $me['Uid1'];
     }
     $u = db_one('SELECT Uid1, Uname1, Upass1, Usess1 FROM users_tb1 WHERE Uid1 = ?', [$uid]);
-    if (!$duringLogin && !password_verify((string) ($in['current'] ?? ''), $u['Upass1'])) {
+    if (!$duringLogin && pass_check((string) ($in['current'] ?? ''), (string) $u['Upass1']) === null) {
         audit('PASSWORD_FAIL', "users_tb1:$uid", null, null);
         json_error('CURRENT PASSWORD IS INCORRECT', 401);
     }
     if ($why = password_problem($new, $u['Uname1'])) {
         json_error($why, 422);
     }
-    if (password_verify($new, $u['Upass1'])) {
+    if (pass_check($new, (string) $u['Upass1']) !== null) {
         json_error('CHOOSE A DIFFERENT PASSWORD FROM THE CURRENT ONE', 422);
     }
     $algo = defined('PASSWORD_ARGON2ID') ? PASSWORD_ARGON2ID : PASSWORD_BCRYPT;

@@ -38,8 +38,8 @@ function form() {
       h('span', { class: 'mono', style: { color: 'var(--graphite)' }, 'aria-hidden': 'true' }, 'KAM-PTR-'), sp),
     h('div', { class: 'small muted', id: 'Sponsor1-hint' }, 'Type only the number of the person who invited you, for example 4 for KAM-PTR-004. Leave it empty and you join under KAM TEAM\'s main account.')) };
   const uname = field('Uname1', 'Choose a username', { autocomplete: 'username', maxlength: 50, pattern: '[a-z0-9._\\-]{3,50}' }, '3–50 lowercase letters, digits, dot, dash or underscore.');
-  const pw = field('Password1', 'Choose a password', { type: 'password', autocomplete: 'new-password', minlength: 14, maxlength: 128 }, 'At least 14 characters. A passphrase of 3–4 words works well.');
-  const pw2 = field('Password2', 'Type the password again', { type: 'password', autocomplete: 'new-password', minlength: 14, maxlength: 128 });
+  const pw = field('Password1', 'Choose a password', { type: 'password', autocomplete: 'new-password', minlength: 14, maxlength: 128, autocapitalize: 'none', autocorrect: 'off', spellcheck: 'false' }, 'At least 14 characters. A passphrase of 3–4 words works well.');
+  const pw2 = field('Password2', 'Type the password again', { type: 'password', autocomplete: 'new-password', minlength: 14, maxlength: 128, autocapitalize: 'none', autocorrect: 'off', spellcheck: 'false' });
   const suggest = h('button', { type: 'button', class: 'sm', on: { click: async () => {
     try {
       const r = await (await fetch('../auth/api/password.php?action=suggest', { credentials: 'same-origin' })).json();
