@@ -68,7 +68,8 @@ function showLogin() {
   const p = input('p', 'Password', 'password', { autocomplete: 'current-password', autocapitalize: 'none', autocorrect: 'off', spellcheck: 'false' });
   u.i.addEventListener('input', () => { const s = u.i.selectionStart; u.i.value = u.i.value.toLowerCase(); u.i.setSelectionRange(s, s); });
   const timedOut = new URLSearchParams(location.search).has('timeout');
-  step.replaceChildren(h('h2', {}, 'Sign in'),
+  // filter(Boolean): the browser's replaceChildren() would print an empty slot as the word "null"
+  step.replaceChildren(...[h('h2', {}, 'Sign in'),
     timedOut ? h('div', { class: 'banner', role: 'status', style: { marginBottom: '12px' } }, 'SIGNED OUT AFTER 30 MINUTES WITHOUT USE // SIGN IN AGAIN') : null,
     form([u.el, p.el], 'SIGN IN →', async () => {
     try {
@@ -82,7 +83,7 @@ function showLogin() {
       }
       throw ex;
     }
-  }), h('p', { class: 'small muted', style: { marginTop: '14px' } }, 'Want to refer businesses to KAM? ', h('a', { href: '../partner/apply.html' }, 'Become a Growth Partner →')));
+  }), h('p', { class: 'small muted', style: { marginTop: '14px' } }, 'Want to refer businesses to KAM? ', h('a', { href: '../partner/apply.html' }, 'Become a Growth Partner →'))].filter(Boolean));
   u.i.focus();
 }
 
