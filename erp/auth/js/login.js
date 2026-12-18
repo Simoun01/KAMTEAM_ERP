@@ -1,5 +1,5 @@
 // KAM ERP login: username + password → MFA code (or first-time setup) → forced change when Umust1 = 1.
-import { h } from '../../shared/ui/ui.js';
+import { h, plain } from '../../shared/ui/ui.js';
 import { qrSvg } from '../../shared/ui/qr.js';
 
 const step = document.getElementById('step');
@@ -43,7 +43,7 @@ function form(fields, submitLabel, onSubmit, extra = []) {
   const f = h('form', {}, ...extra, ...fields, err, btn);
   f.addEventListener('submit', async (e) => {
     e.preventDefault(); err.textContent = ''; btn.disabled = true;
-    try { await onSubmit(); } catch (ex) { err.textContent = ex.message; } finally { btn.disabled = false; }
+    try { await onSubmit(); } catch (ex) { err.textContent = plain(ex.message); } finally { btn.disabled = false; }
   });
   return f;
 }

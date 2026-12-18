@@ -17,7 +17,7 @@ $REF_RULES = [
     'cfo_invoices_tb1'  => ['view' => ['cgo.clients.manage', 'cgo.contracts.view'], 'edit' => ['cgo.clients.manage']],
     'period'            => ['view' => ['cgo.kpi.view'], 'edit' => ['cgo.kpi.publish']],
 ];
-$GENERIC_DONE = ['ISSUE', 'CORRECTIVE', 'COLLECTION', 'REFERRAL', 'SERVICE_INTEREST', 'PROPOSAL_REPLY'];
+$GENERIC_DONE = ['ISSUE', 'CORRECTIVE', 'COLLECTION', 'REFERRAL', 'SERVICE_INTEREST', 'PROPOSAL_REPLY', 'KYC_CHECK'];
 // cgo.* settings (attribution days, discount threshold, duplicate months, stage probabilities): the CGO
 $SETTINGS_PERM = 'cgo.kpi.publish';
 

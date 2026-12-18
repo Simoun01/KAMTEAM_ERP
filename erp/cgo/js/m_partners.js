@@ -2,7 +2,7 @@
 // VERIFY (CGO) -> Active after onboarding, referral attribution per deal, printable partner statement from the CFO
 // commissions (amounts only after CFO approval). P06 client commission systems are separate (COO delivery).
 import { h, fmt, chip, kv, pageHead, dataTable, drawer, formModal, toast, simpleTable, modal, printDoc, put } from '../../shared/ui/ui.js';
-import { app, get, post, download } from '../../shared/ui/core.js';
+import { app, get, post, download, upload } from '../../shared/ui/core.js';
 import { recordPanels } from '../../shared/ui/panels.js';
 import { partnerTree } from '../../shared/ui/tree.js';
 import { withReason, act, money, flag, banner, PTR_TYPES, PTR_STATUSES, CLAIMS_HINT } from './lib.js';
@@ -64,6 +64,17 @@ async function register() {
   if (v) { toast(v.message || 'REGISTERED'); location.hash = '#/partners/' + v.PTRid1; }
 }
 
+/** A partner manager uploads the ID the partner sent by email or in person (first time or after a rejection). */
+function kycUploadRow(p, after) {
+  const input = h('input', { type: 'file', accept: '.pdf,.png,.jpg,.jpeg', 'aria-label': 'Government ID file' });
+  const btn = h('button', { class: 'sm primary', on: { click: async () => {
+    if (!input.files[0]) { toast('CHOOSE THE FILE FIRST', 'warn'); return; }
+    btn.disabled = true;
+    try { const r = await upload('partners', 'kyc_upload', { id: p.PTRid1 }, input.files[0]); toast(r.message || 'UPLOADED'); after(); } catch (e) { toast(e.message, 'err'); } finally { btn.disabled = false; }
+  } } }, p.Kyc1 === 'Rejected' ? 'UPLOAD THE NEW ID →' : 'UPLOAD ID FOR THE PARTNER →');
+  return h('div', { class: 'row', style: { gap: '8px', flexWrap: 'wrap', margin: '8px 0' } }, input, btn);
+}
+
 export async function openPartner(id) {
   let p;
   try { p = await get('partners', 'get', { id }); } catch (e) { toast(e.message, 'err'); return; }
@@ -105,8 +116,12 @@ export async function openPartner(id) {
         kv([['STATUS', chip(p.Kyc1)], ['DECIDED', p.KycDate1 ? `${fmt.dt(p.KycDate1)} by ${p.KycBy}` : null]]),
         p.Kyc1 === 'Submitted' && app.can('cgo.partners.verify') ? h('div', { class: 'row' }, h('button', { class: 'primary sm', on: { click: () => kycDecide('Approved') } }, 'APPROVE ID →'),
           h('button', { class: 'sm danger', on: { click: () => kycDecide('Rejected') } }, 'REJECT →')) : null,
+        p.Kyc1 === 'Rejected' ? banner('ID REJECTED // WAITING FOR A NEW ID FROM THE PARTNER (PARTNER PORTAL → VERIFY ID). IF THEY SENT IT BY EMAIL, UPLOAD IT BELOW.', 'red') : null,
+        ['None', 'Rejected'].includes(p.Kyc1) && (manage || app.can('cgo.partners.verify')) ? kycUploadRow(p, reopen) : null,
         p.kycFiles.length ? simpleTable([{ key: 'Name1', label: 'FILE' }, { label: 'UPLOADED', render: (f) => fmt.dt(f.FILdate1) },
+          { label: 'RESULT', render: (f) => (f.State1 === 'Replaced' ? h('span', { class: 'chip grey' }, 'REPLACED') : chip(f.State1)) },
           { label: '', render: (f) => h('button', { class: 'sm', on: { click: () => download('common', f.FILid1) } }, 'VIEW →') }], p.kycFiles) : h('p', { class: 'small muted' }, 'NO ID UPLOADED YET'),
+        (p.kycRejections || []).length ? [h('h4', {}, `EARLIER REJECTIONS (${p.kycRejections.length})`), simpleTable([{ label: 'DATE', render: (r) => fmt.dt(r.at) }, { key: 'why', label: 'REASON GIVEN' }], p.kycRejections)] : null,
         h('p', { class: 'small muted' }, 'The partner uploads a government ID in the Partner portal (Restricted file; only CGO partner managers can open it). Check that the name matches the partner record and the ID is valid. Payouts stay blocked until the ID is approved. Every view is audited.')) },
       { id: 'pay', label: `PAYOUTS (${p.payouts.length})`, render: (x) => x.append(simpleTable([{ label: 'REQUESTED', render: (r) => fmt.dt(r.POUdate1) }, { label: 'GROSS', num: true, render: (r) => money(r.Gross1) },
         { label: 'NET', num: true, render: (r) => (r.Status1 === 'Paid' ? money(r.Net1) : '—') }, { key: 'Method1', label: 'METHOD' }, { label: 'STATUS', render: (r) => chip(r.Status1) }, { label: 'PAID', render: (r) => fmt.dt(r.PaidOn1) }],

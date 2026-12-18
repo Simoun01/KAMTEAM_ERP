@@ -9,6 +9,7 @@ const TASK_TYPES = [
     'SERVICE_INTEREST', // client portal SERVICES tab: client asks about another package -> CGO (Account Manager)
     'PROPOSAL_REPLY', // client portal PROPOSALS tab: client accepted or declined -> CGO (deal owner)
     'REFERRAL', // Growth Partner referral from the Partner portal -> CGO (Sales creates the deal with PTRid1 + Referred1)
+    'KYC_CHECK', // Growth Partner sent (or re-sent after a rejection) a government ID -> CGO (cgo.partners.verify) approves or rejects
 ];
 const TASK_STATUSES = ['Open', 'Approved', 'Rejected', 'Done', 'Cancelled'];
 const SYSTEMS = ['ceo', 'cgo', 'coo', 'cfo', 'chro', 'cto'];

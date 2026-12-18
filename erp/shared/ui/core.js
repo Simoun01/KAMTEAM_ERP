@@ -6,6 +6,7 @@
 // ============================================================================
 import { h, clear, toast, notice, fmt, formModal, modal, periodOf, errorBox } from './ui.js';
 import { initHelp, helpButton, helpAfterRoute } from './help.js';
+import { navIcon } from './icons.js';
 
 export const app = {
   system: '', label: '', me: null, offline: false, db: null, csrf: '', period: periodOf(),
@@ -221,7 +222,7 @@ function renderShell(cfg) {
     staff ? h('button', { class: 'sm btn-sec', on: { click: reportSecurity } }, 'REPORT SECURITY INCIDENT →') : null,
     h('button', { class: 'sm btn-ghost ghost', on: { click: logout } }, 'LOG OUT →'));
   const main = h('main', { class: 'main', id: 'main', tabindex: '-1' });
-  for (const m of visibleModules()) nav.append(h('a', { href: `#/${m.id}`, dataset: { id: m.id } }, h('span', { class: 'n' }, m.code), h('span', {}, m.label)));
+  for (const m of visibleModules()) nav.append(h('a', { href: `#/${m.id}`, dataset: { id: m.id }, title: m.label }, navIcon(m.label), h('span', { class: 'n' }, m.code), h('span', {}, m.label)));
   document.body.replaceChildren(h('a', { href: '#main', class: 'sr-only' }, 'Skip to content'), top, nav, main);
 }
 

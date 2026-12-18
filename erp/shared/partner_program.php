@@ -28,6 +28,54 @@ const PTR_TIERS = ['Basic', 'Standard', 'Unlimited'];
 const PTR_GRACE_DAYS = ['Basic' => 7, 'Standard' => 30];
 const PTR_NOTICE_DAYS = 7;
 const PTR_KYC = ['None', 'Submitted', 'Approved', 'Rejected'];
+
+/**
+ * A government ID for a Growth Partner: first time, or again after a rejection (None / Rejected only).
+ * Stored Restricted, status -> Submitted, and one KYC_CHECK task to the CGO queue so a new ID never waits unseen.
+ * $byStaff: a partner manager uploads an ID the partner sent by email or in person.
+ */
+/** Every ID sent, newest first, with what became of it: the newest has the partner's status, older ones were replaced. */
+function kyc_files(string $ref, string $status, bool $withId = false): array
+{
+    $rows = db_all("SELECT FILid1, Name1, FILdate1 FROM files_tb1 WHERE Ref1 = ? AND Kind1 = 'Government ID' ORDER BY FILid1 DESC", [$ref]);
+    foreach ($rows as $i => &$r) {
+        $r['State1'] = $i === 0 ? $status : 'Replaced';
+        if (!$withId) {
+            unset($r['FILid1']);
+        }
+    }
+    return $rows;
+}
+
+/** Every rejection reason, newest first (notes written by kyc_decide). */
+function kyc_rejections(string $ref): array
+{
+    $rows = db_all("SELECT Body1, NOTdate1 FROM notes_tb1 WHERE Ref1 = ? AND Body1 LIKE 'ID VERIFICATION REJECTED:%' ORDER BY NOTid1 DESC", [$ref]);
+    return array_map(fn ($r) => ['why' => trim(substr((string) $r['Body1'], strlen('ID VERIFICATION REJECTED:'))), 'at' => $r['NOTdate1']], $rows);
+}
+
+function ptr_kyc_receive(array $p, bool $byStaff = false): int
+{
+    if (in_array($p['Kyc1'], ['Submitted', 'Approved'], true)) {
+        json_error($p['Kyc1'] === 'Approved' ? 'THE ID IS ALREADY VERIFIED' : 'AN ID IS ALREADY WAITING FOR REVIEW // NO NEED TO SEND IT AGAIN', 409);
+    }
+    $ext = strtolower(pathinfo((string) ($_FILES['file']['name'] ?? ''), PATHINFO_EXTENSION));
+    if (!in_array($ext, ['pdf', 'png', 'jpg', 'jpeg'], true)) {
+        json_error('SEND A PDF, PNG OR JPG OF THE ID', 415);
+    }
+    $ref = 'cgo_partners_tb1:' . $p['PTRid1'];
+    $again = $p['Kyc1'] === 'Rejected';
+    return db_tx(function () use ($p, $ref, $again, $byStaff) {
+        $fid = file_upload($ref, ['Kind1' => 'Government ID', 'Class1' => 'Restricted', 'Name1' => 'Government ID ' . $p['Code1'] . ' ' . date('Y-m-d') . ($again ? ' (new)' : ''), 'Visible1' => 0, 'Expires1' => null]);
+        db_update('cgo_partners_tb1', 'PTRid1', (int) $p['PTRid1'], ['Kyc1' => 'Submitted', 'KycUid1' => null, 'KycDate1' => null]);
+        audit('KYC', $ref, ['Kyc1' => $p['Kyc1']], ['Kyc1' => 'Submitted', 'FILid1' => $fid, 'resent' => $again, 'byStaff' => $byStaff]);
+        if (!task_open_exists('KYC_CHECK', $ref, 'cgo')) {
+            task_create('KYC_CHECK', 'cgo', $ref, ($again ? 'NEW ID AFTER A REJECTION' : 'ID TO CHECK') . " // {$p['Code1']} {$p['Name1']}", null, 'CGO',
+                add_business_days(date('Y-m-d'), 2), null, $byStaff ? 'Uploaded by KAM staff for the partner' : null);
+        }
+        return $fid;
+    });
+}
 const PTM_KINDS = ['Activation', 'Plan Payment', 'Qualified Client', 'Unlimited', 'Adjustment'];
 const PLAN_METHODS = ['Bank', 'PayPal', 'USDT', 'GCash', 'QR', 'Cash'];
 const PAYOUT_TZ = 'America/New_York';

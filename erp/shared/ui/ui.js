@@ -1,7 +1,25 @@
+import { buttonIcon } from './icons.js';
 // ============================================================================
 // KAM ERP shared UI components (vanilla ES module, no libraries).
 // Every string goes through text nodes (never innerHTML with data) to prevent XSS.
 // ============================================================================
+
+/**
+ * Screen words without technical symbols, for people who are not technical: "A // B" reads "A · B", the arrow at the
+ * end of a button ("SAVE →") and the ▲ ● ■ marks in front of a status go. Arrows inside a sentence (a flow) stay.
+ * Display only: what is saved and sent to the server is never changed.
+ */
+export function plain(text) {
+  return String(text)
+    .replace(/\s+\/\/\s+/g, ' · ')
+    .replace(/^\s*\/\/\s+/, '')
+    .replace(/\s*→\s*$/, '')
+    .replace(/\s→(?=[.,;:)])/g, '') // "press SAVE →." in a guide reads "press SAVE."
+    .replace(/\s*[✓✔]\s*$/, '')
+    .replace(/^\s*←\s*/, '')
+    .replace(/^[▲▼●■◆▸•]\s+/, '');
+}
+const KEEP_TEXT = new Set(['PRE', 'CODE', 'TEXTAREA', 'SCRIPT', 'STYLE']);
 
 /** DOM builder: h('div', {class:'x', on:{click:fn}}, 'text', child, [more]) */
 export function h(tag, attrs = {}, ...children) {
@@ -16,12 +34,19 @@ export function h(tag, attrs = {}, ...children) {
     else el.setAttribute(k, v === true ? '' : String(v));
   }
   append(el, children);
+  // a plain picture in front of common buttons (SAVE, OPEN, DELETE, SEND, PAY…); the words stay
+  if (tag === 'button' && !(attrs && (attrs['data-noicon'] || String(attrs.class || '').includes('x-btn'))) && el.firstChild?.nodeType === 3) {
+    const ic = buttonIcon(el.textContent);
+    if (ic) el.prepend(ic);
+  }
   return el;
 }
 function append(el, children) {
+  // passwords, keys and secrets (class secret) and anything marked raw are shown exactly as they are
+  const keep = KEEP_TEXT.has(el.nodeName) || /\b(secret|raw)\b/.test(typeof el.className === 'string' ? el.className : '');
   for (const c of children.flat(Infinity)) {
     if (c === null || c === undefined || c === false) continue;
-    el.appendChild(c instanceof Node ? c : document.createTextNode(String(c)));
+    el.appendChild(c instanceof Node ? c : document.createTextNode(keep ? String(c) : plain(c)));
   }
 }
 export function clear(el, ...children) { el.replaceChildren(); append(el, children); return el; }

@@ -5,7 +5,7 @@
 // a user visits a tab (per browser; can be switched off). Keys: "?" opens, Esc closes.
 // Content: help-content.js. Stores only UI preferences in localStorage, no personal data.
 // ============================================================================
-import { h } from './ui.js';
+import { h, plain } from './ui.js';
 import { HELP } from './help-content.js';
 
 let app = null;
@@ -32,7 +32,7 @@ export function initHelp(a) {
 
 /** The top-bar button. */
 export function helpButton() {
-  return h('button', { class: 'sm btn-ghost ghost help-btn', title: 'Guided help for this tab (?)', 'aria-haspopup': 'dialog', on: { click: () => (drawer ? closeHelp() : openHelp()) } }, '? HELP');
+  return h('button', { class: 'sm btn-ghost ghost help-btn', title: 'Guided help for this tab (?)', 'aria-haspopup': 'dialog', on: { click: () => (drawer ? closeHelp() : openHelp()) } }, 'HELP');
 }
 
 /** core.js calls this after every tab render: refreshes an open panel, or opens it on a first visit. */
@@ -98,7 +98,7 @@ function renderDrawer() {
           h('button', { class: 'sm ghost', disabled: stepIx === 0, on: { click: () => { stepIx--; renderDrawer(); } } }, '← BACK'),
           stepIx < steps.length - 1
             ? h('button', { class: 'sm', on: { click: () => { stepIx++; renderDrawer(); } } }, 'NEXT →')
-            : h('button', { class: 'sm', on: { click: closeHelp } }, 'DONE ✓')));
+            : h('button', { class: 'sm', on: { click: closeHelp } }, 'DONE')));
     }
     body.append(h('button', { class: 'linkish mono', on: { click: () => { showAll = !showAll; if (showAll) unlight(); renderDrawer(); } } }, showAll ? 'STEP BY STEP' : 'SHOW ALL STEPS'));
   }
@@ -125,7 +125,7 @@ function unlight() { lit?.classList.remove('help-hl'); lit = null; }
 
 function findOnPage(label) {
   const main = document.getElementById('main'); if (!main) return null;
-  const want = label.toUpperCase();
+  const want = plain(label).toUpperCase(); // the screen shows words without // and → (ui.js plain)
   const visible = (el) => el.offsetParent !== null || el.getClientRects().length > 0;
   const text = (el) => (el.textContent || '').replace(/\s+/g, ' ').trim().toUpperCase();
   // 1) buttons, tabs and links whose label starts with it; 2) any leaf heading/caption that does.

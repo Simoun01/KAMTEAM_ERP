@@ -15,7 +15,7 @@ $REF_RULES ??= [];
 $GENERIC_DONE ??= ['ISSUE', 'CORRECTIVE'];
 // Messages from outside (partner, client) go to a position. In a small company nobody may hold it, so they are also
 // shown to whoever holds the permission that handles them; otherwise they would wait unseen.
-const QUEUE_COVER = ['cgo:REFERRAL' => 'cgo.pipeline.qualify', 'cgo:SERVICE_INTEREST' => 'cgo.pipeline.qualify', 'cfo:COLLECTION' => 'cfo.payments.verify'];
+const QUEUE_COVER = ['cgo:REFERRAL' => 'cgo.pipeline.qualify', 'cgo:SERVICE_INTEREST' => 'cgo.pipeline.qualify', 'cfo:COLLECTION' => 'cfo.payments.verify', 'cgo:KYC_CHECK' => 'cgo.partners.verify'];
 $SETTINGS_PERM ??= null;
 
 $user = require_login();

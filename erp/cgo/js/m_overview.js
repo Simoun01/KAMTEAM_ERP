@@ -30,7 +30,8 @@ const GROUPS = [
 ];
 
 // Tasks addressed to the CGO system are ISSUE, CORRECTIVE and COLLECTION: all closed with DONE + the resolution.
-export const QUEUE_HANDLERS = { REFERRAL: (t) => { location.hash = '#/pipeline/partner/' + t.TSKid1; }, PROPOSAL_REPLY: (t) => { location.hash = '#/proposals/' + String(t.Ref1).split(':')[1]; } };
+export const QUEUE_HANDLERS = { REFERRAL: (t) => { location.hash = '#/pipeline/partner/' + t.TSKid1; }, PROPOSAL_REPLY: (t) => { location.hash = '#/proposals/' + String(t.Ref1).split(':')[1]; },
+  KYC_CHECK: (t) => { location.hash = '#/partners/' + String(t.Ref1).split(':')[1]; } };
 
 export async function overview(el) {
   el.append(pageHead('CGO // 00 // OVERVIEW', 'Growth', 'desk', [h('button', { class: 'sm no-print', on: { click: () => window.print() } }, 'PRINT →')]));
@@ -72,7 +73,7 @@ async function daily(el) {
 
 async function queue(el) {
   const w = await get('overview', 'worklist');
-  const q = h('div'); await myQueue(q, QUEUE_HANDLERS, { genericDone: ['ISSUE', 'CORRECTIVE', 'COLLECTION', 'REFERRAL', 'SERVICE_INTEREST', 'PROPOSAL_REPLY'] });
+  const q = h('div'); await myQueue(q, QUEUE_HANDLERS, { genericDone: ['ISSUE', 'CORRECTIVE', 'COLLECTION', 'REFERRAL', 'SERVICE_INTEREST', 'PROPOSAL_REPLY', 'KYC_CHECK'] });
   el.append(card('MY TASKS', q));
   const blocks = [];
   if (w.staleDeals) blocks.push(card('DEALS WITH NO UPDATE FOR 7+ DAYS', simpleTable([...dealCols, { label: 'IDLE', render: (x) => idle(x.idleDays) }], w.staleDeals, { onRow: openDeal })));

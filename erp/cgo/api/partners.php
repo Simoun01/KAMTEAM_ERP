@@ -115,7 +115,7 @@ function statement(int $ptr): array
 }
 
 try {
-    $a = action(['list', 'get', 'statement', 'tree'], ['create', 'update', 'status', 'kyc_decide', 'portal_request', 'tier_unlimited']);
+    $a = action(['list', 'get', 'statement', 'tree'], ['create', 'update', 'status', 'kyc_decide', 'kyc_upload', 'portal_request', 'tier_unlimited']);
     $in = input();
 
     switch ($a) {
@@ -184,8 +184,8 @@ try {
             $p['term'] = ptr_term_view($p);
             $p['ledger'] = db_all('SELECT t.PTMid1, t.Kind1, t.Tier1, t.Ref1, t.Amount1, t.Method1, t.Reference1, t.Paid1, t.Before1, t.After1, t.Status1, t.Note1, t.PTMdate1, a.Unamefull1 AS ApprovedBy
                                      FROM cgo_partner_terms_tb1 t LEFT JOIN users_tb1 a ON a.Uid1 = t.ApproveUid1 WHERE t.PTRid1 = ? ORDER BY t.PTMid1 DESC', [$p['PTRid1']]);
-            $p['kycFiles'] = can('cgo.partners.verify') || can('cgo.partners.manage')
-                ? db_all("SELECT FILid1, Name1, Mime1, Size1, FILdate1 FROM files_tb1 WHERE Ref1 = ? AND Kind1 = 'Government ID' ORDER BY FILid1 DESC", ['cgo_partners_tb1:' . $p['PTRid1']]) : [];
+            $p['kycFiles'] = can('cgo.partners.verify') || can('cgo.partners.manage') ? kyc_files('cgo_partners_tb1:' . $p['PTRid1'], (string) $p['Kyc1'], true) : [];
+            $p['kycRejections'] = kyc_rejections('cgo_partners_tb1:' . $p['PTRid1']);
             $p['KycBy'] = $p['KycUid1'] ? db_val('SELECT Unamefull1 FROM users_tb1 WHERE Uid1 = ?', [$p['KycUid1']]) : null;
             $p['portalTask'] = task_latest('ACCESS_GRANT', 'cgo_partners_tb1:' . $p['PTRid1'])['Status1'] ?? null;
             $p['payouts'] = db_all('SELECT POUid1, Gross1, Net1, Method1, Status1, PaidOn1, POUdate1 FROM cfo_payouts_tb1 WHERE PTRid1 = ? ORDER BY POUid1 DESC LIMIT 20', [$p['PTRid1']]);
@@ -266,6 +266,11 @@ try {
             if ($p['PortalUid1'] && (int) $p['PortalUid1'] === me_id()) {
                 json_error('NOBODY VERIFIES THEIR OWN ID', 403);
             }
+            // Whoever uploaded the ID for the partner does not also approve it (one-person mode excepted).
+            $sentBy = db_val("SELECT Uid1 FROM audit_tb1 WHERE Ref1 = ? AND Action1 = 'KYC' ORDER BY AUDid1 DESC LIMIT 1", ['cgo_partners_tb1:' . $p['PTRid1']]);
+            if ($v['Decision1'] === 'Approved' && (int) $sentBy === me_id() && !one_person()) {
+                json_error('YOU UPLOADED THIS ID // ANOTHER PARTNER MANAGER APPROVES IT', 403);
+            }
             if ($v['Decision1'] === 'Rejected' && empty($v['Note1'])) {
                 json_error('TELL THE PARTNER WHY (E.G. BLURRED, EXPIRED, NAME DOES NOT MATCH)', 422);
             }
@@ -279,8 +284,23 @@ try {
                 if (!empty($v['Note1'])) {
                     db_insert('notes_tb1', ['Uid1' => me_id(), 'Ref1' => 'cgo_partners_tb1:' . $p['PTRid1'], 'Type1' => 'Comment', 'Body1' => 'ID VERIFICATION ' . strtoupper($v['Decision1']) . ': ' . $v['Note1'], 'Visible1' => 1]);
                 }
+                // the waiting ID check leaves the CGO queue
+                foreach (db_all("SELECT TSKid1 FROM tasks_tb1 WHERE Type1 = 'KYC_CHECK' AND Ref1 = ? AND Status1 = 'Open'", ['cgo_partners_tb1:' . $p['PTRid1']]) as $t) {
+                    task_set_status((int) $t['TSKid1'], 'Done', 'ID ' . strtoupper($v['Decision1']));
+                }
             });
             json_out(['Kyc1' => $v['Decision1'], 'message' => 'ID VERIFICATION ' . strtoupper($v['Decision1'])]);
+
+        case 'kyc_upload':
+            // The partner sent their ID (first time or again after a rejection) by email or in person: a partner manager
+            // uploads it here. It then waits for review like one sent from the Partner portal.
+            if (!can('cgo.partners.manage') && !can('cgo.partners.verify')) {
+                json_error('FORBIDDEN', 403);
+            }
+            $p = ptr_get(req_id());
+            ptr_not_application($p);
+            $fid = ptr_kyc_receive($p, true);
+            json_out(['FILid1' => $fid, 'message' => 'ID UPLOADED // WAITING FOR REVIEW' . (one_person() ? '' : ' BY ANOTHER PARTNER MANAGER')]);
 
         case 'portal_request':
             // Same route as client portal access: CGO asks, the CTO creates the PARTNER login and links it.

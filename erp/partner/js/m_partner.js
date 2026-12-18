@@ -29,7 +29,8 @@ export async function overview(el) {
   const p = d.partner; const t = d.term; const b = d.balance;
   head(el, '01 // OVERVIEW', `Welcome, ${p.Name1}`, '', [h('a', { class: 'btn primary', href: '#/referrals' }, 'REFER A CLIENT →')]);
   const banner = termBanner(t); if (banner) el.append(banner);
-  if (p.Kyc1 !== 'Approved' && t.tier !== 'Unlimited') el.append(h('div', { class: 'banner warn', role: 'note' }, 'Verify your ID before your first payout. ', h('a', { href: '#/verify' }, 'VERIFY ID →')));
+  if (p.Kyc1 === 'Rejected') el.append(h('div', { class: 'banner red', role: 'alert' }, 'Your ID was not accepted. Please send a new one. ', h('a', { href: '#/verify', style: { color: 'inherit' } }, 'SEND A NEW ID →')));
+  else if (p.Kyc1 !== 'Approved' && t.tier !== 'Unlimited') el.append(h('div', { class: 'banner warn', role: 'note' }, 'Verify your ID before your first payout. ', h('a', { href: '#/verify' }, 'VERIFY ID →')));
   const countdown = t.tier === 'Unlimited' ? 'NEVER EXPIRES' : t.state === 'active' ? `${t.daysLeft} DAYS LEFT` : t.state === 'grace' ? `${t.graceLeft} GRACE DAYS LEFT` : t.state === 'none' ? 'STARTS WHEN KAM ACTIVATES YOU' : 'ENDED';
   el.append(h('div', { class: 'grid g4' },
     stat(p.Code1, 'YOUR PARTNER ID / REFERRAL CODE', { key: true, sub: p.Type1 + (p.SponsorCode ? ' · SPONSOR ' + p.SponsorCode : '') }),
@@ -178,21 +179,28 @@ async function paidForm(d) {
 export async function verify(el) {
   const d = await get('kyc', 'get');
   head(el, '05 // VERIFY ID', 'Verify your', 'ID');
+  const again = d.Kyc1 === 'Rejected';
   const msg = { None: ['warn', 'Send a photo or scan of one valid government ID (passport, driver\'s license, national ID). It is needed before your first payout.'],
     Submitted: ['', 'Thank you. The KAM team is checking your ID, usually within 2 business days.'], Approved: ['ok', '● Your ID is verified.'],
-    Rejected: ['red', 'Your ID could not be verified' + (d.note ? ': ' + d.note : '') + '. Please send a clearer or valid ID.'] }[d.Kyc1];
-  el.append(h('div', { class: 'banner ' + msg[0], role: 'note' }, msg[1]));
+    Rejected: ['red', 'Your ID was not accepted' + (d.note ? '. Reason: ' + d.note : '') + '. Please send a new ID below.'] }[d.Kyc1];
+  el.append(h('div', { class: 'banner ' + msg[0], role: again ? 'alert' : 'note' }, msg[1]));
   if (['None', 'Rejected'].includes(d.Kyc1)) {
     const input = h('input', { type: 'file', accept: '.pdf,.png,.jpg,.jpeg', 'aria-label': 'Government ID file' });
     const btn = h('button', { class: 'primary', on: { click: async () => {
       if (!input.files[0]) { toast('CHOOSE THE FILE FIRST', 'warn'); return; }
       btn.disabled = true;
       try { const r = await upload('kyc', 'upload', {}, input.files[0]); toast(r.message || 'SENT'); rerender(); } catch (e) { toast(e.message, 'err'); } finally { btn.disabled = false; }
-    } } }, 'SEND MY ID →');
-    el.append(card('UPLOAD', h('div', { class: 'stack' }, input, btn,
+    } } }, again ? 'SEND MY NEW ID →' : 'SEND MY ID →');
+    el.append(card(again ? 'SEND A NEW ID' : 'UPLOAD', h('div', { class: 'stack' },
+      again ? h('ul', { class: 'small', style: { margin: 0 } }, h('li', {}, 'Take the photo in good light, with all four corners showing and no glare.'),
+        h('li', {}, 'Use an ID that has not expired.'), h('li', {}, 'The name must match your partner registration.')) : null,
+      input, btn,
       h('p', { class: 'small muted' }, 'PDF, PNG or JPG, at most 10 MB. Your ID is stored as a Restricted file outside the website; only KAM partner managers can open it and every view is logged. The name must match your partner registration.'))));
   }
-  el.append(card('SENT', simpleTable([{ key: 'Name1', label: 'FILE' }, { label: 'SENT', render: (f) => fmt.dt(f.FILdate1) }], d.files, { empty: 'NOTHING SENT YET' })));
+  const STATE = { Submitted: ['', 'BEING CHECKED'], Approved: ['g', 'ACCEPTED'], Rejected: ['r', 'NOT ACCEPTED'], Replaced: ['grey', 'REPLACED BY A NEWER ONE'] };
+  el.append(card('SENT', simpleTable([{ key: 'Name1', label: 'FILE' }, { label: 'SENT', render: (f) => fmt.dt(f.FILdate1) },
+    { label: 'RESULT', render: (f) => { const s = STATE[f.State1]; return s ? h('span', { class: 'chip ' + s[0] }, s[1]) : '—'; } }], d.files, { empty: 'NOTHING SENT YET' })));
+  if ((d.rejections || []).length) el.append(card('WHY EARLIER IDS WERE NOT ACCEPTED', simpleTable([{ label: 'DATE', render: (r) => fmt.dt(r.at) }, { key: 'why', label: 'REASON' }], d.rejections)));
 }
 
 // ---------------- 06 educational (KAM partners playbook) ----------------
