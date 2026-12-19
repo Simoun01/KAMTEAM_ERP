@@ -4,7 +4,7 @@
 //   1. LIST   what this page is for + one picture card per function. Click one to read about it.
 //   2. DETAIL three pictures (where to go, what to look for, what it does), then one short sentence per line. SHOW ME closes the window and outlines the real button.
 //   0. WELCOME the very first time in a system: what it is for and its pages as pictures (help-content.js INTRO).
-// Opens by itself the first time a person visits a page. The checkbox at the bottom of every screen switches that off,
+// Opens by itself every time a person goes to a page, as long as the checkbox at the bottom is ticked. Unticking stops it,
 // for that person only (kept in this browser). Keys: "?" opens, Esc closes.
 // Content: help-content.js. Stores only UI preferences in localStorage, no personal data.
 // ============================================================================
@@ -26,7 +26,6 @@ const mine = (what) => `erp.help.v2.${what}.${app.me?.Uid1 || app.me?.previewRol
 const read = (k) => { try { return localStorage.getItem(k); } catch (e) { return null; } };
 const keep = (k, v) => { try { localStorage.setItem(k, v); } catch (e) { /* storage blocked: nothing is remembered */ } };
 const autoOn = () => read(mine('auto')) !== 'off';
-const seenKey = () => `${mine('seen')}.${app.system}.${app.current?.id}`;
 const introKey = () => `${mine('intro')}.${app.system}`;
 const guide = () => (app.current ? HELP[`${app.system}.${app.current.id}`] : null);
 
@@ -46,14 +45,15 @@ export function helpButton() {
   return h('button', { class: 'sm btn-ghost ghost help-btn', title: 'How this page works (?)', 'aria-haspopup': 'dialog', on: { click: () => openHelp() } }, 'HELP');
 }
 
-/** core.js calls this after every page: the welcome or the page guide opens on a first visit, unless a record or form is already on top. */
+/** core.js calls this after every page: the welcome (first time in a system) or the page guide opens, unless a record or form is already on top. */
 export function helpAfterRoute() {
   unlight();
   const page = `${app.system}.${app.current?.id}`; const same = page === lastPage; lastPage = page;
   if (win) { if (!same) { stepIx = LIST; render(); } return; } // the same page drawn again does not interrupt reading
+  if (same) return; // saving, changing the month or fresh data draws the page again: that is not a new visit
   if (!autoOn() || document.querySelector('.modal, .drawer')) return;
   if (INTRO[app.system] && !read(introKey())) openHelp(WELCOME);
-  else if (guide() && !read(seenKey())) openHelp();
+  else if (guide()) openHelp();
 }
 
 export function openHelp(ix = LIST) {
@@ -84,7 +84,7 @@ function render() {
   const g = guide(); const m = app.current; const steps = g?.steps || [];
   if (stepIx === WELCOME && !INTRO[app.system]) stepIx = LIST;
   if (stepIx >= steps.length) stepIx = LIST;
-  if (stepIx === WELCOME) keep(introKey(), '1'); else if (g && m) keep(seenKey(), '1');
+  if (stepIx === WELCOME) keep(introKey(), '1');
   const brand = h('div', { class: 'help-brand' },
     h('img', { src: '../shared/kam-team-lockup-reversed.png', alt: 'KAM TEAM' }), h('span', {}, stepIx === WELCOME ? 'WELCOME' : 'HOW THIS PAGE WORKS'),
     h('button', { class: 'ghost x-btn', type: 'button', 'aria-label': 'Close help', title: 'Close', on: { click: closeHelp } }, '✕'));
@@ -93,14 +93,14 @@ function render() {
   win.box.querySelector('#help-title')?.focus(); // screen readers read the new title; Tab goes on from here
 }
 
-/** "Open this by itself…": on every screen of the window, so anyone can untick it at any moment. */
+/** "Show this guide again…": on every screen of the window, so anyone can untick it at any moment. */
 function autoBox() {
   const off = h('p', { class: 'help-off', role: 'status' });
   const box = h('input', { type: 'checkbox', id: 'help-auto' }); box.checked = autoOn();
-  const say = () => { off.textContent = box.checked ? '' : 'OK, it will not open by itself again. Press HELP at the top whenever you need it.'; off.hidden = box.checked; };
+  const say = () => { off.textContent = box.checked ? '' : 'OK, it will not show again. To see it, press HELP at the top. Tick this box to bring it back.'; off.hidden = box.checked; };
   box.addEventListener('change', () => { keep(mine('auto'), box.checked ? 'on' : 'off'); say(); });
   say();
-  return [h('label', { for: 'help-auto', class: 'help-auto' }, box, h('span', {}, 'Open this by itself the first time I visit a page')), off];
+  return [h('label', { for: 'help-auto', class: 'help-auto' }, box, h('span', {}, 'Show this guide again every time I open a page')), off];
 }
 
 const title = (text) => h('h2', { id: 'help-title', tabindex: '-1' }, text);

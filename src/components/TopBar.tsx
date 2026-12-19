@@ -62,6 +62,8 @@ export function TopBar({ me, isLive, periods, selectedPeriod, onChangePeriod, on
           ))}
         </select>
       )}
+      {/* no month published yet: an empty box would only confuse */}
+      {periods.length > 0 && (
       <select
         id="period-selector"
         aria-label="Period"
@@ -76,6 +78,7 @@ export function TopBar({ me, isLive, periods, selectedPeriod, onChangePeriod, on
           </option>
         ))}
       </select>
+      )}
       <HelpButton />
       {me && (
         <span className="hidden xl:inline max-w-[240px] truncate text-[11px] uppercase text-[#EFE8DB]" title="Signed in">

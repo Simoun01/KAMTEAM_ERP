@@ -48,7 +48,7 @@ export default function App() {
   const [me, setMe] = useState<Me | null>(null);
   const [helpReady, setHelpReady] = useState<boolean>(false);
 
-  // Guided help opens by itself the first time a page is visited (after data has loaded).
+  // Guided help opens by itself each time a page is opened, while its box is ticked (after data has loaded).
   useEffect(() => {
     if (!loading && helpReady) helpForTab(activeTab);
   }, [loading, helpReady, activeTab]);
@@ -74,7 +74,7 @@ export default function App() {
         if (cancelled) return;
         setIsLive(live);
         setPeriods(loadedPeriods);
-        const initialPeriod = loadedPeriods[0] ?? '2026-12';
+        const initialPeriod = loadedPeriods[0] ?? new Date().toLocaleDateString('en-CA').slice(0, 7) /* nothing published: this month */;
         setSelectedPeriod(initialPeriod);
 
         const [cgo, coo, cfo, chro, cto] = await Promise.all([
