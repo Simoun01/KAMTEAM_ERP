@@ -131,8 +131,8 @@ export function DrilldownDrawer({
         {/* Header */}
         <div className="flex items-start justify-between gap-4 px-6 py-5 border-b border-[#B8B3A9] bg-[#EFE8DB] shrink-0">
           <div className="space-y-1 min-w-0">
-            <div className="font-mono text-xs font-medium text-[#B8420F] uppercase tracking-[0.12em]">
-              {pillar.shortName} // {section?.code} {section?.title.toUpperCase()}
+            <div className="text-xs font-medium text-[#B8420F] uppercase tracking-[0.03em]">
+              {pillar.shortName} · {section?.title}
             </div>
             <h2
               id="drilldown-title"
@@ -140,9 +140,6 @@ export function DrilldownDrawer({
             >
               {metric.label}
             </h2>
-            <div className="font-mono text-xs text-[#625E57]">
-              {metric.table}.{metric.column}
-            </div>
           </div>
 
           <button
@@ -162,7 +159,7 @@ export function DrilldownDrawer({
           <div className="bg-[#EFE8DB] border border-[#B8B3A9] rounded-lg p-4 space-y-3">
             <div className="flex flex-wrap items-center justify-between gap-3">
               <div>
-                <div className="font-mono text-[11px] uppercase tracking-[0.12em] text-[#625E57]">
+                <div className="text-xs uppercase tracking-[0.03em] text-[#625E57]">
                   SELECTED PERIOD ({selectedPeriod})
                 </div>
                 <div className="text-4xl font-bold tracking-[-0.02em] text-[#1A1917] tabular-nums mt-0.5">
@@ -171,7 +168,7 @@ export function DrilldownDrawer({
               </div>
               <div className="flex flex-col items-end gap-1.5">
                 <RagBadge status={currentStatus} />
-                <span className="font-mono text-xs text-[#625E57] tabular-nums">
+                <span className="text-xs text-[#625E57] tabular-nums">
                   TARGET: {formatTargetLabel(metric.key, targets)}
                 </span>
               </div>
@@ -200,13 +197,13 @@ export function DrilldownDrawer({
 
           {/* Period History Table */}
           <div className="space-y-2.5">
-            <h3 className="font-mono text-xs font-medium uppercase tracking-[0.12em] text-[#1A1917]">
+            <h3 className="text-xs font-medium uppercase tracking-[0.03em] text-[#1A1917]">
               PERIOD HISTORY ({history.length} PERIODS)
             </h3>
             <div className="bg-[#EFE8DB] border border-[#B8B3A9] rounded-lg overflow-hidden">
               <table className="w-full text-left border-collapse">
                 <thead>
-                  <tr className="bg-[#F7F2E9] border-b border-[#B8B3A9] font-mono text-[11px] font-medium text-[#625E57] uppercase tracking-[0.12em]">
+                  <tr className="bg-[#F7F2E9] border-b border-[#B8B3A9] text-xs font-medium text-[#625E57] uppercase tracking-[0.03em]">
                     <th className="py-2.5 px-3.5">Period</th>
                     <th className="py-2.5 px-3.5 text-right">Value</th>
                     <th className="py-2.5 px-3.5 text-right">Target</th>
@@ -241,16 +238,16 @@ export function DrilldownDrawer({
                         key={row.Period1}
                         className={isSelected ? 'bg-[#F2651F]/15 font-medium' : ''}
                       >
-                        <td className="py-2.5 px-3.5 font-mono text-[#1A1917] tabular-nums">
+                        <td className="py-2.5 px-3.5 text-[#1A1917] tabular-nums">
                           {row.Period1}
                         </td>
-                        <td className="py-2.5 px-3.5 text-right font-mono font-semibold text-[#1A1917] tabular-nums">
+                        <td className="py-2.5 px-3.5 text-right font-semibold text-[#1A1917] tabular-nums">
                           {formatValue(rowVal, metric.format, row)}
                         </td>
-                        <td className="py-2.5 px-3.5 text-right font-mono text-[#625E57] tabular-nums">
+                        <td className="py-2.5 px-3.5 text-right text-[#625E57] tabular-nums">
                           {formatTargetLabel(metric.key, rowTargets)}
                         </td>
-                        <td className="py-2.5 px-3.5 text-right font-mono tabular-nums">
+                        <td className="py-2.5 px-3.5 text-right tabular-nums">
                           {delta ? (
                             <span
                               className={
@@ -281,7 +278,7 @@ export function DrilldownDrawer({
           {/* Sibling Metrics in Same Report Section */}
           {siblings.length > 0 && (
             <div className="space-y-2.5 pt-2">
-              <h3 className="font-mono text-xs font-medium uppercase tracking-[0.12em] text-[#1A1917]">
+              <h3 className="text-xs font-medium uppercase tracking-[0.03em] text-[#1A1917]">
                 RELATED IN {section?.title.toUpperCase()}
               </h3>
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
@@ -301,10 +298,10 @@ export function DrilldownDrawer({
                       className="flex items-center justify-between gap-2 p-3 rounded-lg bg-[#EFE8DB] border border-[#B8B3A9] hover:border-[#1A1917] text-left transition-colors focus-visible:outline-2 focus-visible:outline-[#1A1917]"
                     >
                       <div className="min-w-0">
-                        <div className="font-mono text-[11px] uppercase tracking-[0.08em] text-[#625E57] truncate">
+                        <div className="text-xs uppercase tracking-[0.03em] text-[#625E57] truncate">
                           {sib.label}
                         </div>
-                        <div className="font-mono text-sm font-semibold text-[#1A1917] tabular-nums mt-0.5">
+                        <div className="text-sm font-semibold text-[#1A1917] tabular-nums mt-0.5">
                           {formatValue(sibVal, sib.format, currentRow)}
                         </div>
                       </div>

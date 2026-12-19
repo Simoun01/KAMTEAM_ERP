@@ -10,8 +10,10 @@ import { computePillarSummariesAndExceptions } from './lib/exceptions';
 import {
   getCommentary,
   getHistory,
+  getMe,
   getPeriods,
   getTargets,
+  type Me,
 } from './services/api';
 import type {
   BasePillarRow,
@@ -43,6 +45,7 @@ export default function App() {
   const [mobileMenuOpen, setMobileMenuOpen] = useState<boolean>(false);
   const [loading, setLoading] = useState<boolean>(true);
   const [error, setError] = useState<string | null>(null);
+  const [me, setMe] = useState<Me | null>(null);
   const [helpReady, setHelpReady] = useState<boolean>(false);
 
   // Guided help opens by itself the first time a page is visited (after data has loaded).
@@ -51,10 +54,14 @@ export default function App() {
   }, [loading, helpReady, activeTab]);
 
   useEffect(() => {
-    startHelp((tab) => {
-      setActiveTab(tab);
-      window.scrollTo({ top: 0 });
-    }).then(() => setHelpReady(true));
+    getMe().then((who) => {
+      setMe(who);
+      startHelp(who, (tab) => {
+        setActiveTab(tab);
+        window.scrollTo({ top: 0 });
+      });
+      setHelpReady(true);
+    });
   }, []);
 
   useEffect(() => {
@@ -137,29 +144,26 @@ export default function App() {
   };
 
   return (
-    <div className="min-h-screen flex kam-dot-grid text-[#1A1917]">
-      <Sidebar
-        activeTab={activeTab}
-        onSelectTab={handleSelectTab}
-        summaries={summaries}
-        totalRedCount={totals.red}
-        isLive={isLive}
-        mobileOpen={mobileMenuOpen}
-        onCloseMobile={() => setMobileMenuOpen(false)}
+    <div className="min-h-screen flex flex-col kam-dot-grid text-[#1A1917]">
+      <TopBar
+        me={me}
+        isLive={isLive || loading}
+        periods={periods}
+        selectedPeriod={selectedPeriod}
+        onChangePeriod={setSelectedPeriod}
+        onToggleMobileMenu={() => setMobileMenuOpen((v) => !v)}
       />
 
-      <div className="flex-1 flex flex-col min-w-0">
-        <TopBar
+      <div className="flex-1 flex min-w-0">
+        <Sidebar
           activeTab={activeTab}
-          periods={periods}
-          selectedPeriod={selectedPeriod}
-          onChangePeriod={setSelectedPeriod}
           onSelectTab={handleSelectTab}
-          onOpenMobileMenu={() => setMobileMenuOpen(true)}
-          totalRedCount={totals.red}
+          mobileOpen={mobileMenuOpen}
+          onCloseMobile={() => setMobileMenuOpen(false)}
         />
 
-        <main className="flex-1 w-full max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-8 py-7">
+        <div className="flex-1 flex flex-col min-w-0">
+        <main className="flex-1 w-full max-w-[1440px] mx-auto px-4 sm:px-7 py-6">
           {loading ? (
             <div className="space-y-6" aria-busy="true" aria-label="Loading dashboard">
               <div className="h-20 bg-[#EFE8DB] border border-[#B8B3A9] rounded-lg animate-pulse" />
@@ -176,7 +180,7 @@ export default function App() {
             </div>
           ) : error ? (
             <div className="bg-[#EFE8DB] border border-[#B8420F] rounded-lg p-8 text-center">
-              <p className="font-mono text-xs font-semibold text-[#B8420F] uppercase tracking-[0.12em]">
+              <p className="text-xs font-semibold text-[#B8420F] uppercase tracking-[0.03em]">
                 DATA LOAD ERROR
               </p>
               <p className="text-sm text-[#625E57] mt-1">{error}</p>
@@ -205,14 +209,15 @@ export default function App() {
           )}
         </main>
 
-        <footer className="border-t border-[#B8B3A9] bg-[#EFE8DB] px-4 sm:px-6 lg:px-8 py-4 font-mono text-[11px] uppercase tracking-[0.12em] text-[#625E57]">
+        <footer className="border-t border-[#B8B3A9] bg-[#EFE8DB] px-4 sm:px-6 lg:px-8 py-4 text-xs uppercase tracking-[0.03em] text-[#625E57]">
           <div className="max-w-[1440px] mx-auto flex flex-col sm:flex-row items-center justify-between gap-2">
-            <span>KAM TEAM // CEO DASHBOARD V1.0</span>
+            <span>KAM TEAM · CEO DASHBOARD</span>
             <span>
               SOLVING BUSINESS PROBLEMS WITH THE POWER OF PEOPLE + AI.
             </span>
           </div>
         </footer>
+        </div>
       </div>
 
       <DrilldownDrawer

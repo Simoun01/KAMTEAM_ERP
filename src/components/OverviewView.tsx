@@ -1,3 +1,4 @@
+import { Eye } from 'lucide-react';
 import { useMemo, useState } from 'react';
 import { PILLARS } from '../config/pillars';
 import { formatTargetLabel, type PillarHealthSummary } from '../lib/exceptions';
@@ -130,21 +131,21 @@ export function OverviewView({
       {/* Executive Header */}
       <section className="flex flex-col md:flex-row md:items-end justify-between gap-4 pb-6 border-b border-[#B8B3A9]">
         <div className="space-y-2 max-w-2xl">
-          <p className="font-mono text-xs font-medium text-[#625E57] uppercase tracking-[0.13em]">
-            00 // EXECUTIVE OVERVIEW · PERIOD {selectedPeriod}
+          <p className="text-xs font-medium text-[#625E57] uppercase tracking-[0.03em]">
+            CEO · OVERVIEW · {selectedPeriod}
           </p>
-          <h2 className="text-3xl sm:text-5xl font-bold tracking-[-0.03em] leading-[1.05] text-[#1A1917]">
+          <h1 className="text-3xl sm:text-4xl font-bold tracking-[-0.03em] leading-[1.05] text-[#1A1917]">
             Five pillars.{' '}
             <span className="font-serif italic font-normal text-[#B8420F]">
               One view.
             </span>
-          </h2>
+          </h1>
           <p className="text-base text-[#625E57] leading-relaxed">
-            Outcomes, 8-period trajectories, and threshold exceptions across Growth, Operations, Finance, People, and Technology.
+            How every department is doing, and what needs you. Click a card to open it.
           </p>
         </div>
 
-        <div className="grid grid-cols-2 sm:flex sm:flex-wrap sm:items-center gap-x-4 gap-y-2 font-mono text-xs uppercase tracking-[0.1em] text-[#625E57] bg-[#EFE8DB] border border-[#B8B3A9] rounded-lg px-4 py-2.5 shrink-0">
+        <div className="grid grid-cols-2 sm:flex sm:flex-wrap sm:items-center gap-x-4 gap-y-2 text-xs uppercase tracking-[0.03em] text-[#625E57] bg-[#EFE8DB] border border-[#B8B3A9] rounded-lg px-4 py-2.5 shrink-0">
           <span className="font-medium text-[#1A1917] tabular-nums">
             {totals.totalRated} RATED
           </span>
@@ -160,6 +161,16 @@ export function OverviewView({
           <span className="tabular-nums text-[#B8420F] font-medium">
             {totals.red} OFF TRACK
           </span>
+          {totals.red > 0 && (
+            <button
+              type="button"
+              onClick={() => document.getElementById('exceptions-section')?.scrollIntoView({ behavior: 'smooth', block: 'start' })}
+              className="col-span-2 inline-flex items-center justify-center gap-1.5 h-9 px-3.5 rounded-md bg-[#F2651F] text-[#1A1917] text-[13px] font-medium uppercase whitespace-nowrap cursor-pointer hover:bg-[#e3591a] focus-visible:outline-3 focus-visible:outline-[#1A1917]"
+            >
+              <Eye className="h-4 w-4" aria-hidden="true" />
+              REVIEW ALERTS ({totals.red})
+            </button>
+          )}
         </div>
       </section>
 
@@ -197,15 +208,15 @@ export function OverviewView({
                 <div className="w-full">
                   <div className="flex items-start justify-between gap-3">
                     <div>
-                      <div className="font-mono text-[11px] font-medium text-[#625E57] uppercase tracking-[0.12em]">
-                        {pillar.code} // {pillar.shortName}
+                      <div className="text-xs font-medium text-[#625E57] uppercase tracking-[0.03em]">
+                        {pillar.shortName}
                       </div>
                       <h3 className="text-lg font-bold tracking-tight text-[#1A1917] mt-0.5">
                         {pillar.roleTitle}
                       </h3>
                     </div>
-                    <span className="inline-flex items-center gap-1 font-mono text-[11px] font-medium uppercase tracking-[0.12em] text-[#B8420F] group-hover:text-[#1A1917] transition-colors whitespace-nowrap shrink-0 mt-0.5">
-                      <span>OPEN →</span>
+                    <span className="inline-flex items-center gap-1 text-xs font-medium uppercase tracking-[0.03em] text-[#B8420F] group-hover:text-[#1A1917] transition-colors whitespace-nowrap shrink-0 mt-0.5">
+                      <span>OPEN</span>
                     </span>
                   </div>
                   <p className="text-xs text-[#625E57] mt-1.5 line-clamp-2">
@@ -234,7 +245,7 @@ export function OverviewView({
 
                       return (
                         <div key={spec.metricKey} className="min-w-0 space-y-1.5">
-                          <div className="font-mono text-[11px] font-medium uppercase tracking-[0.1em] text-[#625E57] truncate">
+                          <div className="text-xs font-medium uppercase tracking-[0.03em] text-[#625E57] truncate">
                             {spec.label}
                           </div>
                           <div className="text-2xl sm:text-[28px] font-bold tracking-[-0.02em] text-[#1A1917] tabular-nums truncate">
@@ -244,7 +255,7 @@ export function OverviewView({
                             <RagBadge status={status} compact />
                             {delta && (
                               <span
-                                className={`font-mono text-[11px] tabular-nums whitespace-nowrap shrink-0 font-medium ${
+                                className={`text-xs tabular-nums whitespace-nowrap shrink-0 font-medium ${
                                   delta.tone === 'good'
                                     ? 'text-[#3F6B4A]'
                                     : delta.tone === 'bad'
@@ -256,7 +267,7 @@ export function OverviewView({
                               </span>
                             )}
                           </div>
-                          <div className="font-mono text-[11px] text-[#625E57] truncate pt-0.5">
+                          <div className="text-xs text-[#625E57] truncate pt-0.5">
                             {spec.caption ? spec.caption(currentRow, targets) : ''}
                           </div>
                         </div>
@@ -284,9 +295,9 @@ export function OverviewView({
                       style={{ width: `${rPct}%` }}
                     />
                   </div>
-                  <div className="flex items-center justify-between font-mono text-[11px] uppercase tracking-[0.1em] text-[#625E57] tabular-nums">
+                  <div className="flex items-center justify-between text-xs uppercase tracking-[0.03em] text-[#625E57] tabular-nums">
                     <span>
-                      {summary?.green ?? 0} G · {summary?.amber ?? 0} A · {summary?.red ?? 0} R
+                      {summary?.green ?? 0} on track · {summary?.amber ?? 0} watch · {summary?.red ?? 0} off track
                     </span>
                     <span>{summary?.totalRated ?? 0} RATED</span>
                   </div>
@@ -298,17 +309,14 @@ export function OverviewView({
       </section>
 
       {/* Cross-Pillar Exceptions Table */}
-      <section id="exceptions-section" className="space-y-4">
+      <section id="exceptions-section" className="space-y-4 scroll-mt-20">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
           <div>
-            <div className="font-mono text-[11px] font-medium text-[#625E57] uppercase tracking-[0.12em]">
-              00.1 // EXCEPTIONS LOG
-            </div>
             <h3 className="text-xl font-bold tracking-tight text-[#1A1917] mt-0.5">
               Threshold Exceptions
             </h3>
             <p className="text-xs text-[#625E57] mt-0.5">
-              Metrics breaching target thresholds for period {selectedPeriod}. Select any row to inspect period history.
+              Numbers that missed their target in {selectedPeriod}. Click one to see its past months.
             </p>
           </div>
 
@@ -320,7 +328,7 @@ export function OverviewView({
             <button
               type="button"
               onClick={() => setExceptionFilter('red')}
-              className={`px-3 py-1.5 rounded font-mono text-[11px] uppercase tracking-[0.12em] font-medium transition-colors whitespace-nowrap ${
+              className={`px-3 py-1.5 rounded text-xs uppercase tracking-[0.03em] font-medium transition-colors whitespace-nowrap ${
                 exceptionFilter === 'red'
                   ? 'bg-[#1A1917] text-[#F7F2E9]'
                   : 'text-[#625E57] hover:text-[#1A1917]'
@@ -331,7 +339,7 @@ export function OverviewView({
             <button
               type="button"
               onClick={() => setExceptionFilter('all')}
-              className={`px-3 py-1.5 rounded font-mono text-[11px] uppercase tracking-[0.12em] font-medium transition-colors whitespace-nowrap ${
+              className={`px-3 py-1.5 rounded text-xs uppercase tracking-[0.03em] font-medium transition-colors whitespace-nowrap ${
                 exceptionFilter === 'all'
                   ? 'bg-[#1A1917] text-[#F7F2E9]'
                   : 'text-[#625E57] hover:text-[#1A1917]'
@@ -345,8 +353,8 @@ export function OverviewView({
         <div className="bg-[#EFE8DB] border border-[#B8B3A9] rounded-lg overflow-hidden">
           {visibleExceptions.length === 0 ? (
             <div className="px-6 py-10 text-center">
-              <p className="font-mono text-xs font-medium text-[#3F6B4A] uppercase tracking-[0.12em]">
-                NO RED METRICS // PERIOD {selectedPeriod}
+              <p className="text-xs font-medium text-[#3F6B4A] uppercase tracking-[0.03em]">
+                NOTHING OFF TRACK · {selectedPeriod}
               </p>
               <p className="text-sm text-[#625E57] mt-1">
                 All rated executive metrics are within acceptable thresholds for this period.
@@ -356,7 +364,7 @@ export function OverviewView({
             <div className="overflow-x-auto">
               <table className="w-full text-left border-collapse">
                 <thead>
-                  <tr className="border-b border-[#B8B3A9] bg-[#F7F2E9] font-mono text-[11px] font-medium text-[#625E57] uppercase tracking-[0.12em]">
+                  <tr className="border-b border-[#B8B3A9] bg-[#F7F2E9] text-xs font-medium text-[#625E57] uppercase tracking-[0.03em]">
                     <th className="py-3 px-4 whitespace-nowrap">Pillar</th>
                     <th className="py-3 px-4">Metric</th>
                     <th className="py-3 px-4 text-right whitespace-nowrap">Current</th>
@@ -376,7 +384,7 @@ export function OverviewView({
                         <button
                           type="button"
                           onClick={() => onSelectPillar(item.pillar)}
-                          className="font-mono text-xs font-semibold uppercase tracking-[0.1em] text-[#B8420F] hover:text-[#1A1917] hover:underline"
+                          className="text-xs font-semibold uppercase tracking-[0.03em] text-[#B8420F] hover:text-[#1A1917] hover:underline"
                         >
                           {item.pillarShort}
                         </button>
@@ -385,17 +393,17 @@ export function OverviewView({
                         <div className="font-semibold text-[#1A1917]">
                           {item.metric.label}
                         </div>
-                        <div className="font-mono text-[11px] text-[#625E57]">
-                          {item.sectionCode} // {item.sectionTitle.toUpperCase()}
+                        <div className="text-xs text-[#625E57]">
+                          {item.sectionTitle}
                         </div>
                       </td>
-                      <td className="py-3 px-4 text-right font-mono font-semibold text-[#1A1917] tabular-nums whitespace-nowrap">
+                      <td className="py-3 px-4 text-right font-semibold text-[#1A1917] tabular-nums whitespace-nowrap">
                         {item.formattedValue}
                       </td>
-                      <td className="py-3 px-4 text-right font-mono text-xs text-[#625E57] tabular-nums whitespace-nowrap">
+                      <td className="py-3 px-4 text-right text-xs text-[#625E57] tabular-nums whitespace-nowrap">
                         {item.targetLabel}
                       </td>
-                      <td className="py-3 px-4 text-right font-mono text-xs tabular-nums whitespace-nowrap">
+                      <td className="py-3 px-4 text-right text-xs tabular-nums whitespace-nowrap">
                         {item.deltaText ? (
                           <span
                             className={
@@ -419,9 +427,9 @@ export function OverviewView({
                         <button
                           type="button"
                           onClick={() => onInspectMetric(item.metric)}
-                          className="inline-flex items-center gap-1 font-mono text-xs font-medium uppercase tracking-[0.12em] text-[#B8420F] hover:text-[#1A1917] focus-visible:outline-2 focus-visible:outline-[#1A1917] rounded px-1.5 py-1"
+                          className="inline-flex items-center gap-1 text-xs font-medium uppercase tracking-[0.03em] text-[#B8420F] hover:text-[#1A1917] focus-visible:outline-2 focus-visible:outline-[#1A1917] rounded px-1.5 py-1"
                         >
-                          <span>VIEW DETAIL →</span>
+                          <span>VIEW DETAIL</span>
                         </button>
                       </td>
                     </tr>

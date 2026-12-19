@@ -1,112 +1,99 @@
-import { Menu } from 'lucide-react';
-import { PILLAR_MAP } from '../config/pillars';
-import type { TabId } from '../types/dashboard';
+import { LogOut, Menu } from 'lucide-react';
+import { logout, type Me } from '../services/api';
 import { HelpButton } from './HelpPanel';
 
+// The dark bar across the top, same as the other ERP systems (erp/shared/ui/core.js renderShell).
+
+const SYSTEM_LABELS: Record<string, string> = {
+  ceo: 'CEO DASHBOARD',
+  cgo: 'CGO · GROWTH',
+  coo: 'COO · DELIVERY',
+  cfo: 'CFO · FINANCE',
+  chro: 'CHRO · PEOPLE',
+  cto: 'CTO · SYSTEMS',
+  portal: 'CLIENT PORTAL',
+};
+
 interface TopBarProps {
-  activeTab: TabId;
+  me: Me | null;
+  isLive: boolean;
   periods: string[];
   selectedPeriod: string;
   onChangePeriod: (period: string) => void;
-  onSelectTab: (tab: TabId) => void;
-  onOpenMobileMenu: () => void;
-  totalRedCount: number;
+  onToggleMobileMenu: () => void;
 }
 
-export function TopBar({
-  activeTab,
-  periods,
-  selectedPeriod,
-  onChangePeriod,
-  onSelectTab,
-  onOpenMobileMenu,
-  totalRedCount,
-}: TopBarProps) {
-  const breadcrumb =
-    activeTab === 'overview'
-      ? '00 // OVERVIEW'
-      : `${PILLAR_MAP[activeTab].code} // ${PILLAR_MAP[activeTab].shortName} · ${PILLAR_MAP[activeTab].roleTitle}`;
+const SELECT =
+  'h-[34px] min-w-0 rounded-md border border-[#625E57] bg-[#1A1917] px-2 text-[13px] text-[#F7F2E9] focus-visible:outline-3 focus-visible:outline-[#F2651F]';
 
-  const scrollToExceptions = () => {
-    const el = document.getElementById('exceptions-section');
-    if (el) {
-      el.scrollIntoView({ behavior: 'smooth', block: 'start' });
-    }
-  };
+export function TopBar({ me, isLive, periods, selectedPeriod, onChangePeriod, onToggleMobileMenu }: TopBarProps) {
+  const systems = (me?.systems ?? []).filter((s) => SYSTEM_LABELS[s]);
 
   return (
-    <header className="sticky top-0 z-30 h-16 bg-[#F7F2E9]/95 backdrop-blur-xs border-b border-[#B8B3A9] px-4 sm:px-6 lg:px-8 flex items-center justify-between gap-4">
-      <div className="flex items-center gap-3 min-w-0">
+    <header className="sticky top-0 z-30 h-14 shrink-0 bg-[#1A1917] text-[#F7F2E9] px-3 sm:px-4 flex items-center gap-2.5 sm:gap-4 tracking-[0.03em]">
+      <button
+        type="button"
+        onClick={onToggleMobileMenu}
+        aria-label="Menu"
+        className="lg:hidden p-1.5 -ml-1 rounded-md hover:bg-[#35332f] focus-visible:outline-3 focus-visible:outline-[#F2651F]"
+      >
+        <Menu className="h-5 w-5" />
+      </button>
+      <img src="kam-team-lockup-reversed.png" alt="KAM TEAM" className="h-[26px] w-auto" />
+      <span className="hidden md:inline text-[13px] whitespace-nowrap">CEO · DASHBOARD</span>
+      {!isLive && (
+        <span className="hidden sm:inline text-[11px] px-2 py-0.5 rounded bg-[#F2651F] text-[#1A1917]">SAMPLE DATA</span>
+      )}
+      <span className="flex-1" />
+
+      {systems.length > 1 && (
+        <select
+          aria-label="Switch system"
+          value="ceo"
+          onChange={(e) => {
+            location.href = `../${e.target.value}/`;
+          }}
+          className={`hidden sm:block ${SELECT}`}
+        >
+          {systems.map((s) => (
+            <option key={s} value={s}>
+              {SYSTEM_LABELS[s]}
+            </option>
+          ))}
+        </select>
+      )}
+      <select
+        id="period-selector"
+        aria-label="Period"
+        title="Period"
+        value={selectedPeriod}
+        onChange={(e) => onChangePeriod(e.target.value)}
+        className={`${SELECT} tabular-nums`}
+      >
+        {periods.map((p) => (
+          <option key={p} value={p}>
+            {p}
+          </option>
+        ))}
+      </select>
+      <HelpButton />
+      {me && (
+        <span className="hidden xl:inline max-w-[240px] truncate text-[11px] uppercase text-[#EFE8DB]" title="Signed in">
+          {me.Unamefull1}
+          {me.title ? ` · ${me.title}` : ''}
+        </span>
+      )}
+      {me && (
         <button
           type="button"
-          onClick={onOpenMobileMenu}
-          aria-label="Open navigation menu"
-          className="lg:hidden p-2 -ml-2 rounded-lg text-[#1A1917] hover:bg-[#EFE8DB] focus-visible:outline-2 focus-visible:outline-[#1A1917]"
+          onClick={() => logout(me.csrf)}
+          aria-label="Log out"
+          className="inline-flex items-center gap-1.5 h-[30px] px-2.5 rounded-md border border-[#625E57] text-xs font-medium whitespace-nowrap cursor-pointer hover:bg-[#35332f] focus-visible:outline-3 focus-visible:outline-[#F2651F]"
         >
-          <Menu className="h-5 w-5" />
+          <LogOut className="h-3.5 w-3.5" aria-hidden="true" />
+          <span className="hidden sm:inline">LOG OUT</span>
         </button>
-
-        <div className="flex items-center gap-2 min-w-0">
-          <span className="hidden sm:inline font-mono text-xs uppercase tracking-[0.12em] text-[#625E57] whitespace-nowrap">
-            CEO DASHBOARD
-          </span>
-          <span className="hidden sm:inline text-[#B8B3A9]" aria-hidden="true">
-            /
-          </span>
-          <h1 className="font-mono text-xs sm:text-[13px] font-medium uppercase tracking-[0.12em] text-[#1A1917] truncate">
-            {breadcrumb}
-          </h1>
-        </div>
-      </div>
-
-      <div className="flex items-center gap-3 shrink-0">
-        <div className="flex items-center gap-2">
-          <label
-            htmlFor="period-selector"
-            className="hidden sm:inline font-mono text-[11px] uppercase tracking-[0.12em] text-[#625E57] whitespace-nowrap"
-          >
-            Period
-          </label>
-          <select
-            id="period-selector"
-            value={selectedPeriod}
-            onChange={(e) => onChangePeriod(e.target.value)}
-            aria-label="Select reporting period"
-            className="h-9 rounded-lg border border-[#B8B3A9] bg-[#EFE8DB] px-2.5 pr-7 font-mono text-xs font-medium text-[#1A1917] tabular-nums focus:border-[#1A1917] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#1A1917]/20"
-          >
-            {periods.map((p) => (
-              <option key={p} value={p}>
-                {p}
-              </option>
-            ))}
-          </select>
-          <span className="hidden xl:inline font-mono text-[11px] uppercase tracking-[0.12em] text-[#625E57] whitespace-nowrap">
-            VS PREVIOUS PERIOD
-          </span>
-        </div>
-
-        {activeTab === 'overview' ? (
-          totalRedCount > 0 ? (
-            <button
-              type="button"
-              onClick={scrollToExceptions}
-              className="hidden sm:inline-flex items-center gap-1.5 h-9 px-3.5 rounded-lg bg-[#F2651F] text-[#1A1917] font-mono text-xs font-medium uppercase tracking-[0.12em] hover:bg-[#e15916] transition-colors whitespace-nowrap shrink-0 focus-visible:outline-2 focus-visible:outline-[#1A1917]"
-            >
-              <span>REVIEW ALERTS ({totalRedCount})</span>
-              <span aria-hidden="true">→</span>
-            </button>
-          ) : null
-        ) : (
-          <button
-            type="button"
-            onClick={() => onSelectTab('overview')}
-            className="inline-flex items-center gap-1.5 h-9 px-3 rounded-lg border border-[#B8B3A9] bg-[#EFE8DB] text-[#1A1917] font-mono text-xs font-medium uppercase tracking-[0.12em] hover:bg-[#E7DEC9] transition-colors whitespace-nowrap shrink-0 focus-visible:outline-2 focus-visible:outline-[#1A1917]"
-          >
-            <span>BACK TO OVERVIEW →</span>
-          </button>
-        )}
-        <HelpButton />
-      </div>
+      )}
     </header>
   );
 }

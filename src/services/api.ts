@@ -208,3 +208,37 @@ export async function getTargets(period: string): Promise<TargetsMap> {
   const db = await loadMockDb();
   return db.targets?.[period] ?? {};
 }
+
+/** The signed-in person (name, systems, CSRF token), or null in the sample-data preview. */
+export interface Me {
+  Uid1: number;
+  Unamefull1: string;
+  title: string | null;
+  systems: string[];
+  csrf: string;
+}
+
+export async function getMe(): Promise<Me | null> {
+  try {
+    const res = await fetch('../auth/api/me.php', { credentials: 'same-origin' });
+    const j = (await res.json()) as { ok?: boolean; data?: Me };
+    return j.ok && j.data ? j.data : null;
+  } catch {
+    return null;
+  }
+}
+
+/** Ends the session, like LOG OUT in the other systems, then shows the sign-in page. */
+export async function logout(csrf: string): Promise<void> {
+  try {
+    await fetch('../auth/api/logout.php?action=logout', {
+      method: 'POST',
+      credentials: 'same-origin',
+      headers: { 'Content-Type': 'application/json', 'X-CSRF-Token': csrf },
+      body: JSON.stringify({ action: 'logout' }),
+    });
+  } catch {
+    /* the sign-in page opens anyway */
+  }
+  location.href = '../auth/';
+}

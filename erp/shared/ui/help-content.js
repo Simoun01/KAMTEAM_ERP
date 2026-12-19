@@ -117,7 +117,7 @@ export const HELP = {
       { t: 'Pick the period', d: 'PERIOD changes the month for every card and chart. Numbers are compared with the month before.', find: 'PERIOD', sel: '#period-selector' },
       { t: 'Look at the departments', d: 'Each card is one department with its green, amber and red counts. Click a card to open that department.', find: 'DEPARTMENT CARDS', sel: 'section[aria-label="Department Health Pillars"]' },
       { t: 'See what is off target', d: 'THRESHOLD EXCEPTIONS lists every number that missed its target. Open the department to read why.', find: 'THRESHOLD EXCEPTIONS', sel: '#exceptions-section' },
-      { t: 'Jump to the red alerts', d: 'When something is red, REVIEW ALERTS → at the top takes you straight to it.' },
+      { t: 'Jump to the red alerts', d: 'When something is red, REVIEW ALERTS → takes you straight to the list.', find: 'REVIEW ALERTS' },
     ],
     rules: ['This dashboard is only for reading. The numbers come from each chief\'s monthly KPI CLOSE.', 'A missing number means that department has not published the month yet.'],
   },

@@ -1,4 +1,6 @@
+import { CircleHelp } from 'lucide-react';
 import { PILLAR_MAP } from '../config/pillars';
+import type { Me } from '../services/api';
 import type { TabId } from '../types/dashboard';
 import { helpAfterRoute, initHelp, openHelp } from '../../erp/shared/ui/help.js';
 
@@ -12,17 +14,10 @@ const MODULES = [
 
 const helpApp: Record<string, unknown> = { system: 'ceo', me: null, modules: MODULES, current: null, canAny: () => true };
 
-/** Who is signed in: the choice "open by itself" is kept per person. Without PHP (preview) it is kept per browser. */
-export async function startHelp(openPage: (tab: TabId) => void): Promise<void> {
+/** me = who is signed in: the choice "open by itself" is kept per person (per browser in the preview). */
+export function startHelp(me: Me | null, openPage: (tab: TabId) => void): void {
   helpApp.openPage = openPage;
-  try {
-    const res = await fetch('../auth/api/me.php', { credentials: 'same-origin' });
-    const j = await res.json();
-    helpApp.me = j.ok ? j.data : null;
-  } catch {
-    helpApp.me = null;
-  }
-  helpApp.me ??= { previewRole: 'CEO' };
+  helpApp.me = me ?? { previewRole: 'CEO' };
   initHelp(helpApp);
 }
 
@@ -39,8 +34,9 @@ export function HelpButton() {
       onClick={() => openHelp()}
       title="How this page works (?)"
       aria-haspopup="dialog"
-      className="help-btn inline-flex items-center h-9 px-3 rounded-lg bg-[#F2651F] text-[#1A1917] text-xs font-semibold uppercase whitespace-nowrap shrink-0 hover:bg-[#e3591a] focus-visible:outline-2 focus-visible:outline-[#1A1917]"
+      className="help-btn inline-flex items-center gap-1.5 h-[30px] px-2.5 rounded-md bg-[#F2651F] text-[#1A1917] text-xs font-medium whitespace-nowrap shrink-0 cursor-pointer hover:bg-[#e3591a] focus-visible:outline-3 focus-visible:outline-[#F7F2E9]"
     >
+      <CircleHelp className="h-3.5 w-3.5" aria-hidden="true" />
       HELP
     </button>
   );

@@ -11,7 +11,7 @@ export function RagBadge({ status, compact = false }: RagBadgeProps) {
   if (!status) {
     return (
       <span
-        className={`inline-flex items-center gap-1 rounded border border-[#B8B3A9] bg-[#F7F2E9] text-[#625E57] font-mono text-[11px] font-medium tracking-[0.12em] uppercase whitespace-nowrap shrink-0 ${pad}`}
+        className={`inline-flex items-center gap-1 rounded border border-[#B8B3A9] bg-[#F7F2E9] text-[#625E57] text-xs font-medium tracking-[0.03em] uppercase whitespace-nowrap shrink-0 ${pad}`}
       >
         <span>—</span>
         <span>TREND</span>
@@ -22,11 +22,8 @@ export function RagBadge({ status, compact = false }: RagBadgeProps) {
   if (status === 'G') {
     return (
       <span
-        className={`inline-flex items-center gap-1.5 rounded border border-[#3F6B4A]/35 bg-[#F7F2E9] text-[#3F6B4A] font-mono text-[11px] font-medium tracking-[0.12em] uppercase whitespace-nowrap shrink-0 ${pad}`}
+        className={`inline-flex items-center gap-1.5 rounded border border-[#3F6B4A]/35 bg-[#F7F2E9] text-[#3F6B4A] text-xs font-medium tracking-[0.03em] uppercase whitespace-nowrap shrink-0 ${pad}`}
       >
-        <span aria-hidden="true" className="text-[9px] leading-none">
-          ●
-        </span>
         <span>ON TRACK</span>
       </span>
     );
@@ -35,11 +32,8 @@ export function RagBadge({ status, compact = false }: RagBadgeProps) {
   if (status === 'A') {
     return (
       <span
-        className={`inline-flex items-center gap-1.5 rounded bg-[#F2651F] text-[#1A1917] font-mono text-[11px] font-medium tracking-[0.12em] uppercase whitespace-nowrap shrink-0 ${pad}`}
+        className={`inline-flex items-center gap-1.5 rounded bg-[#F2651F] text-[#1A1917] text-xs font-medium tracking-[0.03em] uppercase whitespace-nowrap shrink-0 ${pad}`}
       >
-        <span aria-hidden="true" className="text-[9px] leading-none">
-          ▲
-        </span>
         <span>WATCH</span>
       </span>
     );
@@ -47,11 +41,8 @@ export function RagBadge({ status, compact = false }: RagBadgeProps) {
 
   return (
     <span
-      className={`inline-flex items-center gap-1.5 rounded bg-[#B8420F] text-[#F7F2E9] font-mono text-[11px] font-medium tracking-[0.12em] uppercase whitespace-nowrap shrink-0 ${pad}`}
+      className={`inline-flex items-center gap-1.5 rounded bg-[#B8420F] text-[#F7F2E9] text-xs font-medium tracking-[0.03em] uppercase whitespace-nowrap shrink-0 ${pad}`}
     >
-      <span aria-hidden="true" className="text-[9px] leading-none">
-        ■
-      </span>
       <span>OFF TRACK</span>
     </span>
   );

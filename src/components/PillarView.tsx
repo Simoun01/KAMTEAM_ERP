@@ -55,23 +55,23 @@ export function PillarView({
       {/* Department Header */}
       <section className="flex flex-col md:flex-row md:items-end justify-between gap-4 pb-6 border-b border-[#B8B3A9]">
         <div className="space-y-1.5">
-          <div className="font-mono text-xs font-medium text-[#625E57] uppercase tracking-[0.13em]">
-            {pillar.code} // {pillar.shortName} · {pillar.roleTitle.toUpperCase()}
+          <div className="text-xs font-medium text-[#625E57] uppercase tracking-[0.03em]">
+            CEO · {pillar.shortName} · {selectedPeriod}
           </div>
-          <h2 className="text-3xl sm:text-4xl font-bold tracking-[-0.025em] text-[#1A1917]">
+          <h1 className="text-3xl sm:text-4xl font-bold tracking-[-0.025em] text-[#1A1917]">
             {pillar.roleTitle}{' '}
             <span className="font-serif italic font-normal text-[#B8420F]">
               report.
             </span>
-          </h2>
+          </h1>
           <p className="text-base text-[#625E57] max-w-2xl">{pillar.focus}</p>
         </div>
 
-        <div className="flex items-center gap-2.5 font-mono text-[11px] uppercase tracking-[0.12em] text-[#625E57] bg-[#EFE8DB] border border-[#B8B3A9] rounded-lg px-3.5 py-2 shrink-0 self-start md:self-auto">
+        <div className="flex items-center gap-2.5 text-xs uppercase tracking-[0.03em] text-[#625E57] bg-[#EFE8DB] border border-[#B8B3A9] rounded-lg px-3.5 py-2 shrink-0 self-start md:self-auto">
           <Clock className="h-3.5 w-3.5 text-[#625E57]" />
           <span>LAST UPDATED {formatTimestamp(updatedRaw)}</span>
           {isStale && (
-            <span className="inline-flex items-center gap-1 rounded px-1.5 py-0.5 font-mono text-[10px] font-semibold bg-[#F2651F] text-[#1A1917]">
+            <span className="inline-flex items-center gap-1 rounded px-1.5 py-0.5 text-[11px] font-semibold bg-[#F2651F] text-[#1A1917]">
               <AlertTriangle className="h-3 w-3" />
               STALE
             </span>
@@ -87,7 +87,7 @@ export function PillarView({
         {commentary ? (
           <div className="space-y-3">
             <div className="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-[#B8B3A9]/70">
-              <div className="flex items-center gap-2 font-mono text-xs font-medium uppercase tracking-[0.12em] text-[#1A1917]">
+              <div className="flex items-center gap-2 text-xs font-medium uppercase tracking-[0.03em] text-[#1A1917]">
                 <MessageSquareQuote className="h-4 w-4 text-[#B8420F]" />
                 <span>EXECUTIVE COMMENTARY</span>
                 <span className="text-[#B8B3A9]" aria-hidden="true">·</span>
@@ -95,20 +95,20 @@ export function PillarView({
                   {(commentary.Author1 ?? commentary.Role1).toUpperCase()} ({commentary.Role1})
                 </span>
               </div>
-              <span className="font-mono text-[11px] uppercase tracking-[0.1em] text-[#625E57]">
+              <span className="text-xs uppercase tracking-[0.03em] text-[#625E57]">
                 {formatTimestamp(commentary.CMTdate1)}
               </span>
             </div>
 
             <div className="grid grid-cols-1 md:grid-cols-2 gap-5 text-sm">
               <div className="space-y-1">
-                <div className="font-mono text-[11px] font-medium text-[#625E57] uppercase tracking-[0.12em]">
+                <div className="text-xs font-medium text-[#625E57] uppercase tracking-[0.03em]">
                   WHY NUMBERS MOVED
                 </div>
                 <p className="text-[#1A1917] leading-relaxed">{commentary.Why1}</p>
               </div>
               <div className="space-y-1">
-                <div className="font-mono text-[11px] font-medium text-[#B8420F] uppercase tracking-[0.12em]">
+                <div className="text-xs font-medium text-[#B8420F] uppercase tracking-[0.03em]">
                   ACTION PLAN
                 </div>
                 <p className="text-[#1A1917] leading-relaxed">{commentary.Action1}</p>
@@ -116,9 +116,9 @@ export function PillarView({
             </div>
           </div>
         ) : (
-          <div className="flex items-center justify-between font-mono text-xs uppercase tracking-[0.12em] text-[#625E57]">
+          <div className="flex items-center justify-between text-xs uppercase tracking-[0.03em] text-[#625E57]">
             <span>
-              NO COMMENTARY // AWAITING {pillar.shortName} UPDATE
+              NO COMMENTARY YET FROM THE {pillar.shortName}
             </span>
           </div>
         )}
@@ -127,8 +127,8 @@ export function PillarView({
       {/* Empty State if current period has no row */}
       {!currentRow ? (
         <div className="bg-[#EFE8DB] border border-[#B8B3A9] rounded-lg p-10 text-center">
-          <p className="font-mono text-xs font-medium text-[#1A1917] uppercase tracking-[0.12em]">
-            NO DATA // PERIOD {selectedPeriod} — AWAITING {pillar.shortName} SUBMISSION
+          <p className="text-xs font-medium text-[#1A1917] uppercase tracking-[0.03em]">
+            NO NUMBERS FOR {selectedPeriod} YET · THE {pillar.shortName} HAS NOT PUBLISHED THEM
           </p>
         </div>
       ) : (
@@ -142,9 +142,6 @@ export function PillarView({
               {/* Section Header */}
               <div className="flex flex-col lg:flex-row lg:items-baseline justify-between gap-2 pb-4 border-b border-[#B8B3A9]/70">
                 <div>
-                  <div className="font-mono text-[11px] font-medium text-[#625E57] uppercase tracking-[0.13em]">
-                    {section.code} // {section.title.toUpperCase()}
-                  </div>
                   <h3
                     id={`heading-${section.id}`}
                     className="text-xl font-bold tracking-tight text-[#1A1917] mt-0.5"
@@ -194,7 +191,7 @@ export function PillarView({
                         className="group flex flex-col justify-between text-left bg-[#F7F2E9] hover:border-[#1A1917] border border-[#B8B3A9] rounded-lg p-4 transition-colors focus-visible:outline-2 focus-visible:outline-[#1A1917]"
                       >
                         <div className="flex items-start justify-between gap-2 w-full">
-                          <span className="font-mono text-[11px] font-medium uppercase tracking-[0.1em] text-[#625E57] group-hover:text-[#1A1917]">
+                          <span className="text-xs font-medium uppercase tracking-[0.03em] text-[#625E57] group-hover:text-[#1A1917]">
                             {metric.label}
                           </span>
                           <RagBadge status={status} compact />
@@ -205,13 +202,13 @@ export function PillarView({
                             {formatValue(val, metric.format, currentRow)}
                           </div>
                           {metric.key === 'HeadcountPlanPct' && (
-                            <div className="font-mono text-[11px] text-[#625E57] mt-1 tabular-nums">
+                            <div className="text-xs text-[#625E57] mt-1 tabular-nums">
                               {currentRow.ActualHeadcount1} actual / {currentRow.PlannedHeadcount1} planned
                             </div>
                           )}
                         </div>
 
-                        <div className="flex items-center justify-between gap-2 w-full pt-2.5 border-t border-[#B8B3A9]/60 font-mono text-[11px] text-[#625E57]">
+                        <div className="flex items-center justify-between gap-2 w-full pt-2.5 border-t border-[#B8B3A9]/60 text-xs text-[#625E57]">
                           <span className="tabular-nums truncate">
                             TARGET: {targetLabel}
                           </span>
@@ -229,7 +226,7 @@ export function PillarView({
                             </span>
                           ) : (
                             <span className="text-[#B8420F] group-hover:text-[#1A1917]">
-                              DETAIL →
+                              DETAIL
                             </span>
                           )}
                         </div>

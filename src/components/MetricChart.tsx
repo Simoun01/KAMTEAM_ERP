@@ -143,7 +143,7 @@ export function MetricChart({
             x: {
               stacked: true,
               grid: { display: false },
-              ticks: { font: { family: 'IBM Plex Mono, monospace', size: 10 }, color: '#625E57' },
+              ticks: { font: { family: 'Space Grotesk, Arial, sans-serif', size: 11 }, color: '#625E57' },
             },
             y: {
               stacked: true,
@@ -151,7 +151,7 @@ export function MetricChart({
               max: 100,
               grid: { color: 'rgba(184, 179, 169, 0.35)' },
               ticks: {
-                font: { family: 'IBM Plex Mono, monospace', size: 10 },
+                font: { family: 'Space Grotesk, Arial, sans-serif', size: 11 },
                 color: '#625E57',
                 callback: (v) => `${v}%`,
               },
@@ -164,7 +164,7 @@ export function MetricChart({
               labels: {
                 boxWidth: 10,
                 boxHeight: 10,
-                font: { family: 'IBM Plex Mono, monospace', size: 10 },
+                font: { family: 'Space Grotesk, Arial, sans-serif', size: 11 },
                 color: '#625E57',
               },
             },
@@ -207,7 +207,7 @@ export function MetricChart({
           scales: {
             x: {
               grid: { display: false },
-              ticks: { font: { family: 'IBM Plex Mono, monospace', size: 10 }, color: '#625E57' },
+              ticks: { font: { family: 'Space Grotesk, Arial, sans-serif', size: 11 }, color: '#625E57' },
             },
             y: {
               beginAtZero: true,
@@ -215,7 +215,7 @@ export function MetricChart({
               grid: { color: 'rgba(184, 179, 169, 0.35)' },
               ticks: {
                 stepSize: 1,
-                font: { family: 'IBM Plex Mono, monospace', size: 10 },
+                font: { family: 'Space Grotesk, Arial, sans-serif', size: 11 },
                 color: '#625E57',
               },
             },
@@ -283,12 +283,12 @@ export function MetricChart({
           scales: {
             x: {
               grid: { display: false },
-              ticks: { font: { family: 'IBM Plex Mono, monospace', size: 10 }, color: '#625E57' },
+              ticks: { font: { family: 'Space Grotesk, Arial, sans-serif', size: 11 }, color: '#625E57' },
             },
             y: {
               grid: { color: 'rgba(184, 179, 169, 0.35)' },
               ticks: {
-                font: { family: 'IBM Plex Mono, monospace', size: 10 },
+                font: { family: 'Space Grotesk, Arial, sans-serif', size: 11 },
                 color: '#625E57',
                 callback: (v) => formatAxisTick(Number(v), chart.yFormat),
               },
@@ -300,7 +300,7 @@ export function MetricChart({
               position: 'bottom',
               labels: {
                 boxWidth: 12,
-                font: { family: 'IBM Plex Mono, monospace', size: 10 },
+                font: { family: 'Space Grotesk, Arial, sans-serif', size: 11 },
                 color: '#625E57',
               },
             },
@@ -357,12 +357,12 @@ export function MetricChart({
           scales: {
             x: {
               grid: { display: false },
-              ticks: { font: { family: 'IBM Plex Mono, monospace', size: 10 }, color: '#625E57' },
+              ticks: { font: { family: 'Space Grotesk, Arial, sans-serif', size: 11 }, color: '#625E57' },
             },
             y: {
               grid: { color: 'rgba(184, 179, 169, 0.35)' },
               ticks: {
-                font: { family: 'IBM Plex Mono, monospace', size: 10 },
+                font: { family: 'Space Grotesk, Arial, sans-serif', size: 11 },
                 color: '#625E57',
                 callback: (v) => formatAxisTick(Number(v), chart.yFormat),
               },
@@ -374,7 +374,7 @@ export function MetricChart({
               position: 'bottom',
               labels: {
                 boxWidth: 12,
-                font: { family: 'IBM Plex Mono, monospace', size: 10 },
+                font: { family: 'Space Grotesk, Arial, sans-serif', size: 11 },
                 color: '#625E57',
               },
             },
@@ -449,7 +449,7 @@ export function MetricChart({
           scales: {
             x: {
               grid: { display: false },
-              ticks: { font: { family: 'IBM Plex Mono, monospace', size: 10 }, color: '#625E57' },
+              ticks: { font: { family: 'Space Grotesk, Arial, sans-serif', size: 11 }, color: '#625E57' },
             },
             y: {
               suggestedMin:
@@ -458,7 +458,7 @@ export function MetricChart({
                 chart.type === 'bandLine' ? 100 : key === 'AvailabilityPct1' ? 100 : undefined,
               grid: { color: 'rgba(184, 179, 169, 0.35)' },
               ticks: {
-                font: { family: 'IBM Plex Mono, monospace', size: 10 },
+                font: { family: 'Space Grotesk, Arial, sans-serif', size: 11 },
                 color: '#625E57',
                 callback: (v) => formatAxisTick(Number(v), chart.yFormat),
               },
@@ -470,7 +470,7 @@ export function MetricChart({
               position: 'bottom',
               labels: {
                 boxWidth: 12,
-                font: { family: 'IBM Plex Mono, monospace', size: 10 },
+                font: { family: 'Space Grotesk, Arial, sans-serif', size: 11 },
                 color: '#625E57',
               },
             },
@@ -500,10 +500,10 @@ export function MetricChart({
   return (
     <div className="flex flex-col h-full">
       <div className="flex items-center justify-between gap-2 mb-3">
-        <span className="font-mono text-[11px] font-medium uppercase tracking-[0.12em] text-[#1A1917] truncate">
+        <span className="text-xs font-medium uppercase tracking-[0.03em] text-[#1A1917] truncate">
           {chart.title}
         </span>
-        <span className="font-mono text-[11px] text-[#625E57] uppercase tracking-[0.12em] tabular-nums shrink-0">
+        <span className="text-xs text-[#625E57] uppercase tracking-[0.03em] tabular-nums shrink-0">
           {history.length} PERIODS
         </span>
       </div>
