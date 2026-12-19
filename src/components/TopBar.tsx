@@ -11,7 +11,6 @@ interface TopBarProps {
   onSelectTab: (tab: TabId) => void;
   onOpenMobileMenu: () => void;
   totalRedCount: number;
-  onOpenHelp: () => void;
 }
 
 export function TopBar({
@@ -22,7 +21,6 @@ export function TopBar({
   onSelectTab,
   onOpenMobileMenu,
   totalRedCount,
-  onOpenHelp,
 }: TopBarProps) {
   const breadcrumb =
     activeTab === 'overview'
@@ -107,7 +105,7 @@ export function TopBar({
             <span>BACK TO OVERVIEW →</span>
           </button>
         )}
-        <HelpButton onClick={onOpenHelp} />
+        <HelpButton />
       </div>
     </header>
   );

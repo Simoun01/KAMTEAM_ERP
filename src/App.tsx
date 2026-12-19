@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { PILLAR_MAP } from './config/pillars';
 import { DrilldownDrawer } from './components/DrilldownDrawer';
-import { HelpPanel, shouldAutoOpen } from './components/HelpPanel';
+import { helpForTab, startHelp } from './components/HelpPanel';
 import { OverviewView } from './components/OverviewView';
 import { PillarView } from './components/PillarView';
 import { Sidebar } from './components/Sidebar';
@@ -43,12 +43,19 @@ export default function App() {
   const [mobileMenuOpen, setMobileMenuOpen] = useState<boolean>(false);
   const [loading, setLoading] = useState<boolean>(true);
   const [error, setError] = useState<string | null>(null);
-  const [helpOpen, setHelpOpen] = useState<boolean>(false);
+  const [helpReady, setHelpReady] = useState<boolean>(false);
 
   // Guided help opens by itself the first time a page is visited (after data has loaded).
   useEffect(() => {
-    if (!loading && shouldAutoOpen(activeTab)) setHelpOpen(true);
-  }, [loading, activeTab]);
+    if (!loading && helpReady) helpForTab(activeTab);
+  }, [loading, helpReady, activeTab]);
+
+  useEffect(() => {
+    startHelp((tab) => {
+      setActiveTab(tab);
+      window.scrollTo({ top: 0 });
+    }).then(() => setHelpReady(true));
+  }, []);
 
   useEffect(() => {
     let cancelled = false;
@@ -150,7 +157,6 @@ export default function App() {
           onSelectTab={handleSelectTab}
           onOpenMobileMenu={() => setMobileMenuOpen(true)}
           totalRedCount={totals.red}
-          onOpenHelp={() => setHelpOpen((v) => !v)}
         />
 
         <main className="flex-1 w-full max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-8 py-7">
@@ -218,8 +224,6 @@ export default function App() {
         onClose={() => setDrilldownMetric(null)}
         onSelectMetric={(m) => setDrilldownMetric(m)}
       />
-
-      {helpOpen && <HelpPanel tab={activeTab} onClose={() => setHelpOpen(false)} />}
     </div>
   );
 }

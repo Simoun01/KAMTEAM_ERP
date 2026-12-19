@@ -1,4 +1,5 @@
 @import "tailwindcss";
+@import "../erp/shared/ui/help.css";
 
 :root {
   --kam-paper: #F7F2E9;
@@ -44,3 +45,19 @@
     scroll-behavior: auto !important;
   }
 }
+
+/* The guided help window is shared with the other ERP systems (help.css). It needs their colours and button look. */
+.help-modal, .help-pointer, .help-hl {
+  --paper: #F7F2E9; --sand: #EFE8DB; --ink: #1A1917; --orange: #F2651F; --graphite: #625E57; --stone: #B8B3A9; --rust: #B8420F; --green: #3F6B4A;
+  --line: 1px solid var(--stone); --radius: 8px;
+}
+.help-scrim { position: fixed; inset: 0; background: rgba(26, 25, 23, .45); }
+:where(.help-modal, .help-pointer) button { cursor: pointer; border-radius: 6px; padding: 9px 14px; border: 1px solid var(--ink); background: var(--paper); color: var(--ink); display: inline-flex; align-items: center; justify-content: center; gap: 7px; font-size: 13px; font-weight: 500; }
+:where(.help-modal, .help-pointer) button.primary { background: var(--orange); border-color: var(--orange); font-weight: 600; }
+:where(.help-modal, .help-pointer) button.x-btn { flex: none; width: 34px; height: 34px; padding: 0; font-size: 15px; background: transparent; }
+:where(.help-modal) :is(h2, h3, b, dt) { font-weight: 700; }
+:where(.help-modal) ul { list-style: disc; }
+.help-modal .ico { width: 1.2em; height: 1.2em; flex: none; }
+.help-modal .help-pic .ico { width: 34px; height: 34px; }
+.help-modal .shot-big .ico { width: 52px; height: 52px; }
+.help-modal .shot-nav .ico { width: 14px; height: 14px; }

@@ -59,6 +59,7 @@ export function icon(name) {
 
 // Menu items: first match on the module's words wins.
 const NAV = [
+  [/GROWTH OFFICER/, 'funnel'], [/OPERATING OFFICER/, 'folder'], [/FINANCIAL OFFICER/, 'money'], [/RESOURCES OFFICER/, 'people'], [/TECHNOLOGY OFFICER/, 'gear'], // CEO dashboard
   [/OVERVIEW|DASHBOARD|HOME/, 'home'], [/PIPELINE|LEAD/, 'funnel'], [/PROPOSAL|CONTRACT|SIGN/, 'pen'], [/PARTNER/, 'star'],
   [/CLIENT SUCCESS|HEALTH/, 'heart'], [/SUPPORT|COMPLAINT|TICKET/, 'chat'], [/CLIENT|CUSTOMER|ACCOUNT MANAGE/, 'people'],
   [/PROJECT|ONBOARD|DELIVER/, 'folder'], [/QA|REVIEW|ACCEPTANCE|APPROV/, 'check'], [/TIMESHEET|ATTENDANCE|LEAVE|SCHEDULE/, 'clock'],

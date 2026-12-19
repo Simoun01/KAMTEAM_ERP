@@ -16,7 +16,7 @@ const desktop = () => 'Notification' in window && Notification.permission === 'g
 
 /** Typing, signing or an open window: never redraw under the client's hands. */
 function busy() {
-  if (document.querySelector('.modal, .drawer, .sig-box')) return true;
+  if (document.querySelector('.modal, .drawer, .sig-box, .help-modal, .help-pointer')) return true;
   return [...document.querySelectorAll('#main input:not([type=checkbox]):not([type=radio]), #main textarea')].some((x) => x === document.activeElement || x.value !== x.defaultValue);
 }
 const moduleId = () => app.current?.id;

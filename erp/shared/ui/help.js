@@ -3,22 +3,31 @@
 // sign-in card) that explains, in short lines, how each function of the open page works.
 //   1. LIST   what this page is for + one picture card per function. Click one to read about it.
 //   2. DETAIL three pictures (where to go, what to look for, what it does), then one short sentence per line. SHOW ME closes the window and outlines the real button.
-// Opens by itself the first time a person visits a page (per browser; can be switched off). Keys: "?" opens, Esc closes.
+//   0. WELCOME the very first time in a system: what it is for and its pages as pictures (help-content.js INTRO).
+// Opens by itself the first time a person visits a page. The checkbox at the bottom of every screen switches that off,
+// for that person only (kept in this browser). Keys: "?" opens, Esc closes.
 // Content: help-content.js. Stores only UI preferences in localStorage, no personal data.
 // ============================================================================
 import { h, plain, trapFocus } from './ui.js';
-import { HELP, WORDS } from './help-content.js';
+import { HELP, WORDS, INTRO } from './help-content.js';
 import { icon, navIcon, stepIcon } from './icons.js';
 
 let app = null;
 let win = null;       // { box, scrim, back } while the window is open
-let stepIx = -1;      // -1 = the list of functions
+const WELCOME = -2, LIST = -1;
+let stepIx = LIST;    // WELCOME, LIST or the number of a function
+let lastPage = '';
 let lit = null;       // the outlined button
 let pointer = null;   // the small bar shown while a button is outlined
 
-const PREF = 'erp.help.auto';
-const autoOn = () => localStorage.getItem(PREF) !== 'off';
-const seenKey = () => `erp.help.seen.${app.me?.Uid1 || app.me?.previewRole || 'x'}.${app.system}.${app.current?.id}`;
+// Kept per person, so two people on one computer each have their own choice. v2: the picture guide (December 2026) shows
+// once to everyone, also to people who had seen the old side panel.
+const mine = (what) => `erp.help.v2.${what}.${app.me?.Uid1 || app.me?.previewRole || 'x'}`;
+const read = (k) => { try { return localStorage.getItem(k); } catch (e) { return null; } };
+const keep = (k, v) => { try { localStorage.setItem(k, v); } catch (e) { /* storage blocked: nothing is remembered */ } };
+const autoOn = () => read(mine('auto')) !== 'off';
+const seenKey = () => `${mine('seen')}.${app.system}.${app.current?.id}`;
+const introKey = () => `${mine('intro')}.${app.system}`;
 const guide = () => (app.current ? HELP[`${app.system}.${app.current.id}`] : null);
 
 /** Called once by core.js with the shared app object. */
@@ -37,14 +46,17 @@ export function helpButton() {
   return h('button', { class: 'sm btn-ghost ghost help-btn', title: 'How this page works (?)', 'aria-haspopup': 'dialog', on: { click: () => openHelp() } }, 'HELP');
 }
 
-/** core.js calls this after every page: a first visit opens the guide, unless a record or form is already open on top. */
+/** core.js calls this after every page: the welcome or the page guide opens on a first visit, unless a record or form is already on top. */
 export function helpAfterRoute() {
   unlight();
-  if (win) { stepIx = -1; render(); return; }
-  if (autoOn() && guide() && !localStorage.getItem(seenKey()) && !document.querySelector('.modal, .drawer')) openHelp();
+  const page = `${app.system}.${app.current?.id}`; const same = page === lastPage; lastPage = page;
+  if (win) { if (!same) { stepIx = LIST; render(); } return; } // the same page drawn again does not interrupt reading
+  if (!autoOn() || document.querySelector('.modal, .drawer')) return;
+  if (INTRO[app.system] && !read(introKey())) openHelp(WELCOME);
+  else if (guide() && !read(seenKey())) openHelp();
 }
 
-export function openHelp(ix = -1) {
+export function openHelp(ix = LIST) {
   unlight();
   stepIx = ix;
   if (!win) {
@@ -69,30 +81,57 @@ function go(ix) { stepIx = ix; render(); }
 
 function render() {
   if (!win) return;
-  const g = guide(); const m = app.current;
-  if (g && m) localStorage.setItem(seenKey(), '1');
-  const steps = g?.steps || [];
-  if (stepIx >= steps.length) stepIx = -1;
+  const g = guide(); const m = app.current; const steps = g?.steps || [];
+  if (stepIx === WELCOME && !INTRO[app.system]) stepIx = LIST;
+  if (stepIx >= steps.length) stepIx = LIST;
+  if (stepIx === WELCOME) keep(introKey(), '1'); else if (g && m) keep(seenKey(), '1');
   const brand = h('div', { class: 'help-brand' },
-    h('img', { src: '../shared/kam-team-lockup-reversed.png', alt: 'KAM TEAM' }), h('span', {}, 'HOW THIS PAGE WORKS'),
+    h('img', { src: '../shared/kam-team-lockup-reversed.png', alt: 'KAM TEAM' }), h('span', {}, stepIx === WELCOME ? 'WELCOME' : 'HOW THIS PAGE WORKS'),
     h('button', { class: 'ghost x-btn', type: 'button', 'aria-label': 'Close help', title: 'Close', on: { click: closeHelp } }, '✕'));
-  const [body, foot] = !g ? noGuide(m) : stepIx < 0 ? listView(g, m, steps) : detailView(steps);
-  win.box.replaceChildren(brand, body, foot);
+  const [body, buttons] = stepIx === WELCOME ? welcomeView(INTRO[app.system], m) : !g ? noGuide(m) : stepIx === LIST ? listView(g, m, steps) : detailView(steps);
+  win.box.replaceChildren(brand, body, h('div', { class: 'help-foot' }, buttons, autoBox()));
   win.box.querySelector('#help-title')?.focus(); // screen readers read the new title; Tab goes on from here
+}
+
+/** "Open this by itself…": on every screen of the window, so anyone can untick it at any moment. */
+function autoBox() {
+  const off = h('p', { class: 'help-off', role: 'status' });
+  const box = h('input', { type: 'checkbox', id: 'help-auto' }); box.checked = autoOn();
+  const say = () => { off.textContent = box.checked ? '' : 'OK, it will not open by itself again. Press HELP at the top whenever you need it.'; off.hidden = box.checked; };
+  box.addEventListener('change', () => { keep(mine('auto'), box.checked ? 'on' : 'off'); say(); });
+  say();
+  return [h('label', { for: 'help-auto', class: 'help-auto' }, box, h('span', {}, 'Open this by itself the first time I visit a page')), off];
 }
 
 const title = (text) => h('h2', { id: 'help-title', tabindex: '-1' }, text);
 
 function noGuide(m) {
   return [h('div', { class: 'help-body' }, title(m ? m.label : 'Help'), h('p', { class: 'help-purpose' }, 'There is no guide for this page yet. Ask your department head.')),
-    h('div', { class: 'help-foot' }, h('button', { class: 'primary', type: 'button', on: { click: closeHelp } }, 'CLOSE'))];
+    h('button', { class: 'primary', type: 'button', on: { click: closeHelp } }, 'CLOSE')];
+}
+
+// ---------------- 0. the welcome ----------------
+function welcomeView(intro, m) {
+  const name = String(app.me?.Unamefull1 || '').trim().split(/\s+/)[0];
+  const pages = app.modules.filter((x) => !x.perm || app.canAny(x.perm)); // only the pages this person has
+  const open = (x) => { // the window stays open; once the page is there, helpAfterRoute shows its guide
+    if (x.id === app.current?.id) go(LIST); else if (app.openPage) app.openPage(x.id); else location.hash = '#/' + x.id;
+  };
+  return [h('div', { class: 'help-body help-hello' }, title(`Welcome${name ? ', ' + name : ''}!`),
+    h('p', { class: 'help-purpose' }, intro.what),
+    h('ul', { class: 'help-how' }, intro.start.map((x) => h('li', {}, x))),
+    h('h3', {}, 'Your pages'), h('p', { class: 'help-hint' }, 'Click a picture to open that page and see how it works.'),
+    h('div', { class: 'help-list' }, pages.map((x) => h('button', { type: 'button', class: 'help-item', on: { click: () => open(x) } },
+      h('span', { class: 'help-pic' }, navIcon(x.label)), h('span', { class: 'help-t' }, x.label), intro.pages?.[x.id] ? h('span', { class: 'help-d' }, intro.pages[x.id]) : null)))),
+  h('div', { class: 'help-nav' }, h('button', { type: 'button', on: { click: closeHelp } }, 'SKIP'),
+    h('button', { class: 'primary', type: 'button', on: { click: () => go(LIST) } }, `SHOW ME ${m?.label || 'THE FIRST PAGE'}`))];
 }
 
 // ---------------- 1. the list of functions ----------------
 function listView(g, m, steps) {
   const words = wordsIn(g);
   const body = h('div', { class: 'help-body' }, title(m.label),
-    h('p', { class: 'help-purpose' }, g.purpose),
+    h('p', { class: 'help-purpose' }, noNumbers(g.purpose)),
     steps.length ? h('h3', {}, 'What you can do here') : null,
     steps.length ? h('p', { class: 'help-hint' }, 'Click a picture to see how it works.') : null,
     h('div', { class: 'help-list' }, steps.map((s, i) => h('button', { type: 'button', class: 'help-item', on: { click: () => go(i) } },
@@ -100,20 +139,17 @@ function listView(g, m, steps) {
     g.rules?.length ? more('Good to remember', h('ul', {}, g.rules.map((r) => h('li', {}, rich(r))))) : null,
     words.length ? more('Words to know', h('dl', {}, words.map(([w, d]) => [h('dt', {}, w), h('dd', {}, d)]))) : null,
     g.who ? more('Who uses this page', h('p', {}, g.who)) : null);
-  const auto = h('input', { type: 'checkbox', id: 'help-auto' }); auto.checked = autoOn();
-  auto.addEventListener('change', () => localStorage.setItem(PREF, auto.checked ? 'on' : 'off'));
-  return [body, h('div', { class: 'help-foot' },
-    h('button', { class: 'primary', type: 'button', on: { click: () => (steps.length ? go(0) : closeHelp()) } }, steps.length ? 'START THE TOUR' : 'CLOSE'),
-    h('label', { for: 'help-auto', class: 'help-auto' }, auto, h('span', {}, 'Open this by itself the first time I visit a page')))];
+  if (INTRO[app.system]) body.append(h('button', { class: 'linkish', type: 'button', on: { click: () => go(WELCOME) } }, 'Show the welcome again'));
+  return [body, h('button', { class: 'primary', type: 'button', on: { click: () => (steps.length ? go(0) : closeHelp()) } }, steps.length ? 'START THE TOUR' : 'CLOSE')];
 }
 const more = (label, content) => h('details', { class: 'help-more' }, h('summary', {}, label), content);
 
 // ---------------- 2. one function ----------------
 function detailView(steps) {
   const s = steps[stepIx]; const last = stepIx === steps.length - 1;
-  const found = s.find ? findOnPage(s.find) : null;
+  const found = s.find ? findOnPage(s) : null;
   const body = h('div', { class: 'help-body' },
-    h('button', { class: 'linkish', type: 'button', on: { click: () => go(-1) } }, '‹ All functions'),
+    h('button', { class: 'linkish', type: 'button', on: { click: () => go(LIST) } }, '‹ All functions'),
     h('div', { class: 'help-count' }, `${stepIx + 1} of ${steps.length}`),
     h('div', { class: 'help-dots', 'aria-hidden': 'true' }, steps.map((_, i) => h('span', { class: i === stepIx ? 'on' : i < stepIx ? 'done' : '' }))),
     title(s.t),
@@ -122,9 +158,9 @@ function detailView(steps) {
     !s.find ? null : found
       ? h('button', { class: 'help-show', type: 'button', on: { click: () => showMe(s) } }, 'SHOW ME ON THE PAGE')
       : h('p', { class: 'help-miss' }, icon('eye'), h('span', {}, 'You cannot see ', h('b', { class: 'help-key' }, s.find), ' right now. Open a record or another tab first. If it is still not there, it is not part of your role.')));
-  return [body, h('div', { class: 'help-foot' }, h('div', { class: 'help-nav' },
+  return [body, h('div', { class: 'help-nav' },
     h('button', { type: 'button', on: { click: () => go(stepIx - 1) } }, 'BACK'),
-    h('button', { class: 'primary', type: 'button', 'data-noicon': '1', on: { click: () => (last ? closeHelp() : go(stepIx + 1)) } }, last ? 'DONE' : 'NEXT')))];
+    h('button', { class: 'primary', type: 'button', 'data-noicon': '1', on: { click: () => (last ? closeHelp() : go(stepIx + 1)) } }, last ? 'DONE' : 'NEXT'))];
 }
 
 /**
@@ -150,11 +186,15 @@ function hand() {
   return svg;
 }
 
+/** The menu shows pictures, not numbers: "02 REVIEWS" in a guide reads "REVIEWS". */
+const noNumbers = (t) => String(t || '').replace(/\b(0\d|1[0-4])B? (?:\/\/ )?(?=[A-Z]{2})/g, '');
+
 /** One sentence per line: short lines are easier to follow than a paragraph. */
 function sentences(text) { return String(text).split(/(?<=[.!?])\s+(?=[A-Z0-9"])/).filter(Boolean); }
 
 /** A button name written as "SAVE →" is shown like a small button, so it is clear what to press. */
-function rich(text) {
+function rich(raw) {
+  const text = noNumbers(raw);
   const out = []; let at = 0;
   for (const x of String(text).matchAll(/([A-Z][A-Z0-9 &:()'’/+-]*[A-Z0-9)])\s*→(?!\s+[A-Z]{2})/g)) {
     out.push(text.slice(at, x.index), h('b', { class: 'help-key' }, x[1])); at = x.index + x[0].length;
@@ -171,7 +211,7 @@ function wordsIn(g) {
 
 // ------------------------------------------------------------ pointing at the page
 function showMe(s) {
-  const ix = stepIx; const el = findOnPage(s.find);
+  const ix = stepIx; const el = findOnPage(s);
   if (!el) { render(); return; }
   closeHelp(); unlight();
   el.classList.add('help-hl'); lit = el;
@@ -183,8 +223,10 @@ function showMe(s) {
 }
 function unlight() { lit?.classList.remove('help-hl'); lit = null; pointer?.remove(); pointer = null; }
 
-function findOnPage(label) {
-  const want = plain(label).toUpperCase(); // the screen shows words without // and → (ui.js plain)
+/** find = the start of a label on the page; sel = a CSS selector instead (CEO dashboard). */
+function findOnPage({ find, sel }) {
+  if (sel) return document.querySelector(sel);
+  const want = plain(find).toUpperCase(); // the screen shows words without // and → (ui.js plain)
   const visible = (el) => el.offsetParent !== null || el.getClientRects().length > 0;
   const text = (el) => (el.textContent || '').replace(/\s+/g, ' ').trim().toUpperCase();
   // an open record covers the page, so look there instead

@@ -54,7 +54,7 @@ function overview(dept, what, queue = 'MY QUEUE lists tasks sent to you or your 
       { t: 'Monthly KPIs', d: 'The MONTHLY tab shows this period\'s KPIs against target (green / amber / red). The period picker at the top changes the month.', find: 'MONTHLY' },
       { t: 'Security reports', d: 'SECURITY REPORTS shows every report sent with REPORT SECURITY INCIDENT → and how far the CTO team has taken it: Received, Investigating, Contained, Resolved, Closed, or No incident with the CTO\'s reply. You see your own reports; the department head sees the whole department.', find: 'SECURITY REPORTS' },
     ].filter(Boolean),
-    rules: ['Overview is read-only: actions happen in the numbered tabs on the left.', 'The period picker in the top bar applies to every tab.', 'Suspect a security problem? Press REPORT SECURITY INCIDENT → at once. Do not investigate, delete or hide anything.'],
+    rules: ['Overview is read-only: the work itself is done in the other pages of the left menu.', 'The period picker in the top bar applies to every tab.', 'Suspect a security problem? Press REPORT SECURITY INCIDENT → at once. Do not investigate, delete or hide anything.'],
   };
 }
 
@@ -74,7 +74,58 @@ function kpi(dept) {
   };
 }
 
+/** The welcome: shown once per person, the first time they open a system. pages: one short line per menu item (optional). */
+export const INTRO = {
+  portal: {
+    what: 'This is your own place to follow everything KAM does for you: the work, the reports and the bills.',
+    start: ['Start with OVERVIEW. Anything that needs you is at the top.', 'Questions? Open HEALTH CENTER and send us a message.', 'You only see your own company here.'],
+    pages: { overview: 'What needs you today', projects: 'How far the work is', reviews: 'Check and accept our work', reports: 'What was done and the results', invoices: 'What to pay and how',
+      assets: 'Your files, links and accounts', support: 'Ask for help', services: 'What you have with us', proposals: 'Read and sign' },
+  },
+  partner: {
+    what: 'This is your place as a KAM Growth Partner: send us businesses, follow them, and see what you earned.',
+    start: ['First, open VERIFY ID and send your ID. You need it before your first payout.', 'Then open EDUCATIONAL and watch the first video.', 'Ready? Open REFERRALS and send your first client.'],
+    pages: { overview: 'Your code and your term', referrals: 'Send us a business', earnings: 'What you earned, and payouts', plan: 'Keep or renew your account', verify: 'Send your ID', learn: 'Short videos to learn' },
+  },
+  cgo: { what: 'This is the sales desk: new leads, clients, proposals, contracts and growth partners.', start: ['Start with OVERVIEW: MY QUEUE shows what waits for you.', 'A new client goes from PIPELINE to PROPOSALS to CONTRACTS.'] },
+  coo: { what: 'This is the delivery desk: projects, tasks, quality checks, reports and client support.', start: ['Start with OVERVIEW: MY QUEUE shows what waits for you.', 'Your own work is in PROJECTS & TASKS.'] },
+  cfo: { what: 'This is the finance desk: approvals, invoices, payments, commissions and expenses.', start: ['Start with OVERVIEW: MY QUEUE shows what waits for you.', 'One person prepares, another person approves.'] },
+  chro: { what: 'This is the people desk: your own time, leave and payslips, and everything about employees.', start: ['Look for your own page first: your time, leave and requests are there.', 'You only see the pages your role needs.'] },
+  cto: { what: 'This is the systems desk: logins, access, tools, security and the log of everything that happened.', start: ['Start with OVERVIEW: MY QUEUE shows what waits for you.', 'Somebody cannot sign in? Open USERS & ACCESS.'] },
+  ceo: { what: 'This is the whole company on one page: how each department did this month, against your targets.', start: ['You cannot break anything here: this dashboard is only for reading.', 'Green is good, amber needs watching, red needs you.'] },
+};
+
+const CEO_WHO = 'The CEO and the other chiefs (read-only).';
+function ceoPillar(dept, about) {
+  return {
+    purpose: `How ${dept} did this month: ${about}. The department chief publishes these numbers.`, who: CEO_WHO,
+    steps: [
+      { t: 'Check the period', d: 'Make sure PERIOD shows the month you want to talk about.', find: 'PERIOD', sel: '#period-selector' },
+      { t: 'Read the commentary first', d: 'This is the chief\'s own explanation. It says why the numbers moved and what the plan is.', find: 'EXECUTIVE COMMENTARY', sel: 'section[aria-label="Executive Commentary"]' },
+      { t: 'Compare with the target', d: 'Numbers are grouped, with a line on why each group matters. Green is on target, amber is close, red is off target.' },
+      { t: 'Open one number', d: 'Click any number to see its chart over the past months. Close it with the X or the Esc key.' },
+    ],
+    rules: ['Ask the chief who published a number; corrections are made in their system, not here.', 'A target looks wrong? Change it in that system: KPI CLOSE, then TARGETS (CEO).'],
+  };
+}
+
 export const HELP = {
+  // -------------------------------------------------------------- CEO (src/components/HelpPanel.tsx)
+  'ceo.overview': {
+    purpose: 'The health of the whole company on one page: every department against your targets, and what needs you.', who: CEO_WHO,
+    steps: [
+      { t: 'Pick the period', d: 'PERIOD changes the month for every card and chart. Numbers are compared with the month before.', find: 'PERIOD', sel: '#period-selector' },
+      { t: 'Look at the departments', d: 'Each card is one department with its green, amber and red counts. Click a card to open that department.', find: 'DEPARTMENT CARDS', sel: 'section[aria-label="Department Health Pillars"]' },
+      { t: 'See what is off target', d: 'THRESHOLD EXCEPTIONS lists every number that missed its target. Open the department to read why.', find: 'THRESHOLD EXCEPTIONS', sel: '#exceptions-section' },
+      { t: 'Jump to the red alerts', d: 'When something is red, REVIEW ALERTS → at the top takes you straight to it.' },
+    ],
+    rules: ['This dashboard is only for reading. The numbers come from each chief\'s monthly KPI CLOSE.', 'A missing number means that department has not published the month yet.'],
+  },
+  'ceo.cgo': ceoPillar('Growth', 'sales, clients and partners'),
+  'ceo.coo': ceoPillar('Delivery', 'projects, quality and client support'),
+  'ceo.cfo': ceoPillar('Finance', 'income, cash and unpaid invoices'),
+  'ceo.chro': ceoPillar('People', 'hiring, attendance and staff leaving'),
+  'ceo.cto': ceoPillar('Systems', 'uptime, security and access'),
   // -------------------------------------------------------------- CGO
   'cgo.overview': overview('Growth', 'pipeline health, renewals and partner referrals'),
   'cgo.clients': {
@@ -604,42 +655,60 @@ export const HELP = {
     ],
     rules: [NO_SELF],
   },
+  'cto.logs': {
+    purpose: 'See who did what, and when, in every system. Read-only.',
+    who: 'The CTO and IT staff with access to logs.',
+    steps: [
+      { t: 'Look at the checks first', d: 'CHECKS counts things worth a look, such as many failed sign-ins. Red and orange need attention. Click one to see its entries.', find: 'CHECKS' },
+      { t: 'Find an entry', d: 'In LOG, type a name, username or record in the search box. Use the filters for the dates, the system or the kind of action.', find: 'LOG' },
+      { t: 'Open one entry', d: 'Click a row to see who did it, from where, and what changed.' },
+      { t: 'Someone cannot sign in?', d: 'Search their username and look for LOGIN_FAIL. Then help them in USERS & ACCESS.' },
+    ],
+    rules: ['Nobody can change or delete a log entry here.', 'Passwords and secrets are never written in the log.'],
+  },
   'cto.kpi': kpi('Systems (CTO)'),
 
   // -------------------------------------------------------------- PORTAL (clients)
   'portal.overview': {
-    purpose: 'Everything that waits for you in one list, with the most urgent on top, and the latest news from KAM.',
+    purpose: 'Your start page: what needs you, and the latest news from KAM.',
     who: 'You, the client.',
     steps: [
-      { t: 'Start at the top', d: 'URGENT is late or about to expire. IMPORTANT means our work waits for you: sign, review, answer, or pay this week. WHEN YOU CAN has no hurry.', find: 'NEEDS ATTENTION' },
-      { t: 'Do it', d: 'The button on each line opens the right page. When it is done, the line goes away by itself.' },
-      { t: 'Read the news', d: 'LATEST NEWS shows reports, replies and payments that need nothing from you.', find: 'LATEST NEWS' },
+      { t: 'Start at the top', d: 'NEEDS ATTENTION lists what waits for you. URGENT is late or almost due. IMPORTANT means our work waits for you. WHEN YOU CAN has no hurry.', find: 'NEEDS ATTENTION' },
+      { t: 'Do it', d: 'Press the button on a line to open the right page. When it is done, the line goes away by itself.' },
+      { t: 'Click the coloured boxes', d: 'Each box opens its page: what needs you, your projects, your balance and your account manager.', find: 'YOUR PROJECTS' },
+      { t: 'Read the news', d: 'LATEST NEWS shows new files, reports, replies and payments. Press OPEN to see one. The bell at the top shows the same news on every page.', find: 'LATEST NEWS' },
     ],
-    rules: ['You only see your own company\'s items.'],
+    rules: ['You only see your own company here.'],
   },
   'portal.projects': {
-    purpose: 'See your projects with KAM: phase, progress, milestones and your project manager.',
+    purpose: 'See how far your projects are.',
     who: 'You, the client.',
     steps: [
-      { t: 'Your projects', d: 'Each project shows its phase, target date and what is completed and open.' },
-      { t: 'Need something?', d: 'Use 06 HEALTH CENTER to ask a question or report a problem, and SEND A REQUEST → in 02 REVIEWS to ask for a change.' },
+      { t: 'See your projects', d: 'Each line is one project: its status, how many items are done or still open, and its project manager.' },
+      { t: 'Open a project', d: 'Click a project. You see its milestones, what we are working on now, and the finished work with its links and files.' },
+      { t: 'Need a change?', d: 'Open REVIEWS and press SEND A REQUEST →. For a question or a problem, use HEALTH CENTER.' },
     ],
     rules: ['You only see your own company\'s projects.'],
   },
   'portal.reviews': {
-    purpose: 'Review and accept the work KAM delivers to you.',
-    who: 'You, the client (authorized decision makers).',
+    purpose: 'Check the work we deliver and tell us if it is right.',
+    who: 'You, the client (the person who may decide).',
     steps: [
-      { t: 'Open the deliverable', d: 'REVIEW NOW → then OPEN THE DELIVERABLE →.', find: 'REVIEW NOW' },
-      { t: 'Decide', d: 'ACCEPT → if it is right, or REQUEST CHANGES → and say what to change. You can add pictures, for example a screenshot.', find: 'ACCEPT' },
-      { t: 'Ask for something else', d: 'SEND A REQUEST → for a change or an addition. Your requests and their status are listed under REQUESTS YOU SENT. New work needs a written change order first.', find: 'SEND A REQUEST' },
+      { t: 'Open the work', d: 'WAITING FOR YOUR DECISION lists the work that is ready for you. Click a line to open it.', find: 'WAITING FOR YOUR DECISION' },
+      { t: 'Decide', d: 'Press ACCEPT → if it is right. Press REQUEST CHANGES → if not, and say what to change. You can add pictures, for example a screenshot.', find: 'ACCEPT' },
+      { t: 'Follow the work in progress', d: 'WORK IN PROGRESS shows what the team is doing now, with the latest report and the product so far. It may still change.', find: 'WORK IN PROGRESS' },
+      { t: 'Ask for something else', d: 'Press SEND A REQUEST → for a change or an addition. Your requests are listed under REQUESTS YOU SENT. New work needs a written change order first.', find: 'SEND A REQUEST' },
     ],
-    rules: ['Your decision is recorded with the date and version.'],
+    rules: ['Your decision is saved with the date and the version.'],
   },
   'portal.reports': {
-    purpose: 'Read the reports KAM sends you.',
+    purpose: 'Read what we did and what it brought you.',
     who: 'You, the client.',
-    steps: [{ t: 'Read and print', d: 'Open a report; PRINT → to save it as PDF.', find: 'PRINT' }],
+    steps: [
+      { t: 'Read a report', d: 'The REPORTS tab has the reports we send you. Click one to open it.', find: 'REPORTS' },
+      { t: 'Print or save it', d: 'In an open report, press PRINT →. Choose "Save as PDF" to keep a copy.', find: 'PRINT' },
+      { t: 'See the daily work', d: 'The WORK REPORTS tab shows what the team did on each piece of work, newest first.', find: 'WORK REPORTS' },
+    ],
     rules: [],
   },
   'portal.invoices': {
@@ -654,9 +723,13 @@ export const HELP = {
     rules: ['KAM never asks for card numbers or passwords in the portal.', 'The invoice shows Paid only after Finance confirms the money arrived.'],
   },
   'portal.assets': {
-    purpose: 'The links and files of all finished work, and the domains, hosting and accounts KAM manages for you.',
+    purpose: 'All your files and links, and the accounts KAM takes care of for you.',
     who: 'You, the client.',
-    steps: [{ t: 'Your finished work', d: 'FINISHED WORK lists every completed piece of work with its links and files. The same buttons are on the milestone in 01 PROJECTS.', find: 'FINISHED WORK' }, { t: 'Check renewals', d: 'Open the ACCOUNTS & PLATFORMS tab to see each account\'s provider, owner and renewal date. Your GoHighLevel accounts are in the GOHIGHLEVEL tab.', find: 'ACCOUNTS & PLATFORMS' }],
+    steps: [
+      { t: 'Your finished work', d: 'FINISHED WORK lists every finished piece of work with its links and files. Click a button to open or download it.', find: 'FINISHED WORK' },
+      { t: 'Your work in progress', d: 'WORK IN PROGRESS shows the product so far. It is not finished and may still change.', find: 'WORK IN PROGRESS' },
+      { t: 'Check your renewals', d: 'ACCOUNTS & PLATFORMS shows each account, who owns it and when it renews. Your GoHighLevel accounts are in the GOHIGHLEVEL tab.', find: 'ACCOUNTS & PLATFORMS' },
+    ],
     rules: ['Passwords are never shown here.'],
   },
   'portal.support': {
@@ -686,6 +759,7 @@ export const HELP = {
       { t: 'Read it', d: 'READ AND SIGN → opens the packages, prices, dates and all contract terms. You can also open the contract as a PDF.', find: 'READ AND SIGN' },
       { t: 'Sign', d: 'GO TO SIGNATURE → jumps to the signature box in the contract. Draw your signature with a finger or mouse, or type your name. Add your full name and title, tick that you agree, then SIGN CONTRACT →.', find: 'GO TO SIGNATURE' },
       { t: 'Something is wrong?', d: 'Do not sign. Press ASK FOR CHANGES →, say what to change, and KAM sends a new version.', find: 'ASK FOR CHANGES' },
+      { t: 'Not going ahead?', d: 'Press DECLINE PROPOSAL → and tell us why. You can do this until you sign the contract.', find: 'DECLINE PROPOSAL' },
       { t: 'Your copy', d: 'After signing, the signed PDF stays in this tab.' },
     ],
     rules: ['Your name, the date and time, and a fingerprint of the exact document are stored with your signature.', 'KAM cannot change a contract after you signed it.'],
@@ -730,7 +804,9 @@ export const HELP = {
   'partner.verify': {
     purpose: 'Verify your ID once, before your first payout.',
     who: 'You, the Growth Partner.',
-    steps: [{ t: 'Send your ID', d: 'Choose a PDF, PNG or JPG of one government ID, then SEND MY ID →.', find: 'SEND MY ID' }],
+    steps: [{ t: 'Send your ID', d: 'Choose a PDF, PNG or JPG of one government ID, then SEND MY ID →.', find: 'SEND MY ID' },
+      { t: 'Wait for the answer', d: 'We usually check it within 2 business days. The SENT list shows if it is being checked, accepted or not accepted.', find: 'SENT' },
+      { t: 'Not accepted?', d: 'This page shows the reason. Take a new photo in good light with all four corners showing, then press SEND MY NEW ID →.', find: 'SEND MY NEW ID' }],
     rules: ['Your ID is a Restricted file; only KAM partner managers can open it.'],
   },
   'partner.learn': {
