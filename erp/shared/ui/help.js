@@ -1,18 +1,20 @@
 // ============================================================================
-// KAM ERP Guided Help: a "? HELP" button in the top bar opens a side panel that walks
-// the user through the current tab step by step. Each step can point at a real button
-// or tab on the page (outlined and scrolled into view). Opens by itself the first time
-// a user visits a tab (per browser; can be switched off). Keys: "?" opens, Esc closes.
+// KAM ERP Guided Help: the HELP button in the top bar opens a window in the middle of the screen (same look as the
+// sign-in card) that explains, in short lines, how each function of the open page works.
+//   1. LIST   what this page is for + one picture card per function. Click one to read about it.
+//   2. DETAIL three pictures (where to go, what to look for, what it does), then one short sentence per line. SHOW ME closes the window and outlines the real button.
+// Opens by itself the first time a person visits a page (per browser; can be switched off). Keys: "?" opens, Esc closes.
 // Content: help-content.js. Stores only UI preferences in localStorage, no personal data.
 // ============================================================================
-import { h, plain } from './ui.js';
-import { HELP } from './help-content.js';
+import { h, plain, trapFocus } from './ui.js';
+import { HELP, WORDS } from './help-content.js';
+import { icon, navIcon, stepIcon } from './icons.js';
 
 let app = null;
-let drawer = null;
-let stepIx = 0;
-let showAll = false;
-let lit = null;
+let win = null;       // { box, scrim, back } while the window is open
+let stepIx = -1;      // -1 = the list of functions
+let lit = null;       // the outlined button
+let pointer = null;   // the small bar shown while a button is outlined
 
 const PREF = 'erp.help.auto';
 const autoOn = () => localStorage.getItem(PREF) !== 'off';
@@ -21,116 +23,175 @@ const guide = () => (app.current ? HELP[`${app.system}.${app.current.id}`] : nul
 
 /** Called once by core.js with the shared app object. */
 export function initHelp(a) {
+  if (app) return; // the keys below are added once
   app = a;
   document.addEventListener('keydown', (e) => {
-    const modalOpen = !!document.querySelector('.modal');
-    if (e.key === 'Escape' && drawer && !modalOpen) { closeHelp(); return; }
+    if (e.key === 'Escape' && pointer && !win) { unlight(); return; }
     const typing = /^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName) || e.target.isContentEditable;
-    if (e.key === '?' && !typing && !modalOpen) { e.preventDefault(); drawer ? closeHelp() : openHelp(); }
+    if (e.key === '?' && !typing && !document.querySelector('.modal')) { e.preventDefault(); win ? closeHelp() : openHelp(); }
   });
 }
 
 /** The top-bar button. */
 export function helpButton() {
-  return h('button', { class: 'sm btn-ghost ghost help-btn', title: 'Guided help for this tab (?)', 'aria-haspopup': 'dialog', on: { click: () => (drawer ? closeHelp() : openHelp()) } }, 'HELP');
+  return h('button', { class: 'sm btn-ghost ghost help-btn', title: 'How this page works (?)', 'aria-haspopup': 'dialog', on: { click: () => openHelp() } }, 'HELP');
 }
 
-/** core.js calls this after every tab render: refreshes an open panel, or opens it on a first visit. */
+/** core.js calls this after every page: a first visit opens the guide, unless a record or form is already open on top. */
 export function helpAfterRoute() {
   unlight();
-  if (drawer) { stepIx = 0; showAll = false; renderDrawer(); return; }
-  if (autoOn() && guide() && !localStorage.getItem(seenKey())) openHelp();
+  if (win) { stepIx = -1; render(); return; }
+  if (autoOn() && guide() && !localStorage.getItem(seenKey()) && !document.querySelector('.modal, .drawer')) openHelp();
 }
 
-export function openHelp() {
-  stepIx = 0; showAll = false;
-  if (!drawer) {
-    drawer = h('aside', { class: 'help-drawer', role: 'dialog', 'aria-modal': 'false', 'aria-label': 'Guided help' });
-    document.body.append(drawer);
-    document.body.classList.add('help-open');
+export function openHelp(ix = -1) {
+  unlight();
+  stepIx = ix;
+  if (!win) {
+    const scrim = h('div', { class: 'scrim help-scrim', on: { click: closeHelp } });
+    const box = h('div', { class: 'help-modal', role: 'dialog', 'aria-modal': 'true', 'aria-labelledby': 'help-title' });
+    win = { box, scrim, back: document.activeElement };
+    document.body.append(scrim, box);
+    trapFocus(box, closeHelp);
   }
-  renderDrawer();
-  drawer.querySelector('.help-close')?.focus();
+  render();
 }
 
 export function closeHelp() {
-  unlight();
-  drawer?.remove(); drawer = null;
-  document.body.classList.remove('help-open');
-  document.querySelector('.help-btn')?.focus();
+  if (!win) return;
+  const { box, scrim, back } = win;
+  win = null;
+  scrim.remove(); box.remove();
+  (back?.isConnected && back !== document.body ? back : document.querySelector('.help-btn'))?.focus();
 }
 
-function renderDrawer() {
-  if (!drawer) return;
+function go(ix) { stepIx = ix; render(); }
+
+function render() {
+  if (!win) return;
   const g = guide(); const m = app.current;
   if (g && m) localStorage.setItem(seenKey(), '1');
-  const head = h('div', { class: 'help-head' },
-    h('div', {}, h('div', { class: 'mono help-kicker' }, `GUIDED HELP // ${app.system.toUpperCase()}${m ? ' · ' + m.code : ''}`), h('h2', {}, m ? m.label : 'Help')),
-    h('button', { class: 'sm ghost help-close', 'aria-label': 'Close help', on: { click: closeHelp } }, '✕'));
-  if (!g) {
-    drawer.replaceChildren(head, h('div', { class: 'help-body' }, h('p', {}, 'There is no guide for this tab yet. Ask your department head, or see the staff onboarding guide.')));
-    return;
-  }
-  const steps = g.steps || [];
-  stepIx = Math.min(stepIx, Math.max(steps.length - 1, 0));
-  const body = h('div', { class: 'help-body' },
+  const steps = g?.steps || [];
+  if (stepIx >= steps.length) stepIx = -1;
+  const brand = h('div', { class: 'help-brand' },
+    h('img', { src: '../shared/kam-team-lockup-reversed.png', alt: 'KAM TEAM' }), h('span', {}, 'HOW THIS PAGE WORKS'),
+    h('button', { class: 'ghost x-btn', type: 'button', 'aria-label': 'Close help', title: 'Close', on: { click: closeHelp } }, '✕'));
+  const [body, foot] = !g ? noGuide(m) : stepIx < 0 ? listView(g, m, steps) : detailView(steps);
+  win.box.replaceChildren(brand, body, foot);
+  win.box.querySelector('#help-title')?.focus(); // screen readers read the new title; Tab goes on from here
+}
+
+const title = (text) => h('h2', { id: 'help-title', tabindex: '-1' }, text);
+
+function noGuide(m) {
+  return [h('div', { class: 'help-body' }, title(m ? m.label : 'Help'), h('p', { class: 'help-purpose' }, 'There is no guide for this page yet. Ask your department head.')),
+    h('div', { class: 'help-foot' }, h('button', { class: 'primary', type: 'button', on: { click: closeHelp } }, 'CLOSE'))];
+}
+
+// ---------------- 1. the list of functions ----------------
+function listView(g, m, steps) {
+  const words = wordsIn(g);
+  const body = h('div', { class: 'help-body' }, title(m.label),
     h('p', { class: 'help-purpose' }, g.purpose),
-    g.who ? h('p', { class: 'help-who' }, h('span', { class: 'mono' }, 'WHO USES IT  '), g.who) : null);
-
-  if (steps.length) {
-    if (showAll) {
-      body.append(h('ol', { class: 'help-all' }, steps.map((s, i) => h('li', {},
-        h('strong', {}, s.t), h('div', {}, s.d),
-        s.find ? h('button', { class: 'sm ghost', on: { click: () => { stepIx = i; showAll = false; renderDrawer(); } } }, 'SHOW ME →') : null))));
-    } else {
-      const s = steps[stepIx];
-      const found = s.find ? light(s.find) : null;
-      if (!s.find) unlight();
-      body.append(h('div', { class: 'help-step', 'aria-live': 'polite' },
-        h('div', { class: 'mono help-count' }, `STEP ${stepIx + 1} OF ${steps.length}`),
-        h('div', { class: 'help-dots', 'aria-hidden': 'true' }, steps.map((_, i) => h('span', { class: i === stepIx ? 'on' : i < stepIx ? 'done' : '' }))),
-        h('h3', {}, s.t),
-        h('p', {}, s.d),
-        s.find ? h('div', { class: 'help-where ' + (found ? 'ok' : 'miss') }, found
-          ? `▸ Outlined on the page: ${s.find}`
-          : `▸ "${s.find}" is not on screen right now. It may be inside a record or another sub-tab, or not part of your role.`) : null),
-        h('div', { class: 'help-nav' },
-          h('button', { class: 'sm ghost', disabled: stepIx === 0, on: { click: () => { stepIx--; renderDrawer(); } } }, '← BACK'),
-          stepIx < steps.length - 1
-            ? h('button', { class: 'sm', on: { click: () => { stepIx++; renderDrawer(); } } }, 'NEXT →')
-            : h('button', { class: 'sm', on: { click: closeHelp } }, 'DONE')));
-    }
-    body.append(h('button', { class: 'linkish mono', on: { click: () => { showAll = !showAll; if (showAll) unlight(); renderDrawer(); } } }, showAll ? 'STEP BY STEP' : 'SHOW ALL STEPS'));
-  }
-  if (g.rules?.length) body.append(h('div', { class: 'help-rules' }, h('div', { class: 'mono' }, 'RULES TO REMEMBER'), h('ul', {}, g.rules.map((r) => h('li', {}, r)))));
-
+    steps.length ? h('h3', {}, 'What you can do here') : null,
+    steps.length ? h('p', { class: 'help-hint' }, 'Click a picture to see how it works.') : null,
+    h('div', { class: 'help-list' }, steps.map((s, i) => h('button', { type: 'button', class: 'help-item', on: { click: () => go(i) } },
+      h('span', { class: 'help-pic' }, stepIcon(s.t, s.find), h('span', { class: 'help-n' }, i + 1)), h('span', { class: 'help-t' }, s.t)))),
+    g.rules?.length ? more('Good to remember', h('ul', {}, g.rules.map((r) => h('li', {}, rich(r))))) : null,
+    words.length ? more('Words to know', h('dl', {}, words.map(([w, d]) => [h('dt', {}, w), h('dd', {}, d)]))) : null,
+    g.who ? more('Who uses this page', h('p', {}, g.who)) : null);
   const auto = h('input', { type: 'checkbox', id: 'help-auto' }); auto.checked = autoOn();
   auto.addEventListener('change', () => localStorage.setItem(PREF, auto.checked ? 'on' : 'off'));
-  const foot = h('div', { class: 'help-foot' },
-    h('label', { for: 'help-auto', class: 'help-auto' }, auto, ' OPEN THE GUIDE ON TABS I HAVEN\'T SEEN'),
-    h('div', { class: 'muted' }, 'Press ? to open or close this guide.'));
-  drawer.replaceChildren(head, body, foot);
+  return [body, h('div', { class: 'help-foot' },
+    h('button', { class: 'primary', type: 'button', on: { click: () => (steps.length ? go(0) : closeHelp()) } }, steps.length ? 'START THE TOUR' : 'CLOSE'),
+    h('label', { for: 'help-auto', class: 'help-auto' }, auto, h('span', {}, 'Open this by itself the first time I visit a page')))];
+}
+const more = (label, content) => h('details', { class: 'help-more' }, h('summary', {}, label), content);
+
+// ---------------- 2. one function ----------------
+function detailView(steps) {
+  const s = steps[stepIx]; const last = stepIx === steps.length - 1;
+  const found = s.find ? findOnPage(s.find) : null;
+  const body = h('div', { class: 'help-body' },
+    h('button', { class: 'linkish', type: 'button', on: { click: () => go(-1) } }, '‹ All functions'),
+    h('div', { class: 'help-count' }, `${stepIx + 1} of ${steps.length}`),
+    h('div', { class: 'help-dots', 'aria-hidden': 'true' }, steps.map((_, i) => h('span', { class: i === stepIx ? 'on' : i < stepIx ? 'done' : '' }))),
+    title(s.t),
+    pictures(s),
+    h('ul', { class: 'help-how' }, sentences(s.d).map((line) => h('li', {}, rich(line)))),
+    !s.find ? null : found
+      ? h('button', { class: 'help-show', type: 'button', on: { click: () => showMe(s) } }, 'SHOW ME ON THE PAGE')
+      : h('p', { class: 'help-miss' }, icon('eye'), h('span', {}, 'You cannot see ', h('b', { class: 'help-key' }, s.find), ' right now. Open a record or another tab first. If it is still not there, it is not part of your role.')));
+  return [body, h('div', { class: 'help-foot' }, h('div', { class: 'help-nav' },
+    h('button', { type: 'button', on: { click: () => go(stepIx - 1) } }, 'BACK'),
+    h('button', { class: 'primary', type: 'button', 'data-noicon': '1', on: { click: () => (last ? closeHelp() : go(stepIx + 1)) } }, last ? 'DONE' : 'NEXT')))];
+}
+
+/**
+ * The function as a short row of pictures, drawn here (not screenshots), so they never go out of date and never show
+ * real data: the menu with this page marked > the button or tab to look for, with a hand on it > what it is about.
+ */
+function pictures(s) {
+  const m = app.current;
+  const frame = (n, words, ...pic) => h('li', { class: 'help-frame' }, h('div', { class: 'help-shot', 'aria-hidden': 'true' }, pic), h('div', { class: 'help-cap' }, h('span', { class: 'help-n' }, n), h('span', {}, words)));
+  const line = (w) => h('i', { style: { width: w } });
+  const list = [
+    (n) => frame(n, ['Go to ', h('b', {}, m.label)], h('div', { class: 'shot-nav' }, line('60%'), h('b', {}, navIcon(m.label), h('span', {}, m.label)), line('75%'), line('50%')), h('div', { class: 'shot-page' }, line('55%'), line('90%'), line('80%'))),
+    s.find ? (n) => frame(n, ['Look for ', h('b', {}, s.find)], h('div', { class: 'shot-page' }, line('55%'), line('90%'), h('b', { class: 'shot-btn' }, s.find, hand()), line('70%'))) : null,
+    (n) => frame(n, h('b', {}, s.t), h('div', { class: 'shot-big' }, stepIcon(s.t, s.find))),
+  ].filter(Boolean);
+  return h('ol', { class: 'help-frames', style: { gridTemplateColumns: `repeat(${list.length}, 1fr)` } }, list.map((f, i) => f(i + 1)));
+}
+/** The mouse pointer on the pictured button. */
+function hand() {
+  const ns = 'http://www.w3.org/2000/svg'; const svg = document.createElementNS(ns, 'svg');
+  svg.setAttribute('viewBox', '0 0 24 24'); svg.setAttribute('class', 'shot-hand');
+  const p = document.createElementNS(ns, 'path'); p.setAttribute('d', 'M4 2l15 11-7 1 4 7-3 1.500-4-7-5 5z'); svg.append(p);
+  return svg;
+}
+
+/** One sentence per line: short lines are easier to follow than a paragraph. */
+function sentences(text) { return String(text).split(/(?<=[.!?])\s+(?=[A-Z0-9"])/).filter(Boolean); }
+
+/** A button name written as "SAVE →" is shown like a small button, so it is clear what to press. */
+function rich(text) {
+  const out = []; let at = 0;
+  for (const x of String(text).matchAll(/([A-Z][A-Z0-9 &:()'’/+-]*[A-Z0-9)])\s*→(?!\s+[A-Z]{2})/g)) {
+    out.push(text.slice(at, x.index), h('b', { class: 'help-key' }, x[1])); at = x.index + x[0].length;
+  }
+  out.push(text.slice(at));
+  return out.filter(Boolean);
+}
+
+/** The short forms this guide really uses, with a plain explanation. */
+function wordsIn(g) {
+  const all = [g.purpose, g.who, ...(g.steps || []).flatMap((s) => [s.t, s.d]), ...(g.rules || [])].join(' ');
+  return Object.entries(WORDS).filter(([w]) => new RegExp(`\\b${w}s?\\b`).test(all));
 }
 
 // ------------------------------------------------------------ pointing at the page
-function light(label) {
-  unlight();
-  const el = findOnPage(label);
-  if (!el) return null;
+function showMe(s) {
+  const ix = stepIx; const el = findOnPage(s.find);
+  if (!el) { render(); return; }
+  closeHelp(); unlight();
   el.classList.add('help-hl'); lit = el;
-  el.scrollIntoView({ block: 'center', behavior: 'smooth' });
-  return el;
+  el.scrollIntoView({ block: 'center', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
+  const back = h('button', { class: 'sm primary', type: 'button', on: { click: () => openHelp(ix) } }, 'BACK TO THE GUIDE');
+  pointer = h('div', { class: 'help-pointer', role: 'status' }, h('span', {}, 'Look for the orange outline: ', h('b', {}, s.t)), back,
+    h('button', { class: 'ghost x-btn', type: 'button', 'aria-label': 'Close', title: 'Close', on: { click: unlight } }, '✕'));
+  document.body.append(pointer); back.focus({ preventScroll: true });
 }
-function unlight() { lit?.classList.remove('help-hl'); lit = null; }
+function unlight() { lit?.classList.remove('help-hl'); lit = null; pointer?.remove(); pointer = null; }
 
 function findOnPage(label) {
-  const main = document.getElementById('main'); if (!main) return null;
   const want = plain(label).toUpperCase(); // the screen shows words without // and → (ui.js plain)
   const visible = (el) => el.offsetParent !== null || el.getClientRects().length > 0;
   const text = (el) => (el.textContent || '').replace(/\s+/g, ' ').trim().toUpperCase();
+  // an open record covers the page, so look there instead
+  const root = [...document.querySelectorAll('.drawer')].pop() || document.getElementById('main');
+  if (!root) return null;
   // 1) buttons, tabs and links whose label starts with it; 2) any leaf heading/caption that does.
-  const strong = [...main.querySelectorAll('button, [role="tab"], a, .btn')].find((el) => visible(el) && text(el).startsWith(want));
-  if (strong) return strong;
-  return [...main.querySelectorAll('h2, h3, h4, .caption, .card-title, label, th, legend, .code, div, span')]
-    .find((el) => el.children.length === 0 && visible(el) && text(el).startsWith(want)) || null;
+  return [...root.querySelectorAll('button, [role="tab"], a, .btn')].find((el) => visible(el) && text(el).startsWith(want))
+    || [...root.querySelectorAll('h2, h3, h4, .caption, .card-title, label, th, legend, .code, div, span')]
+      .find((el) => el.children.length === 0 && visible(el) && text(el).startsWith(want)) || null;
 }

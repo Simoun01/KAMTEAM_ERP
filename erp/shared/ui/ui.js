@@ -72,7 +72,8 @@ export const fmt = {
   user(name) { return name || '—'; },
 };
 export function today() { return new Date().toISOString().slice(0, 10); }
-export function periodOf(d = new Date()) { return d.toISOString().slice(0, 7); }
+/** YYYY-MM on the person's own clock (toISOString is UTC: before 8:00 in Manila it gave the month before for the 1st). */
+export function periodOf(d = new Date()) { return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`; }
 export function daysBetween(a, b) { return Math.round((new Date(b) - new Date(a)) / 86400000); }
 
 /** Countdown to a due datetime: "3H 12M LEFT" or "OVERDUE 2H". */
@@ -134,7 +135,7 @@ export function notice(msg, label, onClick) {
 
 // ---------------- modal / confirm / form ----------------
 const focusables = 'button, [href], input, select, textarea, [tabindex]:not([tabindex="-1"])';
-function trapFocus(box, onEsc) {
+export function trapFocus(box, onEsc) {
   box.addEventListener('keydown', (e) => {
     if (e.key === 'Escape') { e.preventDefault(); onEsc(); }
     if (e.key !== 'Tab') return;

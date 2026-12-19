@@ -90,3 +90,25 @@ export function buttonIcon(text) {
   for (const [re, name] of BTN) if (re.test(t)) return icon(name);
   return null;
 }
+
+// Guide pictures (help.js): what a function is about, from the words of its title, then of its button.
+const STEP = [
+  [/SECURITY|INCIDENT|DISASTER|BREACH|DANGER|RISK/, 'shield'], [/PASSWORD|LOGIN|ACCESS|PERMISSION|VAULT|\bKEYS?\b|UNLOCK|VERIFY YOUR ID/, 'key'],
+  [/SIGN\b|SIGNATURE|PROPOSAL|CONTRACT|COMMENTARY|WRITE|EDIT|CHANGE|FILL|CORRECT|DRAFT|NOTE/, 'pen'],
+  [/SEARCH|FIND|FILTER|LOOK UP/, 'search'], [/PRINT/, 'printer'], [/EXPORT|DOWNLOAD|CSV/, 'download'], [/IMPORT|UPLOAD|ATTACH/, 'upload'],
+  [/WEEK|MONTH|PERIOD|DATE|CALENDAR|SCHEDULE|LEAVE|RENEW|DUE|EXPIR/, 'calendar'], [/TIME|CLOCK|HOURS|DAILY|LATE|HISTORY|LOOK BACK/, 'clock'],
+  [/INVOICE|BILL|RECEIPT|STATEMENT|PAYSLIP/, 'receipt'], [/\bPAY|PAID|MONEY|COMMISSION|PAYOUT|CASH|BANK|EXPENSE|COST|BUDGET|PRICE|RATE|EARN|FEE|REFUND|DEPOSIT/, 'money'],
+  [/ISSUE|ESCALAT|OVERDUE|BLOCK|PROBLEM|URGENT|WARN|EXCEPTION|DEFECT|START AT THE TOP/, 'alert'], [/REJECT|CANCEL|CLOSE|LOST|VOID|END\b|TERMINAT|REVOKE|REMOVE|WIPE/, 'x'],
+  [/KPI|REPORT|SCORE|TREND|CHART|TARGET|MEASURE|CAPACITY|UTILI/, 'chart'], [/REPLY|ANSWER|ASK|QUESTION|TALK|SUPPORT|TICKET|CALL|COMPLAIN|FEEDBACK|NEWS/, 'chat'],
+  [/APPROV|ACCEPT|REVIEW|QA\b|CHECK|CONFIRM|DECIDE|DONE|COMPLETE|RESOLVE|QUALIF|DO IT/, 'check'], [/SEND|SUBMIT|PUBLISH|REQUEST|REFER|SHARE|HAND/, 'send'],
+  [/ADD|NEW|CREATE|START|REGISTER|RECORD|RAISE|OPEN A/, 'plus'], [/CLIENT|CONTACT|PARTNER|TEAM|ASSIGN|USERS|CANDIDATE|INTERVIEW/, 'people'], [/EMPLOYEE|PROFILE|PERSON|STAFF|YOUR/, 'person'],
+  [/PROJECT|MILESTONE|ONBOARD/, 'folder'], [/FILE|DOCUMENT|ASSET|LIBRARY|EVIDENCE/, 'file'], [/PACKAGE|SERVICE|PLAN|TOOL/, 'box'], [/STAGE|PIPELINE|LEAD|DEAL/, 'funnel'],
+  [/SYSTEM|SETTING|GHL|BACKUP/, 'gear'], [/QUEUE|LIST|TAB|TASK|BOARD|LOG/, 'list'], [/READ|SEE|VIEW|WATCH|CHOOSE/, 'eye'],
+];
+export function stepIcon(title, find) {
+  for (const t of [title, find]) {
+    const up = String(t || '').toUpperCase();
+    if (up) for (const [re, name] of STEP) if (re.test(up)) return icon(name);
+  }
+  return icon('star');
+}

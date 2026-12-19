@@ -1,10 +1,42 @@
 // ============================================================================
 // KAM ERP Guided Help content: one guide per tab, keyed "<system>.<module id>".
 // Each guide: { purpose, who, steps:[{ t, d, find? }], rules:[...] }
+//   d    = short sentences: the help window shows each sentence on its own line, and a button name
+//          written as 'SAVE →' looks like a button.
 //   find = the start of a button or tab label on the page (e.g. 'NEW CLIENT'). The guide
 //   scrolls to it and outlines it. If the user's role does not show it, the guide says so.
 // Plain help text only: never put real client data, employee data or credentials here.
 // ============================================================================
+
+/** Short forms explained in the help window ("Words to know"), only when the open guide uses them. */
+export const WORDS = {
+  KPI: 'Key numbers that show how well the work is going.',
+  QA: 'Quality check: another person checks the work before the client gets it.',
+  RAG: 'Red, amber, green: red is a problem, amber needs watching, green is good.',
+  SLA: 'The time in which we promised to answer or finish.',
+  CSV: 'A simple table file that opens in Excel or Google Sheets.',
+  GHL: 'GoHighLevel, the marketing and sales tool we use for clients.',
+  PM: 'Project manager: the person who runs the project.',
+  SDT: 'Service Discount Tokens: credit a client can use on our services.',
+  COE: 'Certificate of Employment.',
+  PIP: 'Performance Improvement Plan: clear goals and a date to reach them.',
+  NDA: 'A signed promise to keep information secret.',
+  MFA: 'An extra 6-digit code at sign-in, from a phone app.',
+  CSAT: 'Client satisfaction score.',
+  FCR: 'Solved the first time the client asked.',
+  DPO: 'Data Protection Officer: the person in charge of personal data.',
+  NPC: 'National Privacy Commission, the privacy office of the Philippines.',
+  SOD: 'Two-person rule: the one who asks is not the one who approves.',
+  RTO: 'How fast a system must work again after a failure.',
+  RPO: 'How much recent data we can afford to lose after a failure.',
+  USDT: 'A digital currency that follows the US dollar.',
+  CEO: 'Chief Executive: leads the company.',
+  CGO: 'Chief Growth Officer: sales, proposals and partners.',
+  COO: 'Chief Operating Officer: projects and delivery.',
+  CFO: 'Chief Financial Officer: invoices, payments and money.',
+  CHRO: 'Chief HR Officer: employees, leave and payroll.',
+  CTO: 'Chief Technology Officer: logins, systems and security.',
+};
 
 const ROW_TABS = { t: 'Use the record tabs', d: 'Inside a record, NOTES · FILES · HISTORY keeps everything in one place. Notes and files stay with the record; HISTORY is the audit log and cannot be edited.', find: 'NOTES' };
 const NO_SECRETS = 'Never type passwords, keys or card numbers into notes or text boxes. The ERP rejects anything that looks like a secret; credentials live only in the CTO vault.';
