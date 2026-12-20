@@ -70,8 +70,11 @@ a { color: var(--ink); text-decoration-color: var(--orange); text-underline-offs
   .nav.open { transform: none; }
   .main { margin-left: 0; padding: 16px; }
   .nav-toggle { display: inline-flex; }
-  .topbar .who, .topbar .period { display: none; }
+  .topbar .who { display: none; }
 }
+
+.month-pick { display: flex; align-items: center; gap: 10px; margin: 0 0 14px; font-size: 13px; }
+.month-pick select { width: auto; min-width: 130px; }
 
 /* ---------- surfaces ---------- */
 .card { background: var(--paper); border: var(--line); border-radius: var(--radius); padding: 16px; }
@@ -81,7 +84,7 @@ a { color: var(--ink); text-decoration-color: var(--orange); text-underline-offs
 .g2 { grid-template-columns: repeat(2, minmax(0, 1fr)); } .g3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 .g4 { grid-template-columns: repeat(4, minmax(0, 1fr)); } .g5 { grid-template-columns: repeat(5, minmax(0, 1fr)); }
 @media (max-width: 1100px) { .g4, .g5 { grid-template-columns: repeat(2, minmax(0, 1fr)); } .g3 { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
-@media (max-width: 640px) { .g2, .g3, .g4, .g5 { grid-template-columns: 1fr; } }
+@media (max-width: 640px) { .g2, .g3, .g4, .g5 { grid-template-columns: minmax(0, 1fr); } }
 .stack > * + * { margin-top: 14px; }
 .row { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
 .muted { color: var(--graphite); }
@@ -121,7 +124,7 @@ button.link { border: 0; background: none; padding: 0; text-decoration: underlin
 .chip.ai { background: var(--ink); color: var(--paper); border-color: var(--orange); }
 
 /* ---------- tables ---------- */
-.table-wrap { overflow-x: auto; border: var(--line); border-radius: var(--radius); background: var(--paper); }
+.table-wrap { position: relative; overflow-x: auto; border: var(--line); border-radius: var(--radius); background: var(--paper); }
 table { width: 100%; border-collapse: collapse; font-size: 14px; }
 th { text-align: left; font-size: 11px; color: var(--graphite); padding: 9px 10px; border-bottom: var(--line); background: var(--sand); white-space: nowrap; font-weight: 500; }
 th.sortable { cursor: pointer; } th.sorted::after { content: ' ▾'; } th.sorted.asc::after { content: ' ▴'; }
@@ -369,3 +372,22 @@ button.sm .ico { width: 1.1em; height: 1.1em; }
 /* a page's small code line above its title (e.g. COO · 02 · PROJECTS) is quieter */
 .page-head .code { font-size: 11px; letter-spacing: .06em; opacity: .8; }
 @media print { .ico { display: none; } }
+
+/* ---------- top bar on any width: dropdowns keep their words (never an empty box) and HELP and LOG OUT stay on the screen ---------- */
+.topbar select { width: auto; min-width: 130px; flex: 0 1 auto; }
+.topbar button, .topbar img.logo { flex-shrink: 0; }
+.topbar .sys { overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+.offline-flag { white-space: nowrap; }
+@media (max-width: 1200px) { .topbar .who { display: none; } }
+@media (max-width: 900px) {
+  .topbar { gap: 8px; padding: 0 10px; }
+  .topbar .sys, .offline-flag { display: none; }
+  .topbar select { min-width: 0; max-width: 34vw; flex: 1 1 90px; }
+  .topbar .spacer { flex: 0 1 0; margin-left: auto; }
+}
+@media (max-width: 600px) {
+  /* pictures only; the words stay for screen readers */
+  .topbar button.sm:not(.bell):not(.nav-toggle):has(svg) { font-size: 0; gap: 0; padding: 8px; }
+  .topbar button.sm:has(svg) svg { width: 18px; height: 18px; }
+  .topbar img.logo { height: 20px; }
+}

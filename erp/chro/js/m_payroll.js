@@ -1,15 +1,15 @@
 // CHRO 10 // PAYROLL INPUTS: HR verifies attendance and approved leave for the period, then SEND TO PAYROLL →
 // creates a PAYROLL task to the CFO with the attendance summary file. No religious donations or unlawful deductions.
 import { h, fmt, chip, card, stat, pageHead, simpleTable, formModal, toast, countdown, classBadge } from '../../shared/ui/ui.js';
-import { app, get, post, rerender } from '../../shared/ui/core.js';
+import { app, get, post, rerender, byMonth } from '../../shared/ui/core.js';
 import { withConfirm, person, flag, RELIGION_HINT } from './lib.js';
 
-export async function payroll(el) {
+export const payroll = byMonth(async (el) => {
   const s = await get('payroll', 'summary', { period: app.period });
   const sent = s.task && ['Open', 'Done'].includes(s.task.Status1);
   el.append(pageHead(`CHRO // 10 // PAYROLL INPUTS // ${s.period}`, 'Payroll', 'inputs', [
     !sent ? h('button', { class: 'primary', on: { click: () => send(s) } }, 'SEND TO PAYROLL →') : null]));
-  el.append(h('div', { class: 'row' }, classBadge('Confidential'), h('span', { class: 'small muted' }, 'Inputs only: the CFO processes and authorizes payroll. No religious donations or unlawful deductions are ever an input. Pick the period in the top bar.')));
+  el.append(h('div', { class: 'row' }, classBadge('Confidential'), h('span', { class: 'small muted' }, 'Inputs only: the CFO processes and authorizes payroll. No religious donations or unlawful deductions are ever an input.')));
   if (s.task) el.append(h('div', { class: 'banner' + (s.task.Status1 === 'Done' ? '' : ' warn') }, `TSK-${s.task.TSKid1} // ${s.task.Title1} // ${s.task.Status1.toUpperCase()}${s.task.Status1 === 'Open' ? ' WITH THE CFO' : ''} // A CORRECTION IS A NEW NOTE TO THE CFO`));
   const ot = s.rows.filter((r) => r.otWeeks.length);
   el.append(h('div', { class: 'grid g4' },
@@ -26,7 +26,7 @@ export async function payroll(el) {
     { label: 'OVERTIME', render: (r) => r.otWeeks.map((w) => flag('A', `${w.week}: ${w.hours} H`)) },
     { label: 'TO FIX', render: (r) => (r.missing.length || r.noClockOut.length ? flag('R', `${r.missing.length + r.noClockOut.length} DAY(S)`) : chip('Verified')) },
   ], s.rows)));
-}
+});
 
 async function send(s) {
   const v = await formModal({ title: `SEND PAYROLL INPUTS // ${s.period}`, submitLabel: 'CONTINUE →',

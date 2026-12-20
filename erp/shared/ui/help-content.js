@@ -51,10 +51,10 @@ function overview(dept, what, queue = 'MY QUEUE lists tasks sent to you or your 
       queue ? { t: 'Start with MY QUEUE', d: queue, find: 'MY QUEUE' } : null,
       { t: 'Read the DAILY view', d: 'The DAILY tab shows what is late, waiting or at risk today. Clear red items first.', find: 'DAILY' },
       { t: 'Weekly review', d: 'The WEEKLY tab is the department review. Use PRINT → to bring it to the weekly meeting.', find: 'WEEKLY' },
-      { t: 'Monthly KPIs', d: 'The MONTHLY tab shows this period\'s KPIs against target (green / amber / red). The period picker at the top changes the month.', find: 'MONTHLY' },
+      { t: 'Monthly KPIs', d: 'The MONTHLY tab shows this period\'s KPIs against target (green / amber / red). MONTH above the numbers changes the month.', find: 'MONTHLY' },
       { t: 'Security reports', d: 'SECURITY REPORTS shows every report sent with REPORT SECURITY INCIDENT → and how far the CTO team has taken it: Received, Investigating, Contained, Resolved, Closed, or No incident with the CTO\'s reply. You see your own reports; the department head sees the whole department.', find: 'SECURITY REPORTS' },
     ].filter(Boolean),
-    rules: ['Overview is read-only: the work itself is done in the other pages of the left menu.', 'The period picker in the top bar applies to every tab.', 'Suspect a security problem? Press REPORT SECURITY INCIDENT → at once. Do not investigate, delete or hide anything.'],
+    rules: ['Overview is read-only: the work itself is done in the other pages of the left menu.', 'Pages that show one month have their own MONTH choice above the numbers.', 'Suspect a security problem? Press REPORT SECURITY INCIDENT → at once. Do not investigate, delete or hide anything.'],
   };
 }
 
@@ -63,7 +63,7 @@ function kpi(dept) {
     purpose: `Close the month for ${dept}: check the automatic KPIs, enter the manual ones, add commentary and publish to the CEO dashboard.`,
     who: `${dept} chief (publish). Others with KPI access can view HISTORY.`,
     steps: [
-      { t: 'Pick the period', d: 'Choose the month to close with the period picker in the top bar.' },
+      { t: 'Pick the period', d: 'Choose the month to close in the MONTH box above the numbers.', find: 'MONTH' },
       { t: 'Check AUTO values', d: 'CLOSE PERIOD shows the KPIs the ERP computes from real records. If one looks wrong, fix the source record (for example a missing invoice or timesheet), not the KPI.', find: 'CLOSE PERIOD' },
       { t: 'Enter manual KPIs', d: 'Fill the boxes for KPIs that are not computed. The RAG column previews green / amber / red against the CEO\'s targets as you type.' },
       { t: 'Write the commentary', d: 'Two sentences: what happened and what you will do about it. The CEO reads this next to your numbers.' },

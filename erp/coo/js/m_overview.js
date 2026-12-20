@@ -1,7 +1,7 @@
 // COO 00 // OVERVIEW: DAILY (task progress and blockers), MY QUEUE (tasks + role work lists + continuity check-in),
 // WEEKLY (division managers' departmental review, printable) and MONTHLY (the four COO reports, accountability, exceptions).
 import { h, fmt, chip, card, stat, simpleTable, pageHead, tabset, countdown, chart, PALETTE, formModal, toast } from '../../shared/ui/ui.js';
-import { app, get, post, rerender } from '../../shared/ui/core.js';
+import { app, get, post, rerender, byMonth } from '../../shared/ui/core.js';
 import { myQueue } from '../../shared/ui/panels.js';
 import { monthlyReports } from '../../shared/ui/kpi.js';
 import { tid, flag, ragFlag, banner, taskStatus, late, pct } from './lib.js';
@@ -53,7 +53,7 @@ export async function overview(el) {
     { id: 'daily', label: 'DAILY', render: daily },
     { id: 'queue', label: 'MY QUEUE', render: queue },
     app.canAny(['coo.projects.view', 'coo.capacity.view']) ? { id: 'weekly', label: 'WEEKLY // DEPARTMENT REVIEW', render: weekly } : null,
-    app.canAny(['coo.kpi.view', 'coo.projects.manage']) ? { id: 'monthly', label: 'MONTHLY', render: monthly } : null,
+    app.canAny(['coo.kpi.view', 'coo.projects.manage']) ? { id: 'monthly', label: 'MONTHLY', render: byMonth(monthly) } : null,
     { id: 'security', label: 'SECURITY REPORTS', render: async (x) => { const c = await securityStream(); if (c) x.append(c); } },
   ]));
 }
@@ -137,7 +137,7 @@ async function weekly(el) {
 
 async function monthly(el) {
   const per = app.period;
-  el.append(h('p', { class: 'muted small' }, `PERIOD ${per} (change it in the top bar). The four COO reports compare the computed KPIs with the CEO's targets; every red item is listed under EXCEPTIONS.`));
+  el.append(h('p', { class: 'muted small' }, `PERIOD ${per}. The four COO reports compare the computed KPIs with the CEO's targets; every red item is listed under EXCEPTIONS.`));
   await monthlyReports(el, { cols: KPI_COLS, groups: GROUPS });
   const m = await get('overview', 'monthly', { period: per });
   el.append(card('COO ACCOUNTABILITY MEASURES', simpleTable([{ key: 'label', label: 'MEASURE' }, { label: 'RESULT', render: (x) => pct(x.num, x.den) }, { label: 'RAG', render: (x) => ragFlag(x.rag) }], m.accountability)));

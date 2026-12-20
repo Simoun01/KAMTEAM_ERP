@@ -1,7 +1,7 @@
 // CGO 00 // OVERVIEW: DAILY pipeline and referral updates, WEEKLY departmental review (printable),
 // MONTHLY (CGO reporting accountability + the four KPI reports), MY QUEUE with the CGO work lists.
 import { h, fmt, chip, card, stat, simpleTable, pageHead, tabset, countdown } from '../../shared/ui/ui.js';
-import { app, get } from '../../shared/ui/core.js';
+import { app, get, byMonth } from '../../shared/ui/core.js';
 import { myQueue } from '../../shared/ui/panels.js';
 import { monthlyReports } from '../../shared/ui/kpi.js';
 import { money, idle, flag } from './lib.js';
@@ -39,7 +39,7 @@ export async function overview(el) {
     { id: 'daily', label: 'DAILY', render: daily },
     { id: 'queue', label: 'MY QUEUE', render: queue },
     app.can('cgo.pipeline.view') ? { id: 'weekly', label: 'WEEKLY // DEPARTMENT REVIEW', render: weekly } : null,
-    app.canAny(['cgo.pipeline.view', 'cgo.kpi.view']) ? { id: 'monthly', label: 'MONTHLY', render: monthly } : null,
+    app.canAny(['cgo.pipeline.view', 'cgo.kpi.view']) ? { id: 'monthly', label: 'MONTHLY', render: byMonth(monthly) } : null,
     { id: 'security', label: 'SECURITY REPORTS', render: async (x) => { const c = await securityStream(); if (c) x.append(c); } },
   ]));
 }

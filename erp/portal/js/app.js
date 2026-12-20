@@ -8,7 +8,6 @@ import { startUpdates } from './updates.js';
 createApp({
   system: 'portal',
   label: 'KAM TEAM // CLIENT PORTAL',
-  hidePeriod: true,
   modules: [
     { id: 'overview', code: '00', label: 'OVERVIEW', perm: 'portal.access', render: overview },
     { id: 'projects', code: '01', label: 'PROJECTS', perm: 'portal.access', render: projects },

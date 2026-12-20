@@ -1,7 +1,7 @@
 // COO 03 // QA (QA Reviewer Manual). Queue by sub-step, the review page (intake, assignment, checklist PASS / FAIL / N/A /
 // HOLD / RETEST, the four Software QA tests, defect log, clearance), defects, QA exceptions and the QA report with denominators.
 import { h, fmt, chip, card, simpleTable, dataTable, pageHead, tabset, formModal, modal, kv, toast, checklist, stat } from '../../shared/ui/ui.js';
-import { app, get, post, users, rerender } from '../../shared/ui/core.js';
+import { app, get, post, users, rerender, byMonth } from '../../shared/ui/core.js';
 import { recordPanels, userOptions } from '../../shared/ui/panels.js';
 import { SEVERITIES, CHECK_RESULTS, act, withReason, tid, banner, flag, taskStatus, aiBanner, late, pkgTag, NOT_ACCEPTANCE } from './lib.js';
 
@@ -13,7 +13,7 @@ export async function qa(el, params = []) {
     { id: 'queue', label: 'QUEUE', render: queue },
     { id: 'defects', label: 'DEFECTS', render: defects },
     app.canAny(['coo.qa.exception.request', 'coo.qa.exception.decide', 'coo.qa.assign']) ? { id: 'exceptions', label: 'QA EXCEPTIONS', render: exceptions } : null,
-    app.canAny(['coo.qa.review', 'coo.qa.assign', 'coo.projects.manage', 'coo.kpi.view']) ? { id: 'report', label: 'QA REPORT', render: report } : null,
+    app.canAny(['coo.qa.review', 'coo.qa.assign', 'coo.projects.manage', 'coo.kpi.view']) ? { id: 'report', label: 'QA REPORT', render: byMonth(report) } : null,
   ], params[0] === 'exceptions' ? 'exceptions' : undefined));
 }
 

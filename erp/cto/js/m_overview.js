@@ -1,6 +1,6 @@
 // CTO 00 // OVERVIEW: DAILY security pulse, WEEKLY CTO security report (printable), MONTHLY (four reports + exceptions).
 import { h, fmt, chip, card, stat, simpleTable, pageHead, tabset, countdown, empty } from '../../shared/ui/ui.js';
-import { get } from '../../shared/ui/core.js';
+import { get, byMonth } from '../../shared/ui/core.js';
 import { myQueue } from '../../shared/ui/panels.js';
 import { monthlyReports } from '../../shared/ui/kpi.js';
 import { sevChip } from './lib.js';
@@ -33,7 +33,7 @@ export async function overview(el) {
   el.append(tabset([
     { id: 'daily', label: 'DAILY', render: daily },
     { id: 'weekly', label: 'WEEKLY // SECURITY REPORT', render: weekly },
-    { id: 'monthly', label: 'MONTHLY', render: (x) => monthlyReports(x, { cols: KPI_COLS, groups: GROUPS }) },
+    { id: 'monthly', label: 'MONTHLY', render: byMonth((x) => monthlyReports(x, { cols: KPI_COLS, groups: GROUPS })) },
     { id: 'security', label: 'SECURITY REPORTS', render: async (x) => { const c = await securityStream(); if (c) x.append(c); } },
   ]));
 }

@@ -1,7 +1,7 @@
 // CHRO 03 // LEAVE: requests to decide (manager or HR, never your own), calendar, balances, policy.
 // No reason text is collected: health details are never recorded.
 import { h, fmt, chip, card, pageHead, tabset, dataTable, simpleTable, formModal, confirmModal, toast, kv, empty } from '../../shared/ui/ui.js';
-import { app, get, post, rerender } from '../../shared/ui/core.js';
+import { app, get, post, rerender, byMonth } from '../../shared/ui/core.js';
 import { act, withReason, LEAVE_TYPES, DIVISIONS, person } from './lib.js';
 
 export async function leave(el) {
@@ -10,7 +10,7 @@ export async function leave(el) {
     hr && app.can('chro.employees.view') ? h('button', { class: 'primary', on: { click: onBehalf } }, 'RECORD LEAVE FOR SOMEONE →') : null]));
   el.append(tabset([
     { id: 'requests', label: 'REQUESTS', render: requests },
-    { id: 'calendar', label: `CALENDAR // ${app.period}`, render: calendar },
+    { id: 'calendar', label: 'CALENDAR', render: byMonth(calendar) },
     hr ? { id: 'balances', label: 'BALANCES', render: balances } : null,
     { id: 'policy', label: 'POLICY', render: policy },
   ]));

@@ -1,7 +1,7 @@
 // CHRO // MY HR: every staff user's own page. Clock in / out, my attendance, my leave, my reviews,
 // eNPS (anonymous), documents and COE, report a concern (bypasses the supervisor), my team, MY QUEUE.
 import { h, fmt, chip, card, kv, stat, simpleTable, pageHead, formModal, confirmModal, toast, empty, modal } from '../../shared/ui/ui.js';
-import { app, get, post, rerender } from '../../shared/ui/core.js';
+import { app, get, post, rerender, byMonth } from '../../shared/ui/core.js';
 import { myQueue } from '../../shared/ui/panels.js';
 import { act, RELIGION_HINT, LEAVE_TYPES, REPORT_KINDS, REVIEW_AREAS, shift, hhmm, scoreChip, parseGoals, person, attChip } from './lib.js';
 import { QUEUE_HANDLERS } from './m_overview.js';
@@ -19,7 +19,8 @@ export async function me(el) {
   ]), h('div', { class: 'small muted' }, 'Name, email or bank details wrong? Ask HR. Private data (government IDs, bank, address) is kept encrypted and only HR can reveal it.'))));
   const q = h('div'); await myQueue(q, QUEUE_HANDLERS);
   el.append(card('MY QUEUE', q));
-  el.append(await myAttendance(), await myLeave(), await myReviews(), await enpsCard(), docsCard(prof));
+  const att = h('div'); await byMonth(async (x) => { x.append(await myAttendance()); })(att);
+  el.append(att, await myLeave(), await myReviews(), await enpsCard(), docsCard(prof));
   if (prof.reports > 0) el.append(await teamCard());
 }
 

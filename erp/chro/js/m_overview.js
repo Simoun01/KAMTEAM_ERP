@@ -1,6 +1,6 @@
 // CHRO 00 // OVERVIEW: DAILY people pulse, WEEKLY people report (printable), MONTHLY (KPI reports).
 import { h, fmt, chip, card, stat, simpleTable, pageHead, tabset, countdown, empty } from '../../shared/ui/ui.js';
-import { app, get } from '../../shared/ui/core.js';
+import { app, get, byMonth } from '../../shared/ui/core.js';
 import { myQueue } from '../../shared/ui/panels.js';
 import { monthlyReports } from '../../shared/ui/kpi.js';
 import { person, attChip, hhmm, flag } from './lib.js';
@@ -40,7 +40,7 @@ export async function overview(el) {
   el.append(tabset([
     { id: 'daily', label: 'DAILY', render: daily },
     { id: 'weekly', label: 'WEEKLY // PEOPLE REPORT', render: weekly },
-    app.can('chro.kpi.view') ? { id: 'monthly', label: 'MONTHLY', render: (x) => monthlyReports(x, { cols: KPI_COLS, groups: GROUPS }) } : null,
+    app.can('chro.kpi.view') ? { id: 'monthly', label: 'MONTHLY', render: byMonth((x) => monthlyReports(x, { cols: KPI_COLS, groups: GROUPS })) } : null,
     { id: 'security', label: 'SECURITY REPORTS', render: async (x) => { const c = await securityStream(); if (c) x.append(c); } },
   ]));
 }

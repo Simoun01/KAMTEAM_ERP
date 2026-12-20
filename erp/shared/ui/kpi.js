@@ -5,7 +5,7 @@
 // cols: [{ key, label, dir:'up'|'down', auto:true|false, unit:'$'|'%'|'d'|'#'|'', dec }]
 // ============================================================================
 import { h, fmt, toast, tabset, rag, ragOf, card, errorBox, chart, PALETTE, confirmModal, put } from './ui.js';
-import { app, get, post } from './core.js';
+import { app, get, post, byMonth } from './core.js';
 
 function show(v, c) {
   if (v === null || v === undefined || v === '') return '—';
@@ -18,9 +18,9 @@ function show(v, c) {
 export async function kpiModule(el, { cols, pillar }) {
   el.append(h('div', { class: 'page-head' }, h('div', {}, h('span', { class: 'code mono' }, `${pillar.toUpperCase()} // KPI CLOSE`), h('h1', {}, 'Publish to the ', h('em', { class: 'accent' }, 'CEO')))));
   el.append(tabset([
-    { id: 'close', label: 'CLOSE PERIOD', render: (x) => closeTab(x, cols, pillar) },
+    { id: 'close', label: 'CLOSE PERIOD', render: byMonth((x) => closeTab(x, cols, pillar)) },
     { id: 'history', label: 'HISTORY', render: (x) => historyTab(x, cols) },
-    app.can(`${pillar}.kpi.targets`) ? { id: 'targets', label: 'TARGETS (CEO)', render: (x) => targetsTab(x, cols, pillar) } : null,
+    app.can(`${pillar}.kpi.targets`) ? { id: 'targets', label: 'TARGETS (CEO)', render: byMonth((x) => targetsTab(x, cols, pillar)) } : null,
   ]));
 }
 
@@ -91,7 +91,7 @@ async function targetsTab(el, cols, pillar) {
   const period = app.period;
   const targets = await get('kpi', 'targets', { period });
   const tmap = Object.fromEntries((targets || []).map((t) => [t.Metric1, t.Target1]));
-  el.append(h('p', { class: 'muted small' }, `TARGETS FOR ${period} (CEO ONLY). Change the period in the top bar to edit another month.`));
+  el.append(h('p', { class: 'muted small' }, `TARGETS FOR ${period} (CEO ONLY). Choose another month above to edit it.`));
   el.append(h('div', { class: 'table-wrap' }, h('table', {}, h('thead', {}, h('tr', {}, ['KPI', 'DIRECTION', 'TARGET', ''].map((x) => h('th', {}, x)))),
     h('tbody', {}, cols.filter((c) => c.unit !== 'str').map((c) => {
       const inp = h('input', { type: 'number', step: 'any', 'aria-label': 'Target ' + c.label, style: { maxWidth: '160px' } }); inp.value = tmap[c.key] ?? '';

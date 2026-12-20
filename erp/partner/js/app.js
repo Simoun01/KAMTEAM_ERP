@@ -8,7 +8,6 @@ import { OFFLINE } from './offline.js';
 createApp({
   system: 'partner',
   label: 'KAM TEAM // PARTNER PORTAL',
-  hidePeriod: true,
   modules: [
     { id: 'overview', code: '01', label: 'OVERVIEW', perm: 'partner.access', render: overview },
     { id: 'referrals', code: '02', label: 'REFERRALS', perm: 'partner.access', render: referrals },

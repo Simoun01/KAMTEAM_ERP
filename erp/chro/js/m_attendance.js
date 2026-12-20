@@ -1,7 +1,7 @@
 // CHRO 02 // ATTENDANCE: daily board, records (HR records or corrects with a reason, never their own),
 // monthly summary with the discrepancies HR fixes before payroll.
 import { h, fmt, chip, card, stat, pageHead, tabset, dataTable, simpleTable, formModal, toast, empty, clear } from '../../shared/ui/ui.js';
-import { app, get, post, rerender } from '../../shared/ui/core.js';
+import { app, get, post, rerender, byMonth } from '../../shared/ui/core.js';
 import { ATT_STATUSES, DIVISIONS, RELIGION_HINT, hhmm, person, attChip, shift } from './lib.js';
 
 export async function attendance(el) {
@@ -10,7 +10,7 @@ export async function attendance(el) {
   el.append(tabset([
     { id: 'board', label: 'DAILY BOARD', render: board },
     { id: 'records', label: 'RECORDS', render: records },
-    { id: 'summary', label: `MONTH SUMMARY // ${app.period}`, render: summary },
+    { id: 'summary', label: 'MONTH SUMMARY', render: byMonth(summary) },
   ]));
 }
 

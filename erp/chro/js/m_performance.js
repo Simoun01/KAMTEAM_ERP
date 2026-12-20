@@ -1,7 +1,7 @@
 // CHRO 07 // PERFORMANCE: reviews on the eight Policy 19 areas (Quality, Productivity and Reliability are filled
 // from COO data, never typed), PIPs (support to reach the standard, never a dismissal ground on their own), eNPS.
 import { h, fmt, chip, card, kv, stat, pageHead, tabset, dataTable, simpleTable, drawer, formModal, toast, empty, put } from '../../shared/ui/ui.js';
-import { app, get, post, rerender } from '../../shared/ui/core.js';
+import { app, get, post, rerender, byMonth } from '../../shared/ui/core.js';
 import { recordPanels } from '../../shared/ui/panels.js';
 import { act, REVIEW_AREAS, AUTO_AREAS, RELIGION_HINT, scoreChip, parseGoals } from './lib.js';
 
@@ -14,7 +14,7 @@ export async function performance(el, params) {
     manage() ? h('button', { class: 'sm', on: { click: () => newReview('PIP') } }, 'START A PIP →') : null]));
   el.append(tabset([
     { id: 'reviews', label: 'REVIEWS & PIPS', render: list },
-    app.can('chro.performance.view') ? { id: 'enps', label: 'eNPS', render: enps } : null,
+    app.can('chro.performance.view') ? { id: 'enps', label: 'eNPS', render: byMonth(enps) } : null,
   ]));
   if (params[0] && /^\d+$/.test(params[0])) openReview(Number(params[0]));
 }

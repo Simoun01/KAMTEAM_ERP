@@ -3,7 +3,7 @@
 // MONTHLY (the four reports: Cash & Runway / P&L Variance / Working Capital & Collections / Rolling 12-Month Forecast,
 // plus exceptions). Every figure comes from the server in DECIMAL; nothing is labelled profit.
 import { h, fmt, chip, card, stat, simpleTable, pageHead, tabset, countdown, chart, PALETTE } from '../../shared/ui/ui.js';
-import { app, get } from '../../shared/ui/core.js';
+import { app, get, byMonth } from '../../shared/ui/core.js';
 import { myQueue } from '../../shared/ui/panels.js';
 import { monthlyReports } from '../../shared/ui/kpi.js';
 import { money, flag, late, ragFlag, signed, banner, AGING, NO_PROFIT, CONFIDENTIAL } from './lib.js';
@@ -47,7 +47,7 @@ export async function overview(el) {
     { id: 'daily', label: 'DAILY', render: daily },
     { id: 'queue', label: 'MY QUEUE', render: queue },
     { id: 'weekly', label: 'WEEKLY // FINANCE REVIEW', render: weekly },
-    { id: 'monthly', label: 'MONTHLY', render: monthly },
+    { id: 'monthly', label: 'MONTHLY', render: byMonth(monthly) },
     { id: 'security', label: 'SECURITY REPORTS', render: async (x) => { const c = await securityStream(); if (c) x.append(c); } },
   ]));
 }
