@@ -38,6 +38,9 @@ const PERM_CATALOG = [
     'cgo.kpi.view'                => ['View CGO KPIs', ['CGO', 'CEO']],
     'cgo.kpi.publish'             => ['Publish CGO KPIs', ['CGO']],
     'cgo.kpi.targets'             => ['Edit CGO targets', ['CEO']],
+    'cgo.chat.view'               => ['View chat rooms they belong to', ['CGO', 'SALES', 'ACCTMGR', 'CEO', 'COO', 'CFO', 'CTO', 'CHRO', 'PM', 'DIVMGR', 'STAFF']],
+    'cgo.chat.manage'             => ['Create chat rooms and assign members', ['CGO', 'CEO']],
+    'cgo.chat.send'               => ['Send messages in chat rooms', ['CGO', 'SALES', 'ACCTMGR', 'CEO', 'COO', 'CFO', 'CTO', 'CHRO', 'PM', 'DIVMGR', 'STAFF']],
     // ---------------- COO (B7) ----------------
     'coo.whole'                   => ['Whole COO department: acts as the COO', []],
     'coo.projects.view'           => ['View projects and tasks', ['COO', 'PM', 'DIVMGR', 'STAFF', 'QA', 'QAENG', 'ACCTMGR', 'CEO', 'CTO']],

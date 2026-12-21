@@ -19,3 +19,4 @@ erp/*/sql/seed.sql
 # made by the Vercel build
 online/
 .vercel/
+.claude/settings.local.json

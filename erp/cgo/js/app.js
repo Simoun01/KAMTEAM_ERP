@@ -7,6 +7,7 @@ import { pipeline } from './m_pipeline.js';
 import { proposals } from './m_proposals.js';
 import { contracts } from './m_contracts.js';
 import { partners } from './m_partners.js';
+import { chat } from './m_chat.js';
 import { OFFLINE } from './offline.js';
 
 createApp({
@@ -20,6 +21,7 @@ createApp({
     { id: 'contracts', code: '04', label: 'CONTRACTS', perm: 'cgo.contracts.view', render: contracts },
     { id: 'partners', code: '05', label: 'GROWTH PARTNERSHIP', perm: 'cgo.partners.view', render: partners },
     { id: 'kpi', code: '06', label: 'KPI CLOSE', perm: 'cgo.kpi.view', render: (el) => kpiModule(el, { cols: KPI_COLS, pillar: 'cgo' }) },
+    { id: 'chat', code: '07', label: 'CHAT ROOMS', perm: 'cgo.chat.view', render: chat },
   ],
   offline: OFFLINE,
 });
