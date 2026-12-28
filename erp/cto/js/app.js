@@ -17,7 +17,7 @@ import { OFFLINE } from './offline.js';
 
 createApp({
   system: 'cto',
-  label: 'CTO // SYSTEM CONTROL',
+  label: 'CTO // TECHNOLOGY AND SYSTEMS',
   modules: [
     { id: 'overview', code: '00', label: 'OVERVIEW', perm: ['cto.security.view', 'cto.users.manage', 'cto.kpi.view'], render: overview },
     { id: 'users', code: '01', label: 'USERS & ACCESS', perm: 'cto.users.view', render: users },

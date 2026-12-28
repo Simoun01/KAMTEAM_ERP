@@ -255,7 +255,7 @@ function signBell() {
   return btn;
 }
 
-const SYSTEM_LABELS = { ceo: 'CEO DASHBOARD', cgo: 'CGO // GROWTH', coo: 'COO // DELIVERY', cfo: 'CFO // FINANCE', chro: 'CHRO // PEOPLE', cto: 'CTO // SYSTEMS', portal: 'CLIENT PORTAL' };
+const SYSTEM_LABELS = { ceo: 'CEO DASHBOARD', cgo: 'CGO // GROWTH', coo: 'COO // DELIVERY', cfo: 'CFO // FINANCE', chro: 'CHRO // PEOPLE', cto: 'CTO // TECHNOLOGY AND SYSTEMS', portal: 'CLIENT PORTAL' };
 
 /** Jump to another system this user can open (from /auth/api/me.php "systems"); hidden with only one. */
 function systemSwitcher() {

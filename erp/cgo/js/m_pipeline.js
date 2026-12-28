@@ -59,7 +59,8 @@ async function board(x, filters, o) {
     box.replaceChildren(h('div', { class: 'muted mono' }, 'LOADING…'));
     const b = await get('pipeline', 'board', filters);
     const canMove = app.can('cgo.pipeline.manage');
-    const kanban = h('div', { class: 'kanban' }, b.stages.map((s) => {
+    // Closed Lost is not shown on the board; lost deals stay in the list view (Stage filter) and reports.
+    const kanban = h('div', { class: 'kanban' }, b.stages.filter((s) => s !== 'Closed Lost').map((s) => {
       const deals = b.deals.filter((d) => d.Stage1 === s); const sum = b.summary[s];
       const col = h('div', { class: 'col', dataset: { stage: s } }, h('h4', {}, h('span', {}, `${s.toUpperCase()} (${sum.n})`), h('span', {}, b.probabilities[s] + '%')),
         h('div', { class: 'small mono muted' }, `TOTAL ${money(sum.value)}`, s.startsWith('Closed') ? ' · LAST 30 D' : ''), h('div', { class: 'small mono muted' }, `WEIGHTED ${money(sum.weighted)}`),
