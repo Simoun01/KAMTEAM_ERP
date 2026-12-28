@@ -1,7 +1,7 @@
 <?php
 // KAM ERP shared library - BIWEEKLY INVOICES and NO SETUP DEPOSIT. Both are options chosen on the proposal (CGO 03);
 // the normal plan stays a 50% setup deposit and one invoice a month.
-//  * Biweekly = two invoices a month, 15 days apart, each with half of the monthly fee: 24 a year, the same yearly total.
+//  * Biweekly = two invoices a month, 15 days apart (a start on the 15th or 30th keeps the 15th and the 30th), each with half of the monthly fee: 24 a year, the same yearly total.
 //  * No setup deposit = nothing is paid before work starts. The setup fee is divided over the first N biweekly invoices.
 // No new tables: cgo_proposals_tb1.Frequency1 + SetupParts1 hold the choice. The contract then carries Frequency1 = 'Biweekly',
 // DownPct1 = 0, BalanceDue1 = the first biweekly invoice and Order1.setupParts = N. Money is computed in SQL DECIMAL.
@@ -33,10 +33,22 @@ function setup_parts(array $c): int
     return max(1, min(SETUP_PARTS_MAX, $n));
 }
 
-/** The day of biweekly invoice number $n (1, 2, 3...): the first day, 15 days later, then the same two days every month. */
+/**
+ * The day of biweekly invoice number $n (1, 2, 3...): the first day, 15 days later, then the same two days every month.
+ * A first day on the 15th or the 30th (or the last day of a shorter month) keeps the company billing days: the 15th and
+ * the 30th of every month, the last day in February.
+ */
 function biweekly_day(string $first, int $n): string
 {
     [$y, $m, $d] = array_map('intval', explode('-', $first));
+    $last = fn (int $yy, int $mm): int => (int) date('t', strtotime(sprintf('%04d-%02d-01', $yy, $mm)));
+    if ($d === 15 || $d >= min(30, $last($y, $m))) {
+        $k = ($d === 15 ? 0 : 1) + $n - 1;                    // 0 = the 15th of the first month, 1 = its 30th, 2 = the next 15th...
+        $m += intdiv($k, 2);
+        $y += intdiv($m - 1, 12);
+        $m = ($m - 1) % 12 + 1;
+        return sprintf('%04d-%02d-%02d', $y, $m, $k % 2 ? min(30, $last($y, $m)) : 15);
+    }
     $m += intdiv($n - 1, 2);
     $y += intdiv($m - 1, 12);
     $m = ($m - 1) % 12 + 1;

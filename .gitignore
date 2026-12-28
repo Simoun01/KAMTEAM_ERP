@@ -12,6 +12,8 @@ public/api/config.php
 # private: password hashes and company data
 erp/sql/postgres/02_*
 erp/sql/postgres/06_team_accounts.sql
+erp/sql/postgres/09_old_clients.sql
+erp/sql/postgres/09_old_clients_logins.txt
 erp/sql/migrations/2026-12-13_one_person_team.sql
 erp/*/sql/seed.sql
 *.lnk
