@@ -17,7 +17,7 @@ import { OFFLINE } from './offline.js';
 
 createApp({
   system: 'coo',
-  label: 'COO // DELIVERY OPS',
+  label: 'COO // SERVICE AND OPERATIONS',
   modules: [
     { id: 'overview', code: '00', label: 'OVERVIEW', perm: ['coo.projects.view', 'coo.tasks.submit', 'coo.timesheets.log'], render: overview },
     { id: 'onboarding', code: '01', label: 'ONBOARDING & ACTIVATION', perm: ['coo.onboarding.manage', 'coo.projects.activate'], render: onboarding },

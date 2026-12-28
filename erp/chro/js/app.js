@@ -19,7 +19,7 @@ import { OFFLINE } from './offline.js';
 
 createApp({
   system: 'chro',
-  label: 'CHRO // PEOPLE DESK',
+  label: 'CHRO // PEOPLE AND ADMINISTRATION',
   modules: [
     { id: 'overview', code: '00', label: 'OVERVIEW', perm: ['chro.employees.view', 'chro.attendance.view', 'chro.onboarding.view', 'chro.kpi.view', 'chro.leave.approve'], render: overview },
     { id: 'me', code: 'MY', label: 'MY HR', perm: ['chro.attendance.clock', 'chro.leave.request'], render: me },

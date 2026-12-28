@@ -12,7 +12,7 @@ import { OFFLINE } from './offline.js';
 
 createApp({
   system: 'cfo',
-  label: 'CFO // FINANCE DESK',
+  label: 'CFO // FINANCE AND COMPLIANCE',
   modules: [
     { id: 'overview', code: '00', label: 'OVERVIEW', perm: ['cfo.billing.view', 'cfo.collections.view', 'cfo.approvals.view', 'cfo.commissions.view', 'cfo.expenses.view', 'cfo.kpi.view'], render: overview },
     { id: 'approvals', code: '01', label: 'APPROVALS', perm: 'cfo.approvals.view', render: approvals },

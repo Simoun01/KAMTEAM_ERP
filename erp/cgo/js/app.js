@@ -12,7 +12,7 @@ import { OFFLINE } from './offline.js';
 
 createApp({
   system: 'cgo',
-  label: 'CGO // GROWTH DESK',
+  label: 'CGO // BUSINESS GROWTH',
   modules: [
     { id: 'overview', code: '00', label: 'OVERVIEW', perm: ['cgo.clients.view', 'cgo.pipeline.view', 'cgo.proposals.view', 'cgo.contracts.view', 'cgo.partners.view', 'cgo.kpi.view'], render: overview },
     { id: 'clients', code: '01', label: 'CLIENTS', perm: 'cgo.clients.view', render: clients },

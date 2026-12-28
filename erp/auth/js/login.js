@@ -5,8 +5,8 @@ import { qrSvg } from '../../shared/ui/qr.js';
 const step = document.getElementById('step');
 let csrf = '';
 const SYSTEMS = {
-  ceo: ['CEO DASHBOARD', '../ceo/'], cgo: ['CGO // GROWTH DESK', '../cgo/'], coo: ['COO // DELIVERY OPS', '../coo/'], cfo: ['CFO // FINANCE DESK', '../cfo/'],
-  chro: ['CHRO // PEOPLE DESK', '../chro/'], cto: ['CTO // TECHNOLOGY AND SYSTEMS', '../cto/'], portal: ['CLIENT PORTAL', '../portal/'],
+  ceo: ['CEO // EXECUTIVE MANAGEMENT', '../ceo/'], cgo: ['CGO // BUSINESS GROWTH', '../cgo/'], coo: ['COO // SERVICE AND OPERATIONS', '../coo/'], cfo: ['CFO // FINANCE AND COMPLIANCE', '../cfo/'],
+  chro: ['CHRO // PEOPLE AND ADMINISTRATION', '../chro/'], cto: ['CTO // TECHNOLOGY AND SYSTEMS', '../cto/'], portal: ['CLIENT PORTAL', '../portal/'],
   partner: ['PARTNER PORTAL', '../partner/'],
 };
 // Where each user type lands after login (when they hold that system). Everyone can still open
